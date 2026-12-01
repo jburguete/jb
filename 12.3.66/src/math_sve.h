@@ -543,31 +543,31 @@
       while ((n - i) >= (vlmax << 2)) \
         { \
           a = fma (pg_true, a, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
           b = fma (pg_true, b, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
           c = fma (pg_true, c, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
           d = fma (pg_true, d, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
         } \
       if ((n - i) >= (vlmax << 1)) \
         { \
           a = fma (pg_true, a, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
           b = fma (pg_true, b, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
         } \
       if ((n - i) >= vlmax) \
         { \
           a = fma (pg_true, a, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
         } \
       a = add (pg_true, a, b); \
@@ -589,7 +589,7 @@
       if ((n - i) >= vlmax) \
         { \
           a = fma (pg_true, a, load (pg_true, x1 + i), \
-                                   load (pg_true, x2 + i)); \
+                   load (pg_true, x2 + i)); \
           i += vlmax; \
         } \
       a = add (pg_true, a, b); \
@@ -613,89 +613,6 @@
     } \
   pg = JBM_PRED (type, 0, n); \
   return rop (pg, mul (pg, load (pg, x1), load (pg, x2)));
-
-///> macro to automatize dot products on arrays.
-#define JBM_ARRAY_DOT(x1, x2, n, type, vtype, load, mul, fma, add, red) \
-  const size_t vlmax = JBM_VLMAX (type); \
-  const svbool_t pg_true = JBM_PTRUE (type); \
-  svbool_t pg; \
-  vtype a, b, c, d; \
-  size_t i = 0; \
-  if (n >= (vlmax << 2)) \
-    { \
-      a = mul (pg_true, load (pg_true, x1), load (pg_true, x2)); \
-      i += vlmax; \
-      b = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      c = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      d = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      while ((n - i) >= (vlmax << 2)) \
-        { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-          b = fma (pg_true, b, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-          c = fma (pg_true, c, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-          d = fma (pg_true, d, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      if ((n - i) >= (vlmax << 1)) \
-        { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-          b = fma (pg_true, b, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      if ((n - i) >= vlmax) \
-        { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      a = add (pg_true, a, b); \
-      c = add (pg_true, c, d); \
-      a = add (pg_true, a, c); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
-        } \
-      return red (pg_true, a); \
-    } \
-  if (n >= (vlmax << 1)) \
-    { \
-      a = mul (pg_true, load (pg_true, x1), load (pg_true, x2)); \
-      i += vlmax; \
-      b = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      if ((n - i) >= vlmax) \
-        { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      a = add (pg_true, a, b); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
-        } \
-      return red (pg_true, a); \
-    } \
-  if (n >= vlmax) \
-    { \
-      a = mul (pg_true, load (pg_true, x1), load (pg_true, x2)); \
-      i += vlmax; \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
-        } \
-      return red (pg_true, a); \
-    } \
-  pg = JBM_PRED (type, 0, n); \
-  return red (pg, mul (pg, load (pg, x1), load (pg, x2)));
 
 static inline void
 print_vbit32_t (FILE *file, const char *label, svuint32_t x, const size_t vl)
@@ -800,7 +717,7 @@ jbm_nxf32_opposite (const svbool_t pg,  ///< predicate.
  * vector.
  */
 static inline svfloat32_t
-jbm_nxf32_reciprocal (const svbool_t pg,      ///< predicate.
+jbm_nxf32_reciprocal (const svbool_t pg,        ///< predicate.
                       const svfloat32_t x)      ///< svfloat32_t vector.
 {
   return svdiv_f32_x (pg, svdup_n_f32 (1.f), x);
@@ -810,7 +727,7 @@ jbm_nxf32_reciprocal (const svbool_t pg,      ///< predicate.
  * Function to calculate the absolute value of a svfloat32_t vector.
  */
 static inline svfloat32_t
-jbm_nxf32_abs (const svbool_t pg,     ///< predicate.
+jbm_nxf32_abs (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return svabs_f32_x (pg, x);
@@ -835,7 +752,7 @@ jbm_nxf32_copysign (const svfloat32_t x,
  * Function to calculate the hypot function (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_hypot (const svbool_t pg,   ///< predicate.
+jbm_nxf32_hypot (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x,   ///< 1st svfloat32_t vector.
                  const svfloat32_t y)   ///< 2nd svfloat32_t vector.
 {
@@ -848,7 +765,7 @@ jbm_nxf32_hypot (const svbool_t pg,   ///< predicate.
  * Function to rounding to nearest (svfloat32_t).
  */
 static inline svint32_t
-jbm_nxf32_round (const svbool_t pg,   ///< predicate.
+jbm_nxf32_round (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return svcvt_s32_f32_x (pg, svrintn_f32_x (pg, x));
@@ -858,7 +775,7 @@ jbm_nxf32_round (const svbool_t pg,   ///< predicate.
  * Function to rounding towards zero (svfloat32_t).
  */
 static inline svint32_t
-jbm_nxf32_trunc (const svbool_t pg,   ///< predicate.
+jbm_nxf32_trunc (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return svcvt_s32_f32_x (pg, svrintz_f32_x (pg, x));
@@ -868,7 +785,7 @@ jbm_nxf32_trunc (const svbool_t pg,   ///< predicate.
  * Function to rounding down (svfloat32_t).
  */
 static inline svint32_t
-jbm_nxf32_floor (const svbool_t pg,   ///< predicate.
+jbm_nxf32_floor (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return svcvt_s32_f32_x (pg, svrintm_f32_x (pg, x));
@@ -878,7 +795,7 @@ jbm_nxf32_floor (const svbool_t pg,   ///< predicate.
  * Function to rounding top (svfloat32_t).
  */
 static inline svint32_t
-jbm_nxf32_ceil (const svbool_t pg,    ///< predicate.
+jbm_nxf32_ceil (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   return svcvt_s32_f32_x (pg, svrintp_f32_x (pg, x));
@@ -888,7 +805,7 @@ jbm_nxf32_ceil (const svbool_t pg,    ///< predicate.
  * Function to calculate the rest of a division (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_mod (const svbool_t pg,     ///< predicate.
+jbm_nxf32_mod (const svbool_t pg,       ///< predicate.
                const svfloat32_t x,     ///< dividend (svfloat32_t).
                const svfloat32_t d)     ///< divisor (svfloat32_t).
 {
@@ -901,7 +818,7 @@ jbm_nxf32_mod (const svbool_t pg,     ///< predicate.
  * Function to calculate the rest of a division by a float (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_mod1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_mod1 (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x,    ///< dividend (svfloat32_t).
                 const float d)  ///< divisor (double).
 {
@@ -917,7 +834,7 @@ jbm_nxf32_mod1 (const svbool_t pg,    ///< predicate.
  * \return normalized fraction value in [1/2,1) (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_frexp (const svbool_t pg,   ///< predicate.
+jbm_nxf32_frexp (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x,   ///< svfloat32_t vector.
                  svint32_t *e)  ///< pointer to the exponents vector.
 {
@@ -959,7 +876,7 @@ jbm_nxf32_frexp (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_exp2n (const svbool_t pg,   ///< predicate.
+jbm_nxf32_exp2n (const svbool_t pg,     ///< predicate.
                  const svint32_t e)     ///< exponent vector (svint32_t).
 {
   return svscale_f32_x (pg, svdup_n_f32 (1.f), e);
@@ -971,7 +888,7 @@ jbm_nxf32_exp2n (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_ldexp (const svbool_t pg,   ///< predicate.
+jbm_nxf32_ldexp (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x,   ///< svfloat32_t vector.
                  svint32_t e)   ///< exponent vector (svint32_t).
 {
@@ -984,7 +901,7 @@ jbm_nxf32_ldexp (const svbool_t pg,   ///< predicate.
  * \return predicate true on small numbers.
  */
 static inline svbool_t
-jbm_nxf32_small (const svbool_t pg,   ///< predicate.
+jbm_nxf32_small (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return svcmplt_n_f32 (pg, svabs_f32_x (pg, x), FLT_EPSILON);
@@ -1002,7 +919,7 @@ jbm_nxf32_small (const svbool_t pg,   ///< predicate.
  * \return modmin svfloat32_t vector.
  */
 static inline svfloat32_t
-jbm_nxf32_modmin (const svbool_t pg,  ///< predicate.
+jbm_nxf32_modmin (const svbool_t pg,    ///< predicate.
                   const svfloat32_t a,  ///< 1st svfloat32_t vector.
                   const svfloat32_t b)  ///< 2nd svfloat32_t vector.
 {
@@ -1030,7 +947,7 @@ jbm_nxf32_change (svfloat32_t *restrict a,      ///< 1st vector pointer.
  * \return svfloat32_t double.
  */
 static inline svfloat32_t
-jbm_nxf32_dbl (const svbool_t pg,     ///< predicate.
+jbm_nxf32_dbl (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return svadd_f32_x (pg, x, x);
@@ -1042,7 +959,7 @@ jbm_nxf32_dbl (const svbool_t pg,     ///< predicate.
  * \return svfloat32_t vector square.
  */
 static inline svfloat32_t
-jbm_nxf32_sqr (const svbool_t pg,     ///< predicate.
+jbm_nxf32_sqr (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return svmul_f32_x (pg, x, x);
@@ -1055,7 +972,7 @@ jbm_nxf32_sqr (const svbool_t pg,     ///< predicate.
  * \return svfloat32_t vector of y-coordinates of the extrapolated points.
  */
 static inline svfloat32_t
-jbm_nxf32_extrapolate (const svbool_t pg,     ///< predicate.
+jbm_nxf32_extrapolate (const svbool_t pg,       ///< predicate.
                        const svfloat32_t x,     ///< x-coord. of points.
                        const svfloat32_t x1,    ///< x-coord. of 1st points.
                        const svfloat32_t x2,    ///< x-coord. of 2nd points.
@@ -1075,7 +992,7 @@ jbm_nxf32_extrapolate (const svbool_t pg,     ///< predicate.
  * \return svfloat32_t vector of y-coordinates of the interpolated points.
  */
 static inline svfloat32_t
-jbm_nxf32_interpolate (const svbool_t pg,     ///< predicate.
+jbm_nxf32_interpolate (const svbool_t pg,       ///< predicate.
                        const svfloat32_t x,     ///< x-coord. of points.
                        const svfloat32_t x1,    ///< x-coord. of 1st points.
                        const svfloat32_t x2,    ///< x-coord. of 2nd points.
@@ -1093,7 +1010,7 @@ jbm_nxf32_interpolate (const svbool_t pg,     ///< predicate.
  * \return svfloat32_t vector of segment lengths.
  */
 static inline svfloat32_t
-jbm_nxf32_v2_length (const svbool_t pg,       ///< predicate.
+jbm_nxf32_v2_length (const svbool_t pg, ///< predicate.
                      const svfloat32_t x1,      ///< x-coord. of 1st points.
                      const svfloat32_t y1,      ///< y-coord. of 1st points.
                      const svfloat32_t x2,      ///< x-coord. of 2nd points.
@@ -1109,7 +1026,7 @@ jbm_nxf32_v2_length (const svbool_t pg,       ///< predicate.
  * \return svfloat32_t vector of segment lengths.
  */
 static inline svfloat32_t
-jbm_nxf32_v3_length (const svbool_t pg,       ///< predicate.
+jbm_nxf32_v3_length (const svbool_t pg, ///< predicate.
                      const svfloat32_t x1,      ///< x-coord. of 1st points.
                      const svfloat32_t y1,      ///< y-coord. of 1st points.
                      const svfloat32_t z1,      ///< z-coord. of 1st points.
@@ -1130,7 +1047,7 @@ jbm_nxf32_v3_length (const svbool_t pg,       ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1143,7 +1060,7 @@ jbm_nxf32_polynomial_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1157,7 +1074,7 @@ jbm_nxf32_polynomial_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1171,7 +1088,7 @@ jbm_nxf32_polynomial_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_4 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1185,7 +1102,7 @@ jbm_nxf32_polynomial_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_5 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1199,7 +1116,7 @@ jbm_nxf32_polynomial_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_6 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1213,7 +1130,7 @@ jbm_nxf32_polynomial_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_7 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_7 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1227,7 +1144,7 @@ jbm_nxf32_polynomial_7 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_8 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_8 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1241,7 +1158,7 @@ jbm_nxf32_polynomial_8 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_9 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_polynomial_9 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1255,7 +1172,7 @@ jbm_nxf32_polynomial_9 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_10 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_10 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1269,7 +1186,7 @@ jbm_nxf32_polynomial_10 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_11 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_11 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1283,7 +1200,7 @@ jbm_nxf32_polynomial_11 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_12 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_12 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1297,7 +1214,7 @@ jbm_nxf32_polynomial_12 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_13 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_13 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1311,7 +1228,7 @@ jbm_nxf32_polynomial_13 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_14 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_14 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1325,7 +1242,7 @@ jbm_nxf32_polynomial_14 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_15 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_15 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1339,7 +1256,7 @@ jbm_nxf32_polynomial_15 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_16 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_16 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1353,7 +1270,7 @@ jbm_nxf32_polynomial_16 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_17 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_17 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1367,7 +1284,7 @@ jbm_nxf32_polynomial_17 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_18 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_18 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1381,7 +1298,7 @@ jbm_nxf32_polynomial_18 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_19 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_19 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1395,7 +1312,7 @@ jbm_nxf32_polynomial_19 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_20 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_20 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1409,7 +1326,7 @@ jbm_nxf32_polynomial_20 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_21 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_21 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1423,7 +1340,7 @@ jbm_nxf32_polynomial_21 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_22 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_22 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1437,7 +1354,7 @@ jbm_nxf32_polynomial_22 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_23 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_23 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1451,7 +1368,7 @@ jbm_nxf32_polynomial_23 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_24 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_24 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1465,7 +1382,7 @@ jbm_nxf32_polynomial_24 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_25 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_25 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1479,7 +1396,7 @@ jbm_nxf32_polynomial_25 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_26 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_26 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1493,7 +1410,7 @@ jbm_nxf32_polynomial_26 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_27 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_27 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1507,7 +1424,7 @@ jbm_nxf32_polynomial_27 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_28 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_28 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1521,7 +1438,7 @@ jbm_nxf32_polynomial_28 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of polynomial values.
  */
 static inline svfloat32_t
-jbm_nxf32_polynomial_29 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_polynomial_29 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -1535,7 +1452,7 @@ jbm_nxf32_polynomial_29 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_1_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_1_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1550,7 +1467,7 @@ jbm_nxf32_rational_1_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_2_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_2_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1566,7 +1483,7 @@ jbm_nxf32_rational_2_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_2_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_2_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1581,7 +1498,7 @@ jbm_nxf32_rational_2_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_3_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_3_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1597,7 +1514,7 @@ jbm_nxf32_rational_3_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_3_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_3_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1613,7 +1530,7 @@ jbm_nxf32_rational_3_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_3_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_3_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1628,7 +1545,7 @@ jbm_nxf32_rational_3_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_4_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_4_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1644,7 +1561,7 @@ jbm_nxf32_rational_4_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_4_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_4_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1660,7 +1577,7 @@ jbm_nxf32_rational_4_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_4_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_4_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1676,7 +1593,7 @@ jbm_nxf32_rational_4_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_4_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_4_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1691,7 +1608,7 @@ jbm_nxf32_rational_4_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_5_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_5_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1707,7 +1624,7 @@ jbm_nxf32_rational_5_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_5_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_5_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1723,7 +1640,7 @@ jbm_nxf32_rational_5_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_5_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_5_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1739,7 +1656,7 @@ jbm_nxf32_rational_5_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_5_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_5_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1755,7 +1672,7 @@ jbm_nxf32_rational_5_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_5_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_5_4 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1770,7 +1687,7 @@ jbm_nxf32_rational_5_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_6_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_6_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1786,7 +1703,7 @@ jbm_nxf32_rational_6_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_6_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_6_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1802,7 +1719,7 @@ jbm_nxf32_rational_6_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_6_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_6_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1818,7 +1735,7 @@ jbm_nxf32_rational_6_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_6_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_6_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1834,7 +1751,7 @@ jbm_nxf32_rational_6_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_6_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_6_4 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1850,7 +1767,7 @@ jbm_nxf32_rational_6_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_6_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_6_5 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1865,7 +1782,7 @@ jbm_nxf32_rational_6_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1881,7 +1798,7 @@ jbm_nxf32_rational_7_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1897,7 +1814,7 @@ jbm_nxf32_rational_7_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1913,7 +1830,7 @@ jbm_nxf32_rational_7_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1929,7 +1846,7 @@ jbm_nxf32_rational_7_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_4 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1945,7 +1862,7 @@ jbm_nxf32_rational_7_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_5 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1961,7 +1878,7 @@ jbm_nxf32_rational_7_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_7_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_7_6 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1976,7 +1893,7 @@ jbm_nxf32_rational_7_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -1992,7 +1909,7 @@ jbm_nxf32_rational_8_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2008,7 +1925,7 @@ jbm_nxf32_rational_8_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2024,7 +1941,7 @@ jbm_nxf32_rational_8_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2040,7 +1957,7 @@ jbm_nxf32_rational_8_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_4 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2056,7 +1973,7 @@ jbm_nxf32_rational_8_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_5 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2072,7 +1989,7 @@ jbm_nxf32_rational_8_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_6 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2088,7 +2005,7 @@ jbm_nxf32_rational_8_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_8_7 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_8_7 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2103,7 +2020,7 @@ jbm_nxf32_rational_8_7 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_0 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2119,7 +2036,7 @@ jbm_nxf32_rational_9_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_1 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2135,7 +2052,7 @@ jbm_nxf32_rational_9_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_2 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2151,7 +2068,7 @@ jbm_nxf32_rational_9_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_3 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2167,7 +2084,7 @@ jbm_nxf32_rational_9_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_4 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2183,7 +2100,7 @@ jbm_nxf32_rational_9_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_5 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2199,7 +2116,7 @@ jbm_nxf32_rational_9_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_6 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2215,7 +2132,7 @@ jbm_nxf32_rational_9_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_7 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_7 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2231,7 +2148,7 @@ jbm_nxf32_rational_9_7 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_9_8 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_rational_9_8 (const svbool_t pg,      ///< predicate.
                         const svfloat32_t x,    ///< svfloat32_t vector.
                         const float *p) ///< array of coefficients.
 {
@@ -2246,7 +2163,7 @@ jbm_nxf32_rational_9_8 (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2262,7 +2179,7 @@ jbm_nxf32_rational_10_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2278,7 +2195,7 @@ jbm_nxf32_rational_10_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2294,7 +2211,7 @@ jbm_nxf32_rational_10_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2310,7 +2227,7 @@ jbm_nxf32_rational_10_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2326,7 +2243,7 @@ jbm_nxf32_rational_10_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2342,7 +2259,7 @@ jbm_nxf32_rational_10_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2358,7 +2275,7 @@ jbm_nxf32_rational_10_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2374,7 +2291,7 @@ jbm_nxf32_rational_10_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2390,7 +2307,7 @@ jbm_nxf32_rational_10_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_10_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_10_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2405,7 +2322,7 @@ jbm_nxf32_rational_10_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2421,7 +2338,7 @@ jbm_nxf32_rational_11_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2437,7 +2354,7 @@ jbm_nxf32_rational_11_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2453,7 +2370,7 @@ jbm_nxf32_rational_11_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2469,7 +2386,7 @@ jbm_nxf32_rational_11_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2485,7 +2402,7 @@ jbm_nxf32_rational_11_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2501,7 +2418,7 @@ jbm_nxf32_rational_11_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2517,7 +2434,7 @@ jbm_nxf32_rational_11_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2533,7 +2450,7 @@ jbm_nxf32_rational_11_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2549,7 +2466,7 @@ jbm_nxf32_rational_11_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_11_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2565,7 +2482,7 @@ jbm_nxf32_rational_11_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_11_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_11_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -2580,7 +2497,7 @@ jbm_nxf32_rational_11_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2596,7 +2513,7 @@ jbm_nxf32_rational_12_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2612,7 +2529,7 @@ jbm_nxf32_rational_12_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2628,7 +2545,7 @@ jbm_nxf32_rational_12_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2644,7 +2561,7 @@ jbm_nxf32_rational_12_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2660,7 +2577,7 @@ jbm_nxf32_rational_12_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2676,7 +2593,7 @@ jbm_nxf32_rational_12_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2692,7 +2609,7 @@ jbm_nxf32_rational_12_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2708,7 +2625,7 @@ jbm_nxf32_rational_12_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2724,7 +2641,7 @@ jbm_nxf32_rational_12_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_12_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2740,7 +2657,7 @@ jbm_nxf32_rational_12_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_12_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -2756,7 +2673,7 @@ jbm_nxf32_rational_12_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_12_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_12_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -2771,7 +2688,7 @@ jbm_nxf32_rational_12_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2787,7 +2704,7 @@ jbm_nxf32_rational_13_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2803,7 +2720,7 @@ jbm_nxf32_rational_13_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2819,7 +2736,7 @@ jbm_nxf32_rational_13_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2835,7 +2752,7 @@ jbm_nxf32_rational_13_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2851,7 +2768,7 @@ jbm_nxf32_rational_13_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2867,7 +2784,7 @@ jbm_nxf32_rational_13_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2883,7 +2800,7 @@ jbm_nxf32_rational_13_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2899,7 +2816,7 @@ jbm_nxf32_rational_13_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2915,7 +2832,7 @@ jbm_nxf32_rational_13_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_13_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2931,7 +2848,7 @@ jbm_nxf32_rational_13_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_13_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -2947,7 +2864,7 @@ jbm_nxf32_rational_13_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_13_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -2963,7 +2880,7 @@ jbm_nxf32_rational_13_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_13_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_13_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -2978,7 +2895,7 @@ jbm_nxf32_rational_13_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -2994,7 +2911,7 @@ jbm_nxf32_rational_14_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3010,7 +2927,7 @@ jbm_nxf32_rational_14_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3026,7 +2943,7 @@ jbm_nxf32_rational_14_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3042,7 +2959,7 @@ jbm_nxf32_rational_14_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3058,7 +2975,7 @@ jbm_nxf32_rational_14_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3074,7 +2991,7 @@ jbm_nxf32_rational_14_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3090,7 +3007,7 @@ jbm_nxf32_rational_14_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3106,7 +3023,7 @@ jbm_nxf32_rational_14_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3122,7 +3039,7 @@ jbm_nxf32_rational_14_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_14_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3138,7 +3055,7 @@ jbm_nxf32_rational_14_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_14_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3154,7 +3071,7 @@ jbm_nxf32_rational_14_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_14_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3170,7 +3087,7 @@ jbm_nxf32_rational_14_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_14_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3186,7 +3103,7 @@ jbm_nxf32_rational_14_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_14_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_14_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3201,7 +3118,7 @@ jbm_nxf32_rational_14_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3217,7 +3134,7 @@ jbm_nxf32_rational_15_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3233,7 +3150,7 @@ jbm_nxf32_rational_15_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3249,7 +3166,7 @@ jbm_nxf32_rational_15_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3265,7 +3182,7 @@ jbm_nxf32_rational_15_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3281,7 +3198,7 @@ jbm_nxf32_rational_15_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3297,7 +3214,7 @@ jbm_nxf32_rational_15_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3313,7 +3230,7 @@ jbm_nxf32_rational_15_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3329,7 +3246,7 @@ jbm_nxf32_rational_15_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3345,7 +3262,7 @@ jbm_nxf32_rational_15_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_15_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3361,7 +3278,7 @@ jbm_nxf32_rational_15_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_15_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3377,7 +3294,7 @@ jbm_nxf32_rational_15_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_15_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3393,7 +3310,7 @@ jbm_nxf32_rational_15_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_15_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3409,7 +3326,7 @@ jbm_nxf32_rational_15_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_15_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3425,7 +3342,7 @@ jbm_nxf32_rational_15_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_15_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_15_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3440,7 +3357,7 @@ jbm_nxf32_rational_15_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3456,7 +3373,7 @@ jbm_nxf32_rational_16_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3472,7 +3389,7 @@ jbm_nxf32_rational_16_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3488,7 +3405,7 @@ jbm_nxf32_rational_16_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3504,7 +3421,7 @@ jbm_nxf32_rational_16_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3520,7 +3437,7 @@ jbm_nxf32_rational_16_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3536,7 +3453,7 @@ jbm_nxf32_rational_16_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3552,7 +3469,7 @@ jbm_nxf32_rational_16_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3568,7 +3485,7 @@ jbm_nxf32_rational_16_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3584,7 +3501,7 @@ jbm_nxf32_rational_16_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_16_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3600,7 +3517,7 @@ jbm_nxf32_rational_16_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_16_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3616,7 +3533,7 @@ jbm_nxf32_rational_16_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_16_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3632,7 +3549,7 @@ jbm_nxf32_rational_16_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_16_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3648,7 +3565,7 @@ jbm_nxf32_rational_16_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_16_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3664,7 +3581,7 @@ jbm_nxf32_rational_16_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_16_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3680,7 +3597,7 @@ jbm_nxf32_rational_16_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_16_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_16_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3695,7 +3612,7 @@ jbm_nxf32_rational_16_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3711,7 +3628,7 @@ jbm_nxf32_rational_17_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3727,7 +3644,7 @@ jbm_nxf32_rational_17_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3743,7 +3660,7 @@ jbm_nxf32_rational_17_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3759,7 +3676,7 @@ jbm_nxf32_rational_17_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3775,7 +3692,7 @@ jbm_nxf32_rational_17_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3791,7 +3708,7 @@ jbm_nxf32_rational_17_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3807,7 +3724,7 @@ jbm_nxf32_rational_17_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3823,7 +3740,7 @@ jbm_nxf32_rational_17_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3839,7 +3756,7 @@ jbm_nxf32_rational_17_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_17_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3855,7 +3772,7 @@ jbm_nxf32_rational_17_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3871,7 +3788,7 @@ jbm_nxf32_rational_17_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3887,7 +3804,7 @@ jbm_nxf32_rational_17_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3903,7 +3820,7 @@ jbm_nxf32_rational_17_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3919,7 +3836,7 @@ jbm_nxf32_rational_17_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3935,7 +3852,7 @@ jbm_nxf32_rational_17_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3951,7 +3868,7 @@ jbm_nxf32_rational_17_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_17_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_17_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -3966,7 +3883,7 @@ jbm_nxf32_rational_17_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3982,7 +3899,7 @@ jbm_nxf32_rational_18_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -3998,7 +3915,7 @@ jbm_nxf32_rational_18_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4014,7 +3931,7 @@ jbm_nxf32_rational_18_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4030,7 +3947,7 @@ jbm_nxf32_rational_18_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4046,7 +3963,7 @@ jbm_nxf32_rational_18_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4062,7 +3979,7 @@ jbm_nxf32_rational_18_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4078,7 +3995,7 @@ jbm_nxf32_rational_18_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4094,7 +4011,7 @@ jbm_nxf32_rational_18_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4110,7 +4027,7 @@ jbm_nxf32_rational_18_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_18_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4126,7 +4043,7 @@ jbm_nxf32_rational_18_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4142,7 +4059,7 @@ jbm_nxf32_rational_18_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4158,7 +4075,7 @@ jbm_nxf32_rational_18_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4174,7 +4091,7 @@ jbm_nxf32_rational_18_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4190,7 +4107,7 @@ jbm_nxf32_rational_18_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4206,7 +4123,7 @@ jbm_nxf32_rational_18_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4222,7 +4139,7 @@ jbm_nxf32_rational_18_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4238,7 +4155,7 @@ jbm_nxf32_rational_18_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_18_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_18_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4253,7 +4170,7 @@ jbm_nxf32_rational_18_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4269,7 +4186,7 @@ jbm_nxf32_rational_19_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4285,7 +4202,7 @@ jbm_nxf32_rational_19_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4301,7 +4218,7 @@ jbm_nxf32_rational_19_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4317,7 +4234,7 @@ jbm_nxf32_rational_19_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4333,7 +4250,7 @@ jbm_nxf32_rational_19_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4349,7 +4266,7 @@ jbm_nxf32_rational_19_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4365,7 +4282,7 @@ jbm_nxf32_rational_19_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4381,7 +4298,7 @@ jbm_nxf32_rational_19_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4397,7 +4314,7 @@ jbm_nxf32_rational_19_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_19_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4413,7 +4330,7 @@ jbm_nxf32_rational_19_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4429,7 +4346,7 @@ jbm_nxf32_rational_19_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4445,7 +4362,7 @@ jbm_nxf32_rational_19_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4461,7 +4378,7 @@ jbm_nxf32_rational_19_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4477,7 +4394,7 @@ jbm_nxf32_rational_19_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4493,7 +4410,7 @@ jbm_nxf32_rational_19_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4509,7 +4426,7 @@ jbm_nxf32_rational_19_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4525,7 +4442,7 @@ jbm_nxf32_rational_19_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4541,7 +4458,7 @@ jbm_nxf32_rational_19_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_19_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_19_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4556,7 +4473,7 @@ jbm_nxf32_rational_19_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4572,7 +4489,7 @@ jbm_nxf32_rational_20_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4588,7 +4505,7 @@ jbm_nxf32_rational_20_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4604,7 +4521,7 @@ jbm_nxf32_rational_20_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4620,7 +4537,7 @@ jbm_nxf32_rational_20_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4636,7 +4553,7 @@ jbm_nxf32_rational_20_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4652,7 +4569,7 @@ jbm_nxf32_rational_20_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4668,7 +4585,7 @@ jbm_nxf32_rational_20_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4684,7 +4601,7 @@ jbm_nxf32_rational_20_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4700,7 +4617,7 @@ jbm_nxf32_rational_20_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_20_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4716,7 +4633,7 @@ jbm_nxf32_rational_20_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4732,7 +4649,7 @@ jbm_nxf32_rational_20_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4748,7 +4665,7 @@ jbm_nxf32_rational_20_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4764,7 +4681,7 @@ jbm_nxf32_rational_20_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4780,7 +4697,7 @@ jbm_nxf32_rational_20_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4796,7 +4713,7 @@ jbm_nxf32_rational_20_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4812,7 +4729,7 @@ jbm_nxf32_rational_20_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4828,7 +4745,7 @@ jbm_nxf32_rational_20_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4844,7 +4761,7 @@ jbm_nxf32_rational_20_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4860,7 +4777,7 @@ jbm_nxf32_rational_20_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_20_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_20_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -4875,7 +4792,7 @@ jbm_nxf32_rational_20_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4891,7 +4808,7 @@ jbm_nxf32_rational_21_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4907,7 +4824,7 @@ jbm_nxf32_rational_21_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4923,7 +4840,7 @@ jbm_nxf32_rational_21_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4939,7 +4856,7 @@ jbm_nxf32_rational_21_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4955,7 +4872,7 @@ jbm_nxf32_rational_21_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4971,7 +4888,7 @@ jbm_nxf32_rational_21_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -4987,7 +4904,7 @@ jbm_nxf32_rational_21_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5003,7 +4920,7 @@ jbm_nxf32_rational_21_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5019,7 +4936,7 @@ jbm_nxf32_rational_21_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_21_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5035,7 +4952,7 @@ jbm_nxf32_rational_21_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5051,7 +4968,7 @@ jbm_nxf32_rational_21_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5067,7 +4984,7 @@ jbm_nxf32_rational_21_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5083,7 +5000,7 @@ jbm_nxf32_rational_21_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5099,7 +5016,7 @@ jbm_nxf32_rational_21_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5115,7 +5032,7 @@ jbm_nxf32_rational_21_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5131,7 +5048,7 @@ jbm_nxf32_rational_21_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5147,7 +5064,7 @@ jbm_nxf32_rational_21_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5163,7 +5080,7 @@ jbm_nxf32_rational_21_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5179,7 +5096,7 @@ jbm_nxf32_rational_21_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5195,7 +5112,7 @@ jbm_nxf32_rational_21_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_21_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_21_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5210,7 +5127,7 @@ jbm_nxf32_rational_21_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5226,7 +5143,7 @@ jbm_nxf32_rational_22_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5242,7 +5159,7 @@ jbm_nxf32_rational_22_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5258,7 +5175,7 @@ jbm_nxf32_rational_22_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5274,7 +5191,7 @@ jbm_nxf32_rational_22_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5290,7 +5207,7 @@ jbm_nxf32_rational_22_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5306,7 +5223,7 @@ jbm_nxf32_rational_22_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5322,7 +5239,7 @@ jbm_nxf32_rational_22_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5338,7 +5255,7 @@ jbm_nxf32_rational_22_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5354,7 +5271,7 @@ jbm_nxf32_rational_22_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_22_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5370,7 +5287,7 @@ jbm_nxf32_rational_22_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5386,7 +5303,7 @@ jbm_nxf32_rational_22_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5402,7 +5319,7 @@ jbm_nxf32_rational_22_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5418,7 +5335,7 @@ jbm_nxf32_rational_22_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5434,7 +5351,7 @@ jbm_nxf32_rational_22_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5450,7 +5367,7 @@ jbm_nxf32_rational_22_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5466,7 +5383,7 @@ jbm_nxf32_rational_22_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5482,7 +5399,7 @@ jbm_nxf32_rational_22_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5498,7 +5415,7 @@ jbm_nxf32_rational_22_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5514,7 +5431,7 @@ jbm_nxf32_rational_22_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5530,7 +5447,7 @@ jbm_nxf32_rational_22_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5546,7 +5463,7 @@ jbm_nxf32_rational_22_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_22_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_22_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5561,7 +5478,7 @@ jbm_nxf32_rational_22_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5577,7 +5494,7 @@ jbm_nxf32_rational_23_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5593,7 +5510,7 @@ jbm_nxf32_rational_23_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5609,7 +5526,7 @@ jbm_nxf32_rational_23_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5625,7 +5542,7 @@ jbm_nxf32_rational_23_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5641,7 +5558,7 @@ jbm_nxf32_rational_23_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5657,7 +5574,7 @@ jbm_nxf32_rational_23_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5673,7 +5590,7 @@ jbm_nxf32_rational_23_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5689,7 +5606,7 @@ jbm_nxf32_rational_23_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5705,7 +5622,7 @@ jbm_nxf32_rational_23_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_23_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5721,7 +5638,7 @@ jbm_nxf32_rational_23_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5737,7 +5654,7 @@ jbm_nxf32_rational_23_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5753,7 +5670,7 @@ jbm_nxf32_rational_23_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5769,7 +5686,7 @@ jbm_nxf32_rational_23_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5785,7 +5702,7 @@ jbm_nxf32_rational_23_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5801,7 +5718,7 @@ jbm_nxf32_rational_23_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5817,7 +5734,7 @@ jbm_nxf32_rational_23_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5833,7 +5750,7 @@ jbm_nxf32_rational_23_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5849,7 +5766,7 @@ jbm_nxf32_rational_23_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5865,7 +5782,7 @@ jbm_nxf32_rational_23_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5881,7 +5798,7 @@ jbm_nxf32_rational_23_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5897,7 +5814,7 @@ jbm_nxf32_rational_23_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5913,7 +5830,7 @@ jbm_nxf32_rational_23_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_23_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_23_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -5928,7 +5845,7 @@ jbm_nxf32_rational_23_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5944,7 +5861,7 @@ jbm_nxf32_rational_24_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5960,7 +5877,7 @@ jbm_nxf32_rational_24_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5976,7 +5893,7 @@ jbm_nxf32_rational_24_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -5992,7 +5909,7 @@ jbm_nxf32_rational_24_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6008,7 +5925,7 @@ jbm_nxf32_rational_24_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6024,7 +5941,7 @@ jbm_nxf32_rational_24_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6040,7 +5957,7 @@ jbm_nxf32_rational_24_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6056,7 +5973,7 @@ jbm_nxf32_rational_24_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6072,7 +5989,7 @@ jbm_nxf32_rational_24_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_24_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6088,7 +6005,7 @@ jbm_nxf32_rational_24_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6104,7 +6021,7 @@ jbm_nxf32_rational_24_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6120,7 +6037,7 @@ jbm_nxf32_rational_24_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6136,7 +6053,7 @@ jbm_nxf32_rational_24_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6152,7 +6069,7 @@ jbm_nxf32_rational_24_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6168,7 +6085,7 @@ jbm_nxf32_rational_24_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6184,7 +6101,7 @@ jbm_nxf32_rational_24_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6200,7 +6117,7 @@ jbm_nxf32_rational_24_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6216,7 +6133,7 @@ jbm_nxf32_rational_24_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6232,7 +6149,7 @@ jbm_nxf32_rational_24_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6248,7 +6165,7 @@ jbm_nxf32_rational_24_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6264,7 +6181,7 @@ jbm_nxf32_rational_24_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6280,7 +6197,7 @@ jbm_nxf32_rational_24_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6296,7 +6213,7 @@ jbm_nxf32_rational_24_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_24_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_24_23 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6311,7 +6228,7 @@ jbm_nxf32_rational_24_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6327,7 +6244,7 @@ jbm_nxf32_rational_25_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6343,7 +6260,7 @@ jbm_nxf32_rational_25_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6359,7 +6276,7 @@ jbm_nxf32_rational_25_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6375,7 +6292,7 @@ jbm_nxf32_rational_25_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6391,7 +6308,7 @@ jbm_nxf32_rational_25_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6407,7 +6324,7 @@ jbm_nxf32_rational_25_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6423,7 +6340,7 @@ jbm_nxf32_rational_25_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6439,7 +6356,7 @@ jbm_nxf32_rational_25_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6455,7 +6372,7 @@ jbm_nxf32_rational_25_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_25_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6471,7 +6388,7 @@ jbm_nxf32_rational_25_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6487,7 +6404,7 @@ jbm_nxf32_rational_25_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6503,7 +6420,7 @@ jbm_nxf32_rational_25_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6519,7 +6436,7 @@ jbm_nxf32_rational_25_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6535,7 +6452,7 @@ jbm_nxf32_rational_25_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6551,7 +6468,7 @@ jbm_nxf32_rational_25_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6567,7 +6484,7 @@ jbm_nxf32_rational_25_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6583,7 +6500,7 @@ jbm_nxf32_rational_25_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6599,7 +6516,7 @@ jbm_nxf32_rational_25_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6615,7 +6532,7 @@ jbm_nxf32_rational_25_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6631,7 +6548,7 @@ jbm_nxf32_rational_25_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6647,7 +6564,7 @@ jbm_nxf32_rational_25_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6663,7 +6580,7 @@ jbm_nxf32_rational_25_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6679,7 +6596,7 @@ jbm_nxf32_rational_25_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_23 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6695,7 +6612,7 @@ jbm_nxf32_rational_25_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_25_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_25_24 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6710,7 +6627,7 @@ jbm_nxf32_rational_25_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6726,7 +6643,7 @@ jbm_nxf32_rational_26_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6742,7 +6659,7 @@ jbm_nxf32_rational_26_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6758,7 +6675,7 @@ jbm_nxf32_rational_26_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6774,7 +6691,7 @@ jbm_nxf32_rational_26_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6790,7 +6707,7 @@ jbm_nxf32_rational_26_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6806,7 +6723,7 @@ jbm_nxf32_rational_26_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6822,7 +6739,7 @@ jbm_nxf32_rational_26_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6838,7 +6755,7 @@ jbm_nxf32_rational_26_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6854,7 +6771,7 @@ jbm_nxf32_rational_26_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_26_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -6870,7 +6787,7 @@ jbm_nxf32_rational_26_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6886,7 +6803,7 @@ jbm_nxf32_rational_26_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6902,7 +6819,7 @@ jbm_nxf32_rational_26_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6918,7 +6835,7 @@ jbm_nxf32_rational_26_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6934,7 +6851,7 @@ jbm_nxf32_rational_26_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6950,7 +6867,7 @@ jbm_nxf32_rational_26_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6966,7 +6883,7 @@ jbm_nxf32_rational_26_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6982,7 +6899,7 @@ jbm_nxf32_rational_26_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -6998,7 +6915,7 @@ jbm_nxf32_rational_26_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7014,7 +6931,7 @@ jbm_nxf32_rational_26_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7030,7 +6947,7 @@ jbm_nxf32_rational_26_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7046,7 +6963,7 @@ jbm_nxf32_rational_26_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7062,7 +6979,7 @@ jbm_nxf32_rational_26_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7078,7 +6995,7 @@ jbm_nxf32_rational_26_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_23 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7094,7 +7011,7 @@ jbm_nxf32_rational_26_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_24 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7110,7 +7027,7 @@ jbm_nxf32_rational_26_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_26_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_26_25 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7125,7 +7042,7 @@ jbm_nxf32_rational_26_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7141,7 +7058,7 @@ jbm_nxf32_rational_27_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7157,7 +7074,7 @@ jbm_nxf32_rational_27_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7173,7 +7090,7 @@ jbm_nxf32_rational_27_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7189,7 +7106,7 @@ jbm_nxf32_rational_27_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7205,7 +7122,7 @@ jbm_nxf32_rational_27_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7221,7 +7138,7 @@ jbm_nxf32_rational_27_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7237,7 +7154,7 @@ jbm_nxf32_rational_27_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7253,7 +7170,7 @@ jbm_nxf32_rational_27_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7269,7 +7186,7 @@ jbm_nxf32_rational_27_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_27_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7285,7 +7202,7 @@ jbm_nxf32_rational_27_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7301,7 +7218,7 @@ jbm_nxf32_rational_27_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7317,7 +7234,7 @@ jbm_nxf32_rational_27_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7333,7 +7250,7 @@ jbm_nxf32_rational_27_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7349,7 +7266,7 @@ jbm_nxf32_rational_27_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7365,7 +7282,7 @@ jbm_nxf32_rational_27_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7381,7 +7298,7 @@ jbm_nxf32_rational_27_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7397,7 +7314,7 @@ jbm_nxf32_rational_27_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7413,7 +7330,7 @@ jbm_nxf32_rational_27_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7429,7 +7346,7 @@ jbm_nxf32_rational_27_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7445,7 +7362,7 @@ jbm_nxf32_rational_27_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7461,7 +7378,7 @@ jbm_nxf32_rational_27_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7477,7 +7394,7 @@ jbm_nxf32_rational_27_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7493,7 +7410,7 @@ jbm_nxf32_rational_27_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_23 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7509,7 +7426,7 @@ jbm_nxf32_rational_27_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_24 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7525,7 +7442,7 @@ jbm_nxf32_rational_27_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_25 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7541,7 +7458,7 @@ jbm_nxf32_rational_27_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_27_26 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_27_26 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7556,7 +7473,7 @@ jbm_nxf32_rational_27_26 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7572,7 +7489,7 @@ jbm_nxf32_rational_28_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7588,7 +7505,7 @@ jbm_nxf32_rational_28_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7604,7 +7521,7 @@ jbm_nxf32_rational_28_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7620,7 +7537,7 @@ jbm_nxf32_rational_28_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7636,7 +7553,7 @@ jbm_nxf32_rational_28_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7652,7 +7569,7 @@ jbm_nxf32_rational_28_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7668,7 +7585,7 @@ jbm_nxf32_rational_28_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7684,7 +7601,7 @@ jbm_nxf32_rational_28_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7700,7 +7617,7 @@ jbm_nxf32_rational_28_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_28_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -7716,7 +7633,7 @@ jbm_nxf32_rational_28_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7732,7 +7649,7 @@ jbm_nxf32_rational_28_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7748,7 +7665,7 @@ jbm_nxf32_rational_28_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7764,7 +7681,7 @@ jbm_nxf32_rational_28_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7780,7 +7697,7 @@ jbm_nxf32_rational_28_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7796,7 +7713,7 @@ jbm_nxf32_rational_28_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7812,7 +7729,7 @@ jbm_nxf32_rational_28_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7828,7 +7745,7 @@ jbm_nxf32_rational_28_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7844,7 +7761,7 @@ jbm_nxf32_rational_28_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7860,7 +7777,7 @@ jbm_nxf32_rational_28_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7876,7 +7793,7 @@ jbm_nxf32_rational_28_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7892,7 +7809,7 @@ jbm_nxf32_rational_28_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7908,7 +7825,7 @@ jbm_nxf32_rational_28_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7924,7 +7841,7 @@ jbm_nxf32_rational_28_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_23 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7940,7 +7857,7 @@ jbm_nxf32_rational_28_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_24 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7956,7 +7873,7 @@ jbm_nxf32_rational_28_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_25 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7972,7 +7889,7 @@ jbm_nxf32_rational_28_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_26 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_26 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -7988,7 +7905,7 @@ jbm_nxf32_rational_28_26 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_28_27 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_28_27 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8003,7 +7920,7 @@ jbm_nxf32_rational_28_27 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_0 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8019,7 +7936,7 @@ jbm_nxf32_rational_29_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_1 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8035,7 +7952,7 @@ jbm_nxf32_rational_29_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_2 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8051,7 +7968,7 @@ jbm_nxf32_rational_29_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_3 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8067,7 +7984,7 @@ jbm_nxf32_rational_29_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_4 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8083,7 +8000,7 @@ jbm_nxf32_rational_29_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_5 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8099,7 +8016,7 @@ jbm_nxf32_rational_29_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_6 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8115,7 +8032,7 @@ jbm_nxf32_rational_29_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_7 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8131,7 +8048,7 @@ jbm_nxf32_rational_29_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_8 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8147,7 +8064,7 @@ jbm_nxf32_rational_29_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_rational_29_9 (const svbool_t pg,     ///< predicate.
                          const svfloat32_t x,   ///< svfloat32_t vector.
                          const float *p)        ///< array of coefficients.
 {
@@ -8163,7 +8080,7 @@ jbm_nxf32_rational_29_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_10 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8179,7 +8096,7 @@ jbm_nxf32_rational_29_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_11 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8195,7 +8112,7 @@ jbm_nxf32_rational_29_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_12 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8211,7 +8128,7 @@ jbm_nxf32_rational_29_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_13 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8227,7 +8144,7 @@ jbm_nxf32_rational_29_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_14 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8243,7 +8160,7 @@ jbm_nxf32_rational_29_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_15 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8259,7 +8176,7 @@ jbm_nxf32_rational_29_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_16 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8275,7 +8192,7 @@ jbm_nxf32_rational_29_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_17 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8291,7 +8208,7 @@ jbm_nxf32_rational_29_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_18 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8307,7 +8224,7 @@ jbm_nxf32_rational_29_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_19 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8323,7 +8240,7 @@ jbm_nxf32_rational_29_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_20 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8339,7 +8256,7 @@ jbm_nxf32_rational_29_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_21 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8355,7 +8272,7 @@ jbm_nxf32_rational_29_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_22 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8371,7 +8288,7 @@ jbm_nxf32_rational_29_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_23 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8387,7 +8304,7 @@ jbm_nxf32_rational_29_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_24 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8403,7 +8320,7 @@ jbm_nxf32_rational_29_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_25 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8419,7 +8336,7 @@ jbm_nxf32_rational_29_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_26 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_26 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8435,7 +8352,7 @@ jbm_nxf32_rational_29_26 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_27 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_27 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8451,7 +8368,7 @@ jbm_nxf32_rational_29_27 (const svbool_t pg,  ///< predicate.
  * \return svfloat32_t vector of rational values.
  */
 static inline svfloat32_t
-jbm_nxf32_rational_29_28 (const svbool_t pg,  ///< predicate.
+jbm_nxf32_rational_29_28 (const svbool_t pg,    ///< predicate.
                           const svfloat32_t x,  ///< svfloat32_t vector.
                           const float *p)       ///< array of coefficients.
 {
@@ -8467,7 +8384,7 @@ jbm_nxf32_rational_29_28 (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_cbrtwc (const svbool_t pg,  ///< predicate.
+jbm_nxf32_cbrtwc (const svbool_t pg,    ///< predicate.
                   const svfloat32_t x)
                   ///< svfloat32_t vector \f$\in\left[\frac12,\;1\right]\f$.
 {
@@ -8480,7 +8397,7 @@ jbm_nxf32_cbrtwc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_cbrt (const svbool_t pg,    ///< predicate.
+jbm_nxf32_cbrt (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   const svfloat32_t xa = svabs_f32_x (pg, x);
@@ -8512,7 +8429,7 @@ jbm_nxf32_cbrt (const svbool_t pg,    ///< predicate.
  * \return function value.
  */
 static inline svfloat32_t
-jbm_nxf32_exp2wc (const svbool_t pg,  ///< predicate.
+jbm_nxf32_exp2wc (const svbool_t pg,    ///< predicate.
                   const svfloat32_t x)
                   ///< svfloat32_t vector \f$\in[\frac12,1]\f$.
 {
@@ -8526,12 +8443,20 @@ jbm_nxf32_exp2wc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_exp2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_exp2 (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
-  const svint32_t i = jbm_nxf32_floor (pg, x);
-  const svfloat32_t f = svsub_f32_x (pg, x, svcvt_f32_s32_x (pg, i));
-  return jbm_nxf32_ldexp (pg, jbm_nxf32_exp2wc (pg, f), i);
+  const svfloat32_t y = svrintm_f32_x (pg, x);
+  return
+    svscale_f32_x
+    (pg,
+     jbm_nxf32_exp2wc (pg,
+                       svsel_f32 (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, y),
+                                                 INFINITY), svdup_n_f32 (0.f),
+                                  svsub_f32_x (pg, x, y))),
+     svcvt_s32_f32_x (pg,
+                      svmax_n_f32_x (pg, svmin_n_f32_x (pg, y, 128.f),
+                                     -150.f)));
 }
 
 /**
@@ -8541,7 +8466,7 @@ jbm_nxf32_exp2 (const svbool_t pg,    ///< predicate.
  * \return function value.
  */
 static inline svfloat32_t
-jbm_nxf32_exp (const svbool_t pg,     ///< predicate.
+jbm_nxf32_exp (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return jbm_nxf32_exp2 (pg, svmul_n_f32_x (pg, x, M_LOG2Ef));
@@ -8554,10 +8479,10 @@ jbm_nxf32_exp (const svbool_t pg,     ///< predicate.
  * \return function value.
  */
 static inline svfloat32_t
-jbm_nxf32_exp10 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_exp10 (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  return jbm_nxf32_exp2 (pg, svmul_n_f32_x (pg, x, M_LN10f / M_LN2f));
+  return jbm_nxf32_exp2 (pg, svmul_n_f32_x (pg, x, JBM_LOG2_10f));
 }
 
 /**
@@ -8567,7 +8492,7 @@ jbm_nxf32_exp10 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_expm1wc (const svbool_t pg, ///< predicate.
+jbm_nxf32_expm1wc (const svbool_t pg,   ///< predicate.
                    const svfloat32_t x)
 ///< svfloat32_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
 {
@@ -8590,7 +8515,7 @@ jbm_nxf32_expm1wc (const svbool_t pg, ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_expm1 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_expm1 (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return
@@ -8606,7 +8531,7 @@ jbm_nxf32_expm1 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_log2wc (const svbool_t pg,  ///< predicate.
+jbm_nxf32_log2wc (const svbool_t pg,    ///< predicate.
                   const svfloat32_t x)
                   ///< svfloat32_t vector \f$\in[0.5,1]\f$.
 {
@@ -8620,7 +8545,7 @@ jbm_nxf32_log2wc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_log2 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_log2 (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   svfloat32_t y;
@@ -8646,7 +8571,7 @@ jbm_nxf32_log2 (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_log (const svbool_t pg,     ///< predicate.
+jbm_nxf32_log (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return svmul_n_f32_x (pg, jbm_nxf32_log2 (pg, x), M_LN2f);
@@ -8658,10 +8583,10 @@ jbm_nxf32_log (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_log10 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_log10 (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  return svmul_n_f32_x (pg, jbm_nxf32_log2 (pg, x), M_LN2f / M_LN10f);
+  return svmul_n_f32_x (pg, jbm_nxf32_log2 (pg, x), JBM_LOG10_2f);
 }
 
 /**
@@ -8671,7 +8596,7 @@ jbm_nxf32_log10 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_pown (const svbool_t pg,    ///< predicate.
+jbm_nxf32_pown (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x,    ///< svfloat32_t vector.
                 const int e)    ///< exponent (int).
 {
@@ -8695,7 +8620,7 @@ jbm_nxf32_pown (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_pow1 (const svbool_t pg,    ///< predicate.
+jbm_nxf32_pow1 (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x,    ///< svfloat32_t vector.
                 const float e)  ///< exponent (float).
 {
@@ -8709,7 +8634,7 @@ jbm_nxf32_pow1 (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_pow (const svbool_t pg,     ///< predicate.
+jbm_nxf32_pow (const svbool_t pg,       ///< predicate.
                const svfloat32_t x,     ///< svfloat32_t vector.
                const svfloat32_t e)     ///< exponent (svfloat32_t).
 {
@@ -8723,7 +8648,7 @@ jbm_nxf32_pow (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_sinwc (const svbool_t pg,   ///< predicate.
+jbm_nxf32_sinwc (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)
                  ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
 {
@@ -8739,7 +8664,7 @@ jbm_nxf32_sinwc (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_coswc (const svbool_t pg,   ///< predicate.
+jbm_nxf32_coswc (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)
                  ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
 {
@@ -8753,7 +8678,7 @@ jbm_nxf32_coswc (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_tanwc (const svbool_t pg,   ///< predicate.
+jbm_nxf32_tanwc (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)
                  ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
 {
@@ -8767,7 +8692,7 @@ jbm_nxf32_tanwc (const svbool_t pg,   ///< predicate.
  * x in [-pi/4,pi/4] from jbm_nxf32_sinwc approximation (svfloat32_t).
  */
 static inline void
-jbm_nxf32_sincoswc (const svbool_t pg,        ///< predicate.
+jbm_nxf32_sincoswc (const svbool_t pg,  ///< predicate.
                     const svfloat32_t x,
                     ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
                     svfloat32_t *s,     ///< pointer to the sin function value.
@@ -8785,7 +8710,7 @@ jbm_nxf32_sincoswc (const svbool_t pg,        ///< predicate.
  * \return reduced vector (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_trig (const svbool_t pg,    ///< predicate.
+jbm_nxf32_trig (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x,    ///< svfloat32_t vector.
                 svint32_t *q)   ///< pointer to the quadrant (svint32_t).
 {
@@ -8801,7 +8726,7 @@ jbm_nxf32_trig (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_sin (const svbool_t pg,     ///< predicate.
+jbm_nxf32_sin (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   svfloat32_t y, s, c;
@@ -8820,7 +8745,7 @@ jbm_nxf32_sin (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_cos (const svbool_t pg,     ///< predicate.
+jbm_nxf32_cos (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   svfloat32_t y, s, c;
@@ -8838,7 +8763,7 @@ jbm_nxf32_cos (const svbool_t pg,     ///< predicate.
  * jbm_nxf32_sinwc and jbm_nxf32_coswc approximations (svfloat32_t).
  */
 static inline void
-jbm_nxf32_sincos (const svbool_t pg,  ///< predicate.
+jbm_nxf32_sincos (const svbool_t pg,    ///< predicate.
                   const svfloat32_t x,  ///< svfloat32_t vector.
                   svfloat32_t *s,       ///< pointer to the sin function value.
                   svfloat32_t *c)       ///< pointer to the cos function value.
@@ -8865,7 +8790,7 @@ jbm_nxf32_sincos (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_tan (const svbool_t pg,     ///< predicate.
+jbm_nxf32_tan (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   svfloat32_t y, z;
@@ -8882,7 +8807,7 @@ jbm_nxf32_tan (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_atanwc (const svbool_t pg,  ///< predicate.
+jbm_nxf32_atanwc (const svbool_t pg,    ///< predicate.
                   const svfloat32_t x)
                   ///< svfloat32_t vector \f$\in\left[-1,1\right]\f$.
 {
@@ -8898,7 +8823,7 @@ jbm_nxf32_atanwc (const svbool_t pg,  ///< predicate.
  * \return function value (in [-pi/2,pi/2]) (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_atan (const svbool_t pg,    ///< predicate.
+jbm_nxf32_atan (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   svfloat32_t f, ax;
@@ -8918,7 +8843,7 @@ jbm_nxf32_atan (const svbool_t pg,    ///< predicate.
  * \return function value (in [-pi,pi]) (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_atan2 (const svbool_t pg,   ///< predicate.
+jbm_nxf32_atan2 (const svbool_t pg,     ///< predicate.
                  const svfloat32_t y,   ///< svfloat32_t y component.
                  const svfloat32_t x)   ///< svfloat32_t x component.
 {
@@ -8938,7 +8863,7 @@ jbm_nxf32_atan2 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t in [-pi/2,pi/2]).
  */
 static inline svfloat32_t
-jbm_nxf32_asin (const svbool_t pg,    ///< predicate.
+jbm_nxf32_asin (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   return
@@ -8956,7 +8881,7 @@ jbm_nxf32_asin (const svbool_t pg,    ///< predicate.
  * \return function value (in [0,pi]) (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_acos (const svbool_t pg,    ///< predicate.
+jbm_nxf32_acos (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   const svfloat32_t k1 = svdup_n_f32 (1.f);
@@ -8970,22 +8895,55 @@ jbm_nxf32_acos (const svbool_t pg,    ///< predicate.
 }
 
 /**
- * Function to calculate the function sinh(x).
+ * Function to calculate the function sinh(x) of a svfloat32_t vector.
  *
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_sinh (const svbool_t pg,    ///< predicate.
+jbm_nxf32_sinh (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
-  const svfloat32_t f = jbm_nxf32_expm1 (pg, jbm_nxf32_abs (pg, x));
+  const svfloat32_t ax = jbm_nxf32_abs (pg, x);
+  const svfloat32_t f = jbm_nxf32_expm1wc (pg, ax);
+  const svfloat32_t h = jbm_nxf32_exp (pg, svsub_n_f32_x (pg, ax, M_LN2f));
   return
     jbm_nxf32_copysign
-    (svmul_n_f32_x (pg,
-                    svadd_f32_x (pg, f,
-                                 svdiv_f32_x (pg, f,
-                                              svadd_n_f32_x (pg, f, 1.f))),
-                    0.5f), x);
+    (pg,
+     svsel_f32 (svcmplt_n_f32 (pg, ax, 0.5f * M_LN2f),
+                svmul_n_f32_x (pg,
+                               svadd_f32_x (pg, f,
+                                            svdiv_f32_x (pg, f,
+                                                         svadd_n_f32_x (pg, f,
+                                                                        1.f))),
+                               0.5f),
+                svsub_f32_x (pg, h,
+                             svdiv_f32_x (pg, svdup_n_f32 (0.25f), h))), x);
+}
+
+/**
+ * Function to calculate the hyperbolic sine of a svfloat64_t vector.
+ *
+ * \return hyperbolic sine svfloat64_t vector.
+ */
+static inline svfloat64_t
+jbm_nxf64_sinh (svbool_t pg,    ///< predicate.
+                const svfloat64_t x)    ///< svfloat64_t vector.
+{
+  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
+  const svfloat64_t f = jbm_nxf64_expm1wc (pg, ax);
+  const svfloat64_t h = jbm_nxf64_exp (pg, svsub_n_f64_x (pg, ax, M_LN2));
+  return
+    jbm_nxf64_copysign
+    (pg,
+     svsel_f64 (svcmplt_n_f64 (pg, ax, 0.5 * M_LN2),
+                svmul_n_f64_x (pg,
+                               svadd_f64_x (pg, f,
+                                            svdiv_f64_x (pg, f,
+                                                         svadd_n_f64_x (pg, f,
+                                                                        1.))),
+                               0.5),
+                svsub_f64_x (pg, h,
+                             svdiv_f64_x (pg, svdup_n_f64 (0.25), h))), x);
 }
 
 /**
@@ -8994,7 +8952,7 @@ jbm_nxf32_sinh (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_cosh (const svbool_t pg,    ///< predicate.
+jbm_nxf32_cosh (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   const svfloat32_t f = jbm_nxf32_exp (pg, x);
@@ -9008,7 +8966,7 @@ jbm_nxf32_cosh (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_tanh (const svbool_t pg,    ///< predicate.
+jbm_nxf32_tanh (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   const svfloat32_t x2 = jbm_nxf32_dbl (pg, x);
@@ -9026,7 +8984,7 @@ jbm_nxf32_tanh (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_asinh (const svbool_t pg,   ///< predicate.
+jbm_nxf32_asinh (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return
@@ -9044,7 +9002,7 @@ jbm_nxf32_asinh (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_acosh (const svbool_t pg,   ///< predicate.
+jbm_nxf32_acosh (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return
@@ -9063,7 +9021,7 @@ jbm_nxf32_acosh (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_atanh (const svbool_t pg,   ///< predicate.
+jbm_nxf32_atanh (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
   const svfloat32_t u = svdup_n_f32 (1.f);
@@ -9081,7 +9039,7 @@ jbm_nxf32_atanh (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_erfwc (const svbool_t pg,   ///< predicate.
+jbm_nxf32_erfwc (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)
                  ///< svfloat32_t vector \f$\in\left[-1,1\right]\f$.
 {
@@ -9097,7 +9055,7 @@ jbm_nxf32_erfwc (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_erfcwc (const svbool_t pg,  ///< predicate.
+jbm_nxf32_erfcwc (const svbool_t pg,    ///< predicate.
                   const svfloat32_t x)
                   ///< svfloat32_t vector \f$\in\left[1,\infty\right]\f$.
 {
@@ -9121,7 +9079,7 @@ jbm_nxf32_erfcwc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_erf (const svbool_t pg,     ///< predicate.
+jbm_nxf32_erf (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   const svfloat32_t ax = jbm_nxf32_abs (pg, x);
@@ -9139,7 +9097,7 @@ jbm_nxf32_erf (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_erfc (const svbool_t pg,    ///< predicate.
+jbm_nxf32_erfc (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   const svfloat32_t ax = jbm_nxf32_abs (pg, x);
@@ -9162,7 +9120,7 @@ jbm_nxf32_erfc (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of solution values.
  */
 static inline svfloat32_t
-jbm_nxf32_solve_quadratic_reduced (const svbool_t pg, ///< predicate.
+jbm_nxf32_solve_quadratic_reduced (const svbool_t pg,   ///< predicate.
                                    svfloat32_t a,
 ///< svfloat32_t vector of 1st order coefficient of the equations.
                                    svfloat32_t b,
@@ -9189,7 +9147,7 @@ jbm_nxf32_solve_quadratic_reduced (const svbool_t pg, ///< predicate.
  * \return svfloat32_t vector of solution values.
  */
 static inline svfloat32_t
-jbm_nxf32_solve_quadratic (const svbool_t pg, ///< predicate.
+jbm_nxf32_solve_quadratic (const svbool_t pg,   ///< predicate.
                            svfloat32_t a,
 ///< svfloat32_t vector of 2nd order coefficient of the equations.
                            svfloat32_t b,
@@ -9217,7 +9175,7 @@ jbm_nxf32_solve_quadratic (const svbool_t pg, ///< predicate.
  * \return svfloat32_t vector of solution values.
  */
 static inline svfloat32_t
-jbm_nxf32_solve_cubic_reduced (const svbool_t pg,     ///< predicate.
+jbm_nxf32_solve_cubic_reduced (const svbool_t pg,       ///< predicate.
                                svfloat32_t a,
 ///< svfloat32_t vector of 2nd order coefficient of the equations.
                                svfloat32_t b,
@@ -9281,7 +9239,7 @@ jbm_nxf32_solve_cubic_reduced (const svbool_t pg,     ///< predicate.
  * \return svfloat32_t vector of solution values.
  */
 static inline svfloat32_t
-jbm_nxf32_solve_cubic (const svbool_t pg,     ///< predicate.
+jbm_nxf32_solve_cubic (const svbool_t pg,       ///< predicate.
                        svfloat32_t a,
 ///< svfloat32_t vector of 3rd order coefficient of the equations.
                        svfloat32_t b,
@@ -9345,7 +9303,7 @@ jbm_nxf32_flux_limiter_null (const svbool_t pg __attribute__((unused)),
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_centred (const svbool_t pg,    ///< predicate.
+jbm_nxf32_flux_limiter_centred (const svbool_t pg,      ///< predicate.
                                 const svfloat32_t d1,
                                 ///< 1st flux limiter function parameter.
                                 const svfloat32_t d2)
@@ -9364,7 +9322,7 @@ jbm_nxf32_flux_limiter_centred (const svbool_t pg,    ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_superbee (const svbool_t pg,   ///< predicate.
+jbm_nxf32_flux_limiter_superbee (const svbool_t pg,     ///< predicate.
                                  const svfloat32_t d1,
                                  ///< 1st flux limiter function parameter.
                                  const svfloat32_t d2)
@@ -9386,7 +9344,7 @@ jbm_nxf32_flux_limiter_superbee (const svbool_t pg,   ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_minmod (const svbool_t pg,     ///< predicate.
+jbm_nxf32_flux_limiter_minmod (const svbool_t pg,       ///< predicate.
                                const svfloat32_t d1,
                                ///< 1st flux limiter function parameter.
                                const svfloat32_t d2)
@@ -9407,7 +9365,7 @@ jbm_nxf32_flux_limiter_minmod (const svbool_t pg,     ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_VanLeer (const svbool_t pg,    ///< predicate.
+jbm_nxf32_flux_limiter_VanLeer (const svbool_t pg,      ///< predicate.
                                 const svfloat32_t d1,
                                 ///< 1st flux limiter function parameter.
                                 const svfloat32_t d2)
@@ -9429,7 +9387,7 @@ jbm_nxf32_flux_limiter_VanLeer (const svbool_t pg,    ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_VanAlbada (const svbool_t pg,  ///< predicate.
+jbm_nxf32_flux_limiter_VanAlbada (const svbool_t pg,    ///< predicate.
                                   const svfloat32_t d1,
                                   ///< 1st flux limiter function parameter.
                                   const svfloat32_t d2)
@@ -9451,7 +9409,7 @@ jbm_nxf32_flux_limiter_VanAlbada (const svbool_t pg,  ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_minsuper (const svbool_t pg,   ///< predicate.
+jbm_nxf32_flux_limiter_minsuper (const svbool_t pg,     ///< predicate.
                                  const svfloat32_t d1,
                                  ///< 1st flux limiter function parameter.
                                  const svfloat32_t d2)
@@ -9471,7 +9429,7 @@ jbm_nxf32_flux_limiter_minsuper (const svbool_t pg,   ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_supermin (const svbool_t pg,   ///< predicate.
+jbm_nxf32_flux_limiter_supermin (const svbool_t pg,     ///< predicate.
                                  const svfloat32_t d1,
                                  ///< 1st flux limiter function parameter.
                                  const svfloat32_t d2)
@@ -9517,7 +9475,7 @@ jbm_nxf32_flux_limiter_monotonized_central (const svbool_t pg,
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_mean (const svbool_t pg,       ///< predicate.
+jbm_nxf32_flux_limiter_mean (const svbool_t pg, ///< predicate.
                              const svfloat32_t d1,
                              ///< 1st flux limiter function parameter.
                              const svfloat32_t d2)
@@ -9536,7 +9494,7 @@ jbm_nxf32_flux_limiter_mean (const svbool_t pg,       ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter (const svbool_t pg,    ///< predicate.
+jbm_nxf32_flux_limiter (const svbool_t pg,      ///< predicate.
                         const svfloat32_t d1,
                         ///< 1st flux limiter function parameter.
                         const svfloat32_t d2,
@@ -9577,7 +9535,7 @@ jbm_nxf32_flux_limiter (const svbool_t pg,    ///< predicate.
  * \return svfloat32_t vector of integral values.
  */
 static inline svfloat32_t
-jbm_nxf32_integral (const svbool_t pg,        ///< predicate.
+jbm_nxf32_integral (const svbool_t pg,  ///< predicate.
                     svfloat32_t (*f) (const svbool_t, const svfloat32_t),
                     ///< pointer to the function to integrate.
                     const svfloat32_t x1,       ///< left limit of the interval.
@@ -9609,7 +9567,7 @@ jbm_nxf32_integral (const svbool_t pg,        ///< predicate.
  * Function to calculate the additive inverse value of a svfloat64_t vector.
  */
 static inline svfloat64_t
-jbm_nxf64_opposite (const svbool_t pg,        ///< predicate.
+jbm_nxf64_opposite (const svbool_t pg,  ///< predicate.
                     const svfloat64_t x)        ///< svfloat64_t vector.
 {
   return svneg_f64_x (pg, x);
@@ -9620,7 +9578,7 @@ jbm_nxf64_opposite (const svbool_t pg,        ///< predicate.
  * vector.
  */
 static inline svfloat64_t
-jbm_nxf64_reciprocal (const svbool_t pg,      ///< predicate.
+jbm_nxf64_reciprocal (const svbool_t pg,        ///< predicate.
                       const svfloat64_t x)      ///< svfloat64_t vector.
 {
   return svdiv_f64_x (pg, svdup_n_f64 (1.), x);
@@ -9630,7 +9588,7 @@ jbm_nxf64_reciprocal (const svbool_t pg,      ///< predicate.
  * Function to calculate the absolute value of a svfloat64_t vector.
  */
 static inline svfloat64_t
-jbm_nxf64_abs (const svbool_t pg,     ///< predicate.
+jbm_nxf64_abs (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return svabs_f64_x (pg, x);
@@ -9655,7 +9613,7 @@ jbm_nxf64_copysign (const svfloat64_t x,
  * Function to calculate the hypot function (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_hypot (const svbool_t pg,   ///< predicate.
+jbm_nxf64_hypot (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x,   ///< 1st svfloat64_t vector.
                  const svfloat64_t y)   ///< 2nd svfloat64_t vector.
 {
@@ -9668,7 +9626,7 @@ jbm_nxf64_hypot (const svbool_t pg,   ///< predicate.
  * Function to rounding to nearest (svfloat64_t).
  */
 static inline svint64_t
-jbm_nxf64_round (const svbool_t pg,   ///< predicate.
+jbm_nxf64_round (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   return svcvt_s64_f64_x (pg, svrintn_f64_x (pg, x));
@@ -9678,7 +9636,7 @@ jbm_nxf64_round (const svbool_t pg,   ///< predicate.
  * Function to rounding towards zero (svfloat64_t).
  */
 static inline svint64_t
-jbm_nxf64_trunc (const svbool_t pg,   ///< predicate.
+jbm_nxf64_trunc (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   return svcvt_s64_f64_x (pg, svrintz_f64_x (pg, x));
@@ -9688,7 +9646,7 @@ jbm_nxf64_trunc (const svbool_t pg,   ///< predicate.
  * Function to rounding down (svfloat64_t).
  */
 static inline svint64_t
-jbm_nxf64_floor (const svbool_t pg,   ///< predicate.
+jbm_nxf64_floor (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   return svcvt_s64_f64_x (pg, svrintm_f64_x (pg, x));
@@ -9698,7 +9656,7 @@ jbm_nxf64_floor (const svbool_t pg,   ///< predicate.
  * Function to rounding top (svfloat64_t).
  */
 static inline svint64_t
-jbm_nxf64_ceil (const svbool_t pg,    ///< predicate.
+jbm_nxf64_ceil (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   return svcvt_s64_f64_x (pg, svrintp_f64_x (pg, x));
@@ -9708,7 +9666,7 @@ jbm_nxf64_ceil (const svbool_t pg,    ///< predicate.
  * Function to calculate the rest of a division (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_mod (const svbool_t pg,     ///< predicate.
+jbm_nxf64_mod (const svbool_t pg,       ///< predicate.
                const svfloat64_t x,     ///< dividend (svfloat64_t).
                const svfloat64_t d)     ///< divisor (svfloat64_t).
 {
@@ -9721,7 +9679,7 @@ jbm_nxf64_mod (const svbool_t pg,     ///< predicate.
  * Function to calculate the rest of a division by a double (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_mod1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_mod1 (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x,    ///< dividend (svfloat64_t).
                 const double d) ///< divisor (double).
 {
@@ -9737,7 +9695,7 @@ jbm_nxf64_mod1 (const svbool_t pg,    ///< predicate.
  * \return normalized fraction value in [1/2,1) (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_frexp (const svbool_t pg,   ///< predicate.
+jbm_nxf64_frexp (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t *e)  ///< pointer to the exponents vector.
 {
@@ -9780,7 +9738,7 @@ jbm_nxf64_frexp (const svbool_t pg,   ///< predicate.
  * \return function value vector (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_exp2n (const svbool_t pg,   ///< predicate.
+jbm_nxf64_exp2n (const svbool_t pg,     ///< predicate.
                  svint64_t e)   ///< exponent vector (svint64_t).
 {
   return svscale_f64_x (pg, svdup_n_f64 (1.), e);
@@ -9792,7 +9750,7 @@ jbm_nxf64_exp2n (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_ldexp (const svbool_t pg,   ///< predicate.
+jbm_nxf64_ldexp (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t e)   ///< exponent vector (svint64_t).
 {
@@ -9805,7 +9763,7 @@ jbm_nxf64_ldexp (const svbool_t pg,   ///< predicate.
  * \return predicate true on small numbers.
  */
 static inline svbool_t
-jbm_nxf64_small (const svbool_t pg,   ///< predicate.
+jbm_nxf64_small (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   return svcmplt_n_f64 (pg, svabs_f64_x (pg, x), DBL_EPSILON);
@@ -9823,7 +9781,7 @@ jbm_nxf64_small (const svbool_t pg,   ///< predicate.
  * \return modmin svfloat64_t vector.
  */
 static inline svfloat64_t
-jbm_nxf64_modmin (const svbool_t pg,  ///< predicate.
+jbm_nxf64_modmin (const svbool_t pg,    ///< predicate.
                   const svfloat64_t a,  ///< 1st svfloat64_t vector.
                   const svfloat64_t b)  ///< 2nd svfloat64_t vector.
 {
@@ -9852,7 +9810,7 @@ jbm_nxf64_change (svfloat64_t *restrict a,      ///< 1st vector pointer.
  * \return svfloat64_t double.
  */
 static inline svfloat64_t
-jbm_nxf64_dbl (const svbool_t pg,     ///< predicate.
+jbm_nxf64_dbl (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return svadd_f64_x (pg, x, x);
@@ -9864,7 +9822,7 @@ jbm_nxf64_dbl (const svbool_t pg,     ///< predicate.
  * \return svfloat64_t vector square.
  */
 static inline svfloat64_t
-jbm_nxf64_sqr (const svbool_t pg,     ///< predicate.
+jbm_nxf64_sqr (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return svmul_f64_x (pg, x, x);
@@ -9877,7 +9835,7 @@ jbm_nxf64_sqr (const svbool_t pg,     ///< predicate.
  * \return svfloat64_t vector of y-coordinates of the extrapolated points.
  */
 static inline svfloat64_t
-jbm_nxf64_extrapolate (const svbool_t pg,     ///< predicate.
+jbm_nxf64_extrapolate (const svbool_t pg,       ///< predicate.
                        const svfloat64_t x,     ///< x-coord. of points.
                        const svfloat64_t x1,    ///< x-coord. of 1st points.
                        const svfloat64_t x2,    ///< x-coord. of 2nd points.
@@ -9897,7 +9855,7 @@ jbm_nxf64_extrapolate (const svbool_t pg,     ///< predicate.
  * \return svfloat64_t vector of y-coordinates of the interpolated points.
  */
 static inline svfloat64_t
-jbm_nxf64_interpolate (const svbool_t pg,     ///< predicate.
+jbm_nxf64_interpolate (const svbool_t pg,       ///< predicate.
                        const svfloat64_t x,     ///< x-coord. of points.
                        const svfloat64_t x1,    ///< x-coord. of 1st points.
                        const svfloat64_t x2,    ///< x-coord. of 2nd points.
@@ -9915,7 +9873,7 @@ jbm_nxf64_interpolate (const svbool_t pg,     ///< predicate.
  * \return svfloat64_t vector of segment lengths.
  */
 static inline svfloat64_t
-jbm_nxf64_v2_length (const svbool_t pg,       ///< predicate.
+jbm_nxf64_v2_length (const svbool_t pg, ///< predicate.
                      const svfloat64_t x1,      ///< x-coord. of 1st points.
                      const svfloat64_t y1,      ///< y-coord. of 1st points.
                      const svfloat64_t x2,      ///< x-coord. of 2nd points.
@@ -9931,7 +9889,7 @@ jbm_nxf64_v2_length (const svbool_t pg,       ///< predicate.
  * \return svfloat64_t vector of segment lengths.
  */
 static inline svfloat64_t
-jbm_nxf64_v3_length (const svbool_t pg,       ///< predicate.
+jbm_nxf64_v3_length (const svbool_t pg, ///< predicate.
                      const svfloat64_t x1,      ///< x-coord. of 1st points.
                      const svfloat64_t y1,      ///< y-coord. of 1st points.
                      const svfloat64_t z1,      ///< z-coord. of 1st points.
@@ -9952,7 +9910,7 @@ jbm_nxf64_v3_length (const svbool_t pg,       ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -9965,7 +9923,7 @@ jbm_nxf64_polynomial_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -9979,7 +9937,7 @@ jbm_nxf64_polynomial_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -9993,7 +9951,7 @@ jbm_nxf64_polynomial_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_4 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10007,7 +9965,7 @@ jbm_nxf64_polynomial_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_5 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10021,7 +9979,7 @@ jbm_nxf64_polynomial_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_6 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10035,7 +9993,7 @@ jbm_nxf64_polynomial_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_7 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_7 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10049,7 +10007,7 @@ jbm_nxf64_polynomial_7 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_8 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_8 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10063,7 +10021,7 @@ jbm_nxf64_polynomial_8 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_9 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_polynomial_9 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10077,7 +10035,7 @@ jbm_nxf64_polynomial_9 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_10 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_10 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10091,7 +10049,7 @@ jbm_nxf64_polynomial_10 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_11 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_11 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10105,7 +10063,7 @@ jbm_nxf64_polynomial_11 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_12 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_12 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10119,7 +10077,7 @@ jbm_nxf64_polynomial_12 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_13 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_13 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10133,7 +10091,7 @@ jbm_nxf64_polynomial_13 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_14 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_14 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10147,7 +10105,7 @@ jbm_nxf64_polynomial_14 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_15 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_15 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10161,7 +10119,7 @@ jbm_nxf64_polynomial_15 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_16 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_16 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10175,7 +10133,7 @@ jbm_nxf64_polynomial_16 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_17 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_17 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10189,7 +10147,7 @@ jbm_nxf64_polynomial_17 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_18 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_18 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10203,7 +10161,7 @@ jbm_nxf64_polynomial_18 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_19 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_19 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10217,7 +10175,7 @@ jbm_nxf64_polynomial_19 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_20 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_20 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10231,7 +10189,7 @@ jbm_nxf64_polynomial_20 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_21 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_21 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10245,7 +10203,7 @@ jbm_nxf64_polynomial_21 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_22 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_22 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10259,7 +10217,7 @@ jbm_nxf64_polynomial_22 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_23 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_23 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10273,7 +10231,7 @@ jbm_nxf64_polynomial_23 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_24 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_24 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10287,7 +10245,7 @@ jbm_nxf64_polynomial_24 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_25 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_25 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10301,7 +10259,7 @@ jbm_nxf64_polynomial_25 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_26 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_26 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10315,7 +10273,7 @@ jbm_nxf64_polynomial_26 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_27 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_27 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10329,7 +10287,7 @@ jbm_nxf64_polynomial_27 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_28 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_28 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10343,7 +10301,7 @@ jbm_nxf64_polynomial_28 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of polynomial values.
  */
 static inline svfloat64_t
-jbm_nxf64_polynomial_29 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_polynomial_29 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -10357,7 +10315,7 @@ jbm_nxf64_polynomial_29 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_1_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_1_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10372,7 +10330,7 @@ jbm_nxf64_rational_1_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_2_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_2_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10388,7 +10346,7 @@ jbm_nxf64_rational_2_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_2_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_2_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10403,7 +10361,7 @@ jbm_nxf64_rational_2_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_3_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_3_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10419,7 +10377,7 @@ jbm_nxf64_rational_3_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_3_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_3_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10435,7 +10393,7 @@ jbm_nxf64_rational_3_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_3_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_3_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10450,7 +10408,7 @@ jbm_nxf64_rational_3_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_4_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_4_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10466,7 +10424,7 @@ jbm_nxf64_rational_4_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_4_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_4_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10482,7 +10440,7 @@ jbm_nxf64_rational_4_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_4_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_4_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10498,7 +10456,7 @@ jbm_nxf64_rational_4_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_4_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_4_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10513,7 +10471,7 @@ jbm_nxf64_rational_4_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_5_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_5_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10529,7 +10487,7 @@ jbm_nxf64_rational_5_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_5_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_5_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10545,7 +10503,7 @@ jbm_nxf64_rational_5_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_5_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_5_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10561,7 +10519,7 @@ jbm_nxf64_rational_5_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_5_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_5_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10577,7 +10535,7 @@ jbm_nxf64_rational_5_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_5_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_5_4 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10592,7 +10550,7 @@ jbm_nxf64_rational_5_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_6_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_6_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10608,7 +10566,7 @@ jbm_nxf64_rational_6_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_6_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_6_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10624,7 +10582,7 @@ jbm_nxf64_rational_6_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_6_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_6_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10640,7 +10598,7 @@ jbm_nxf64_rational_6_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_6_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_6_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10656,7 +10614,7 @@ jbm_nxf64_rational_6_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_6_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_6_4 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10672,7 +10630,7 @@ jbm_nxf64_rational_6_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_6_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_6_5 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10687,7 +10645,7 @@ jbm_nxf64_rational_6_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10703,7 +10661,7 @@ jbm_nxf64_rational_7_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10719,7 +10677,7 @@ jbm_nxf64_rational_7_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10735,7 +10693,7 @@ jbm_nxf64_rational_7_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10751,7 +10709,7 @@ jbm_nxf64_rational_7_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_4 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10767,7 +10725,7 @@ jbm_nxf64_rational_7_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_5 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10783,7 +10741,7 @@ jbm_nxf64_rational_7_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_7_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_7_6 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10798,7 +10756,7 @@ jbm_nxf64_rational_7_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10814,7 +10772,7 @@ jbm_nxf64_rational_8_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10830,7 +10788,7 @@ jbm_nxf64_rational_8_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10846,7 +10804,7 @@ jbm_nxf64_rational_8_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10862,7 +10820,7 @@ jbm_nxf64_rational_8_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_4 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10878,7 +10836,7 @@ jbm_nxf64_rational_8_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_5 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10894,7 +10852,7 @@ jbm_nxf64_rational_8_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_6 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10910,7 +10868,7 @@ jbm_nxf64_rational_8_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_8_7 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_8_7 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10925,7 +10883,7 @@ jbm_nxf64_rational_8_7 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_0 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_0 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10941,7 +10899,7 @@ jbm_nxf64_rational_9_0 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_1 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10957,7 +10915,7 @@ jbm_nxf64_rational_9_1 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_2 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10973,7 +10931,7 @@ jbm_nxf64_rational_9_2 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_3 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_3 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -10989,7 +10947,7 @@ jbm_nxf64_rational_9_3 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_4 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_4 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -11005,7 +10963,7 @@ jbm_nxf64_rational_9_4 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_5 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_5 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -11021,7 +10979,7 @@ jbm_nxf64_rational_9_5 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_6 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_6 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -11037,7 +10995,7 @@ jbm_nxf64_rational_9_6 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_7 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_7 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -11053,7 +11011,7 @@ jbm_nxf64_rational_9_7 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_9_8 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_rational_9_8 (const svbool_t pg,      ///< predicate.
                         const svfloat64_t x,    ///< svfloat64_t vector.
                         const double *p)        ///< array of coefficients.
 {
@@ -11068,7 +11026,7 @@ jbm_nxf64_rational_9_8 (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11084,7 +11042,7 @@ jbm_nxf64_rational_10_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11100,7 +11058,7 @@ jbm_nxf64_rational_10_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11116,7 +11074,7 @@ jbm_nxf64_rational_10_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11132,7 +11090,7 @@ jbm_nxf64_rational_10_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11148,7 +11106,7 @@ jbm_nxf64_rational_10_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11164,7 +11122,7 @@ jbm_nxf64_rational_10_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11180,7 +11138,7 @@ jbm_nxf64_rational_10_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11196,7 +11154,7 @@ jbm_nxf64_rational_10_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11212,7 +11170,7 @@ jbm_nxf64_rational_10_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_10_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_10_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11227,7 +11185,7 @@ jbm_nxf64_rational_10_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11243,7 +11201,7 @@ jbm_nxf64_rational_11_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11259,7 +11217,7 @@ jbm_nxf64_rational_11_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11275,7 +11233,7 @@ jbm_nxf64_rational_11_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11291,7 +11249,7 @@ jbm_nxf64_rational_11_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11307,7 +11265,7 @@ jbm_nxf64_rational_11_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11323,7 +11281,7 @@ jbm_nxf64_rational_11_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11339,7 +11297,7 @@ jbm_nxf64_rational_11_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11355,7 +11313,7 @@ jbm_nxf64_rational_11_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11371,7 +11329,7 @@ jbm_nxf64_rational_11_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_11_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11387,7 +11345,7 @@ jbm_nxf64_rational_11_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_11_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_11_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11402,7 +11360,7 @@ jbm_nxf64_rational_11_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11418,7 +11376,7 @@ jbm_nxf64_rational_12_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11434,7 +11392,7 @@ jbm_nxf64_rational_12_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11450,7 +11408,7 @@ jbm_nxf64_rational_12_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11466,7 +11424,7 @@ jbm_nxf64_rational_12_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11482,7 +11440,7 @@ jbm_nxf64_rational_12_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11498,7 +11456,7 @@ jbm_nxf64_rational_12_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11514,7 +11472,7 @@ jbm_nxf64_rational_12_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11530,7 +11488,7 @@ jbm_nxf64_rational_12_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11546,7 +11504,7 @@ jbm_nxf64_rational_12_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_12_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11562,7 +11520,7 @@ jbm_nxf64_rational_12_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_12_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11578,7 +11536,7 @@ jbm_nxf64_rational_12_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_12_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_12_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11593,7 +11551,7 @@ jbm_nxf64_rational_12_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11609,7 +11567,7 @@ jbm_nxf64_rational_13_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11625,7 +11583,7 @@ jbm_nxf64_rational_13_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11641,7 +11599,7 @@ jbm_nxf64_rational_13_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11657,7 +11615,7 @@ jbm_nxf64_rational_13_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11673,7 +11631,7 @@ jbm_nxf64_rational_13_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11689,7 +11647,7 @@ jbm_nxf64_rational_13_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11705,7 +11663,7 @@ jbm_nxf64_rational_13_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11721,7 +11679,7 @@ jbm_nxf64_rational_13_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11737,7 +11695,7 @@ jbm_nxf64_rational_13_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_13_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11753,7 +11711,7 @@ jbm_nxf64_rational_13_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_13_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11769,7 +11727,7 @@ jbm_nxf64_rational_13_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_13_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11785,7 +11743,7 @@ jbm_nxf64_rational_13_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_13_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_13_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11800,7 +11758,7 @@ jbm_nxf64_rational_13_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11816,7 +11774,7 @@ jbm_nxf64_rational_14_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11832,7 +11790,7 @@ jbm_nxf64_rational_14_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11848,7 +11806,7 @@ jbm_nxf64_rational_14_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11864,7 +11822,7 @@ jbm_nxf64_rational_14_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11880,7 +11838,7 @@ jbm_nxf64_rational_14_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11896,7 +11854,7 @@ jbm_nxf64_rational_14_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11912,7 +11870,7 @@ jbm_nxf64_rational_14_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11928,7 +11886,7 @@ jbm_nxf64_rational_14_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11944,7 +11902,7 @@ jbm_nxf64_rational_14_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_14_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -11960,7 +11918,7 @@ jbm_nxf64_rational_14_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_14_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11976,7 +11934,7 @@ jbm_nxf64_rational_14_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_14_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -11992,7 +11950,7 @@ jbm_nxf64_rational_14_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_14_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12008,7 +11966,7 @@ jbm_nxf64_rational_14_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_14_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_14_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12023,7 +11981,7 @@ jbm_nxf64_rational_14_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12039,7 +11997,7 @@ jbm_nxf64_rational_15_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12055,7 +12013,7 @@ jbm_nxf64_rational_15_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12071,7 +12029,7 @@ jbm_nxf64_rational_15_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12087,7 +12045,7 @@ jbm_nxf64_rational_15_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12103,7 +12061,7 @@ jbm_nxf64_rational_15_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12119,7 +12077,7 @@ jbm_nxf64_rational_15_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12135,7 +12093,7 @@ jbm_nxf64_rational_15_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12151,7 +12109,7 @@ jbm_nxf64_rational_15_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12167,7 +12125,7 @@ jbm_nxf64_rational_15_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_15_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12183,7 +12141,7 @@ jbm_nxf64_rational_15_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_15_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12199,7 +12157,7 @@ jbm_nxf64_rational_15_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_15_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12215,7 +12173,7 @@ jbm_nxf64_rational_15_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_15_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12231,7 +12189,7 @@ jbm_nxf64_rational_15_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_15_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12247,7 +12205,7 @@ jbm_nxf64_rational_15_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_15_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_15_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12262,7 +12220,7 @@ jbm_nxf64_rational_15_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12278,7 +12236,7 @@ jbm_nxf64_rational_16_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12294,7 +12252,7 @@ jbm_nxf64_rational_16_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12310,7 +12268,7 @@ jbm_nxf64_rational_16_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12326,7 +12284,7 @@ jbm_nxf64_rational_16_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12342,7 +12300,7 @@ jbm_nxf64_rational_16_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12358,7 +12316,7 @@ jbm_nxf64_rational_16_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12374,7 +12332,7 @@ jbm_nxf64_rational_16_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12390,7 +12348,7 @@ jbm_nxf64_rational_16_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12406,7 +12364,7 @@ jbm_nxf64_rational_16_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_16_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12422,7 +12380,7 @@ jbm_nxf64_rational_16_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_16_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12438,7 +12396,7 @@ jbm_nxf64_rational_16_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_16_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12454,7 +12412,7 @@ jbm_nxf64_rational_16_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_16_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12470,7 +12428,7 @@ jbm_nxf64_rational_16_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_16_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12486,7 +12444,7 @@ jbm_nxf64_rational_16_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_16_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12502,7 +12460,7 @@ jbm_nxf64_rational_16_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_16_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_16_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12517,7 +12475,7 @@ jbm_nxf64_rational_16_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12533,7 +12491,7 @@ jbm_nxf64_rational_17_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12549,7 +12507,7 @@ jbm_nxf64_rational_17_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12565,7 +12523,7 @@ jbm_nxf64_rational_17_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12581,7 +12539,7 @@ jbm_nxf64_rational_17_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12597,7 +12555,7 @@ jbm_nxf64_rational_17_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12613,7 +12571,7 @@ jbm_nxf64_rational_17_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12629,7 +12587,7 @@ jbm_nxf64_rational_17_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12645,7 +12603,7 @@ jbm_nxf64_rational_17_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12661,7 +12619,7 @@ jbm_nxf64_rational_17_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_17_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12677,7 +12635,7 @@ jbm_nxf64_rational_17_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12693,7 +12651,7 @@ jbm_nxf64_rational_17_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12709,7 +12667,7 @@ jbm_nxf64_rational_17_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12725,7 +12683,7 @@ jbm_nxf64_rational_17_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12741,7 +12699,7 @@ jbm_nxf64_rational_17_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12757,7 +12715,7 @@ jbm_nxf64_rational_17_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12773,7 +12731,7 @@ jbm_nxf64_rational_17_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_17_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_17_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12788,7 +12746,7 @@ jbm_nxf64_rational_17_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12804,7 +12762,7 @@ jbm_nxf64_rational_18_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12820,7 +12778,7 @@ jbm_nxf64_rational_18_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12836,7 +12794,7 @@ jbm_nxf64_rational_18_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12852,7 +12810,7 @@ jbm_nxf64_rational_18_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12868,7 +12826,7 @@ jbm_nxf64_rational_18_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12884,7 +12842,7 @@ jbm_nxf64_rational_18_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12900,7 +12858,7 @@ jbm_nxf64_rational_18_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12916,7 +12874,7 @@ jbm_nxf64_rational_18_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12932,7 +12890,7 @@ jbm_nxf64_rational_18_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_18_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -12948,7 +12906,7 @@ jbm_nxf64_rational_18_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12964,7 +12922,7 @@ jbm_nxf64_rational_18_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12980,7 +12938,7 @@ jbm_nxf64_rational_18_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -12996,7 +12954,7 @@ jbm_nxf64_rational_18_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13012,7 +12970,7 @@ jbm_nxf64_rational_18_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13028,7 +12986,7 @@ jbm_nxf64_rational_18_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13044,7 +13002,7 @@ jbm_nxf64_rational_18_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13060,7 +13018,7 @@ jbm_nxf64_rational_18_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_18_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_18_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13075,7 +13033,7 @@ jbm_nxf64_rational_18_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13091,7 +13049,7 @@ jbm_nxf64_rational_19_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13107,7 +13065,7 @@ jbm_nxf64_rational_19_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13123,7 +13081,7 @@ jbm_nxf64_rational_19_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13139,7 +13097,7 @@ jbm_nxf64_rational_19_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13155,7 +13113,7 @@ jbm_nxf64_rational_19_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13171,7 +13129,7 @@ jbm_nxf64_rational_19_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13187,7 +13145,7 @@ jbm_nxf64_rational_19_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13203,7 +13161,7 @@ jbm_nxf64_rational_19_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13219,7 +13177,7 @@ jbm_nxf64_rational_19_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_19_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13235,7 +13193,7 @@ jbm_nxf64_rational_19_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13251,7 +13209,7 @@ jbm_nxf64_rational_19_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13267,7 +13225,7 @@ jbm_nxf64_rational_19_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13283,7 +13241,7 @@ jbm_nxf64_rational_19_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13299,7 +13257,7 @@ jbm_nxf64_rational_19_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13315,7 +13273,7 @@ jbm_nxf64_rational_19_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13331,7 +13289,7 @@ jbm_nxf64_rational_19_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13347,7 +13305,7 @@ jbm_nxf64_rational_19_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13363,7 +13321,7 @@ jbm_nxf64_rational_19_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_19_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_19_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13378,7 +13336,7 @@ jbm_nxf64_rational_19_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13394,7 +13352,7 @@ jbm_nxf64_rational_20_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13410,7 +13368,7 @@ jbm_nxf64_rational_20_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13426,7 +13384,7 @@ jbm_nxf64_rational_20_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13442,7 +13400,7 @@ jbm_nxf64_rational_20_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13458,7 +13416,7 @@ jbm_nxf64_rational_20_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13474,7 +13432,7 @@ jbm_nxf64_rational_20_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13490,7 +13448,7 @@ jbm_nxf64_rational_20_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13506,7 +13464,7 @@ jbm_nxf64_rational_20_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13522,7 +13480,7 @@ jbm_nxf64_rational_20_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_20_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13538,7 +13496,7 @@ jbm_nxf64_rational_20_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13554,7 +13512,7 @@ jbm_nxf64_rational_20_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13570,7 +13528,7 @@ jbm_nxf64_rational_20_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13586,7 +13544,7 @@ jbm_nxf64_rational_20_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13602,7 +13560,7 @@ jbm_nxf64_rational_20_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13618,7 +13576,7 @@ jbm_nxf64_rational_20_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13634,7 +13592,7 @@ jbm_nxf64_rational_20_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13650,7 +13608,7 @@ jbm_nxf64_rational_20_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13666,7 +13624,7 @@ jbm_nxf64_rational_20_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13682,7 +13640,7 @@ jbm_nxf64_rational_20_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_20_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_20_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13697,7 +13655,7 @@ jbm_nxf64_rational_20_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13713,7 +13671,7 @@ jbm_nxf64_rational_21_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13729,7 +13687,7 @@ jbm_nxf64_rational_21_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13745,7 +13703,7 @@ jbm_nxf64_rational_21_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13761,7 +13719,7 @@ jbm_nxf64_rational_21_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13777,7 +13735,7 @@ jbm_nxf64_rational_21_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13793,7 +13751,7 @@ jbm_nxf64_rational_21_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13809,7 +13767,7 @@ jbm_nxf64_rational_21_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13825,7 +13783,7 @@ jbm_nxf64_rational_21_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13841,7 +13799,7 @@ jbm_nxf64_rational_21_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_21_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -13857,7 +13815,7 @@ jbm_nxf64_rational_21_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13873,7 +13831,7 @@ jbm_nxf64_rational_21_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13889,7 +13847,7 @@ jbm_nxf64_rational_21_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13905,7 +13863,7 @@ jbm_nxf64_rational_21_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13921,7 +13879,7 @@ jbm_nxf64_rational_21_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13937,7 +13895,7 @@ jbm_nxf64_rational_21_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13953,7 +13911,7 @@ jbm_nxf64_rational_21_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13969,7 +13927,7 @@ jbm_nxf64_rational_21_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -13985,7 +13943,7 @@ jbm_nxf64_rational_21_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14001,7 +13959,7 @@ jbm_nxf64_rational_21_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14017,7 +13975,7 @@ jbm_nxf64_rational_21_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_21_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_21_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14032,7 +13990,7 @@ jbm_nxf64_rational_21_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14048,7 +14006,7 @@ jbm_nxf64_rational_22_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14064,7 +14022,7 @@ jbm_nxf64_rational_22_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14080,7 +14038,7 @@ jbm_nxf64_rational_22_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14096,7 +14054,7 @@ jbm_nxf64_rational_22_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14112,7 +14070,7 @@ jbm_nxf64_rational_22_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14128,7 +14086,7 @@ jbm_nxf64_rational_22_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14144,7 +14102,7 @@ jbm_nxf64_rational_22_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14160,7 +14118,7 @@ jbm_nxf64_rational_22_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14176,7 +14134,7 @@ jbm_nxf64_rational_22_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_22_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14192,7 +14150,7 @@ jbm_nxf64_rational_22_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14208,7 +14166,7 @@ jbm_nxf64_rational_22_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14224,7 +14182,7 @@ jbm_nxf64_rational_22_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14240,7 +14198,7 @@ jbm_nxf64_rational_22_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14256,7 +14214,7 @@ jbm_nxf64_rational_22_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14272,7 +14230,7 @@ jbm_nxf64_rational_22_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14288,7 +14246,7 @@ jbm_nxf64_rational_22_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14304,7 +14262,7 @@ jbm_nxf64_rational_22_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14320,7 +14278,7 @@ jbm_nxf64_rational_22_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14336,7 +14294,7 @@ jbm_nxf64_rational_22_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14352,7 +14310,7 @@ jbm_nxf64_rational_22_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14368,7 +14326,7 @@ jbm_nxf64_rational_22_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_22_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_22_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14383,7 +14341,7 @@ jbm_nxf64_rational_22_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14399,7 +14357,7 @@ jbm_nxf64_rational_23_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14415,7 +14373,7 @@ jbm_nxf64_rational_23_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14431,7 +14389,7 @@ jbm_nxf64_rational_23_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14447,7 +14405,7 @@ jbm_nxf64_rational_23_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14463,7 +14421,7 @@ jbm_nxf64_rational_23_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14479,7 +14437,7 @@ jbm_nxf64_rational_23_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14495,7 +14453,7 @@ jbm_nxf64_rational_23_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14511,7 +14469,7 @@ jbm_nxf64_rational_23_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14527,7 +14485,7 @@ jbm_nxf64_rational_23_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_23_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14543,7 +14501,7 @@ jbm_nxf64_rational_23_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14559,7 +14517,7 @@ jbm_nxf64_rational_23_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14575,7 +14533,7 @@ jbm_nxf64_rational_23_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14591,7 +14549,7 @@ jbm_nxf64_rational_23_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14607,7 +14565,7 @@ jbm_nxf64_rational_23_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14623,7 +14581,7 @@ jbm_nxf64_rational_23_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14639,7 +14597,7 @@ jbm_nxf64_rational_23_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14655,7 +14613,7 @@ jbm_nxf64_rational_23_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14671,7 +14629,7 @@ jbm_nxf64_rational_23_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14687,7 +14645,7 @@ jbm_nxf64_rational_23_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14703,7 +14661,7 @@ jbm_nxf64_rational_23_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14719,7 +14677,7 @@ jbm_nxf64_rational_23_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14735,7 +14693,7 @@ jbm_nxf64_rational_23_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_23_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_23_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14750,7 +14708,7 @@ jbm_nxf64_rational_23_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14766,7 +14724,7 @@ jbm_nxf64_rational_24_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14782,7 +14740,7 @@ jbm_nxf64_rational_24_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14798,7 +14756,7 @@ jbm_nxf64_rational_24_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14814,7 +14772,7 @@ jbm_nxf64_rational_24_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14830,7 +14788,7 @@ jbm_nxf64_rational_24_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14846,7 +14804,7 @@ jbm_nxf64_rational_24_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14862,7 +14820,7 @@ jbm_nxf64_rational_24_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14878,7 +14836,7 @@ jbm_nxf64_rational_24_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14894,7 +14852,7 @@ jbm_nxf64_rational_24_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_24_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -14910,7 +14868,7 @@ jbm_nxf64_rational_24_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14926,7 +14884,7 @@ jbm_nxf64_rational_24_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14942,7 +14900,7 @@ jbm_nxf64_rational_24_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14958,7 +14916,7 @@ jbm_nxf64_rational_24_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14974,7 +14932,7 @@ jbm_nxf64_rational_24_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -14990,7 +14948,7 @@ jbm_nxf64_rational_24_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15006,7 +14964,7 @@ jbm_nxf64_rational_24_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15022,7 +14980,7 @@ jbm_nxf64_rational_24_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15038,7 +14996,7 @@ jbm_nxf64_rational_24_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15054,7 +15012,7 @@ jbm_nxf64_rational_24_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15070,7 +15028,7 @@ jbm_nxf64_rational_24_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15086,7 +15044,7 @@ jbm_nxf64_rational_24_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15102,7 +15060,7 @@ jbm_nxf64_rational_24_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15118,7 +15076,7 @@ jbm_nxf64_rational_24_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_24_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_24_23 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15133,7 +15091,7 @@ jbm_nxf64_rational_24_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15149,7 +15107,7 @@ jbm_nxf64_rational_25_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15165,7 +15123,7 @@ jbm_nxf64_rational_25_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15181,7 +15139,7 @@ jbm_nxf64_rational_25_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15197,7 +15155,7 @@ jbm_nxf64_rational_25_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15213,7 +15171,7 @@ jbm_nxf64_rational_25_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15229,7 +15187,7 @@ jbm_nxf64_rational_25_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15245,7 +15203,7 @@ jbm_nxf64_rational_25_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15261,7 +15219,7 @@ jbm_nxf64_rational_25_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15277,7 +15235,7 @@ jbm_nxf64_rational_25_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_25_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15293,7 +15251,7 @@ jbm_nxf64_rational_25_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15309,7 +15267,7 @@ jbm_nxf64_rational_25_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15325,7 +15283,7 @@ jbm_nxf64_rational_25_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15341,7 +15299,7 @@ jbm_nxf64_rational_25_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15357,7 +15315,7 @@ jbm_nxf64_rational_25_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15373,7 +15331,7 @@ jbm_nxf64_rational_25_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15389,7 +15347,7 @@ jbm_nxf64_rational_25_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15405,7 +15363,7 @@ jbm_nxf64_rational_25_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15421,7 +15379,7 @@ jbm_nxf64_rational_25_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15437,7 +15395,7 @@ jbm_nxf64_rational_25_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15453,7 +15411,7 @@ jbm_nxf64_rational_25_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15469,7 +15427,7 @@ jbm_nxf64_rational_25_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15485,7 +15443,7 @@ jbm_nxf64_rational_25_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15501,7 +15459,7 @@ jbm_nxf64_rational_25_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_23 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15517,7 +15475,7 @@ jbm_nxf64_rational_25_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_25_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_25_24 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15532,7 +15490,7 @@ jbm_nxf64_rational_25_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15548,7 +15506,7 @@ jbm_nxf64_rational_26_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15564,7 +15522,7 @@ jbm_nxf64_rational_26_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15580,7 +15538,7 @@ jbm_nxf64_rational_26_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15596,7 +15554,7 @@ jbm_nxf64_rational_26_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15612,7 +15570,7 @@ jbm_nxf64_rational_26_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15628,7 +15586,7 @@ jbm_nxf64_rational_26_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15644,7 +15602,7 @@ jbm_nxf64_rational_26_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15660,7 +15618,7 @@ jbm_nxf64_rational_26_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15676,7 +15634,7 @@ jbm_nxf64_rational_26_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_26_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15692,7 +15650,7 @@ jbm_nxf64_rational_26_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15708,7 +15666,7 @@ jbm_nxf64_rational_26_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15724,7 +15682,7 @@ jbm_nxf64_rational_26_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15740,7 +15698,7 @@ jbm_nxf64_rational_26_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15756,7 +15714,7 @@ jbm_nxf64_rational_26_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15772,7 +15730,7 @@ jbm_nxf64_rational_26_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15788,7 +15746,7 @@ jbm_nxf64_rational_26_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15804,7 +15762,7 @@ jbm_nxf64_rational_26_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15820,7 +15778,7 @@ jbm_nxf64_rational_26_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15836,7 +15794,7 @@ jbm_nxf64_rational_26_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15852,7 +15810,7 @@ jbm_nxf64_rational_26_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15868,7 +15826,7 @@ jbm_nxf64_rational_26_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15884,7 +15842,7 @@ jbm_nxf64_rational_26_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15900,7 +15858,7 @@ jbm_nxf64_rational_26_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_23 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15916,7 +15874,7 @@ jbm_nxf64_rational_26_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_24 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15932,7 +15890,7 @@ jbm_nxf64_rational_26_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_26_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_26_25 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -15947,7 +15905,7 @@ jbm_nxf64_rational_26_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15963,7 +15921,7 @@ jbm_nxf64_rational_27_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15979,7 +15937,7 @@ jbm_nxf64_rational_27_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -15995,7 +15953,7 @@ jbm_nxf64_rational_27_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16011,7 +15969,7 @@ jbm_nxf64_rational_27_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16027,7 +15985,7 @@ jbm_nxf64_rational_27_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16043,7 +16001,7 @@ jbm_nxf64_rational_27_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16059,7 +16017,7 @@ jbm_nxf64_rational_27_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16075,7 +16033,7 @@ jbm_nxf64_rational_27_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16091,7 +16049,7 @@ jbm_nxf64_rational_27_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_27_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16107,7 +16065,7 @@ jbm_nxf64_rational_27_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16123,7 +16081,7 @@ jbm_nxf64_rational_27_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16139,7 +16097,7 @@ jbm_nxf64_rational_27_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16155,7 +16113,7 @@ jbm_nxf64_rational_27_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16171,7 +16129,7 @@ jbm_nxf64_rational_27_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16187,7 +16145,7 @@ jbm_nxf64_rational_27_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16203,7 +16161,7 @@ jbm_nxf64_rational_27_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16219,7 +16177,7 @@ jbm_nxf64_rational_27_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16235,7 +16193,7 @@ jbm_nxf64_rational_27_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16251,7 +16209,7 @@ jbm_nxf64_rational_27_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16267,7 +16225,7 @@ jbm_nxf64_rational_27_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16283,7 +16241,7 @@ jbm_nxf64_rational_27_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16299,7 +16257,7 @@ jbm_nxf64_rational_27_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16315,7 +16273,7 @@ jbm_nxf64_rational_27_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_23 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16331,7 +16289,7 @@ jbm_nxf64_rational_27_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_24 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16347,7 +16305,7 @@ jbm_nxf64_rational_27_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_25 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16363,7 +16321,7 @@ jbm_nxf64_rational_27_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_27_26 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_27_26 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16378,7 +16336,7 @@ jbm_nxf64_rational_27_26 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16394,7 +16352,7 @@ jbm_nxf64_rational_28_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16410,7 +16368,7 @@ jbm_nxf64_rational_28_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16426,7 +16384,7 @@ jbm_nxf64_rational_28_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16442,7 +16400,7 @@ jbm_nxf64_rational_28_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16458,7 +16416,7 @@ jbm_nxf64_rational_28_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16474,7 +16432,7 @@ jbm_nxf64_rational_28_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16490,7 +16448,7 @@ jbm_nxf64_rational_28_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16506,7 +16464,7 @@ jbm_nxf64_rational_28_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16522,7 +16480,7 @@ jbm_nxf64_rational_28_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_28_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16538,7 +16496,7 @@ jbm_nxf64_rational_28_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16554,7 +16512,7 @@ jbm_nxf64_rational_28_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16570,7 +16528,7 @@ jbm_nxf64_rational_28_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16586,7 +16544,7 @@ jbm_nxf64_rational_28_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16602,7 +16560,7 @@ jbm_nxf64_rational_28_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16618,7 +16576,7 @@ jbm_nxf64_rational_28_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16634,7 +16592,7 @@ jbm_nxf64_rational_28_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16650,7 +16608,7 @@ jbm_nxf64_rational_28_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16666,7 +16624,7 @@ jbm_nxf64_rational_28_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16682,7 +16640,7 @@ jbm_nxf64_rational_28_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16698,7 +16656,7 @@ jbm_nxf64_rational_28_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16714,7 +16672,7 @@ jbm_nxf64_rational_28_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16730,7 +16688,7 @@ jbm_nxf64_rational_28_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16746,7 +16704,7 @@ jbm_nxf64_rational_28_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_23 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16762,7 +16720,7 @@ jbm_nxf64_rational_28_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_24 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16778,7 +16736,7 @@ jbm_nxf64_rational_28_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_25 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16794,7 +16752,7 @@ jbm_nxf64_rational_28_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_26 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_26 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16810,7 +16768,7 @@ jbm_nxf64_rational_28_26 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_28_27 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_28_27 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -16825,7 +16783,7 @@ jbm_nxf64_rational_28_27 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_0 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_0 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16841,7 +16799,7 @@ jbm_nxf64_rational_29_0 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_1 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16857,7 +16815,7 @@ jbm_nxf64_rational_29_1 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_2 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16873,7 +16831,7 @@ jbm_nxf64_rational_29_2 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_3 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_3 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16889,7 +16847,7 @@ jbm_nxf64_rational_29_3 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_4 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_4 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16905,7 +16863,7 @@ jbm_nxf64_rational_29_4 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_5 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_5 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16921,7 +16879,7 @@ jbm_nxf64_rational_29_5 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_6 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_6 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16937,7 +16895,7 @@ jbm_nxf64_rational_29_6 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_7 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_7 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16953,7 +16911,7 @@ jbm_nxf64_rational_29_7 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_8 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_8 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16969,7 +16927,7 @@ jbm_nxf64_rational_29_8 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_9 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_rational_29_9 (const svbool_t pg,     ///< predicate.
                          const svfloat64_t x,   ///< svfloat64_t vector.
                          const double *p)       ///< array of coefficients.
 {
@@ -16985,7 +16943,7 @@ jbm_nxf64_rational_29_9 (const svbool_t pg,   ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_10 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_10 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17001,7 +16959,7 @@ jbm_nxf64_rational_29_10 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_11 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_11 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17017,7 +16975,7 @@ jbm_nxf64_rational_29_11 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_12 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_12 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17033,7 +16991,7 @@ jbm_nxf64_rational_29_12 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_13 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_13 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17049,7 +17007,7 @@ jbm_nxf64_rational_29_13 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_14 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_14 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17065,7 +17023,7 @@ jbm_nxf64_rational_29_14 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_15 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_15 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17081,7 +17039,7 @@ jbm_nxf64_rational_29_15 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_16 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_16 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17097,7 +17055,7 @@ jbm_nxf64_rational_29_16 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_17 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_17 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17113,7 +17071,7 @@ jbm_nxf64_rational_29_17 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_18 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_18 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17129,7 +17087,7 @@ jbm_nxf64_rational_29_18 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_19 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_19 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17145,7 +17103,7 @@ jbm_nxf64_rational_29_19 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_20 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_20 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17161,7 +17119,7 @@ jbm_nxf64_rational_29_20 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_21 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_21 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17177,7 +17135,7 @@ jbm_nxf64_rational_29_21 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_22 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_22 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17193,7 +17151,7 @@ jbm_nxf64_rational_29_22 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_23 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_23 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17209,7 +17167,7 @@ jbm_nxf64_rational_29_23 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_24 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_24 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17225,7 +17183,7 @@ jbm_nxf64_rational_29_24 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_25 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_25 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17241,7 +17199,7 @@ jbm_nxf64_rational_29_25 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_26 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_26 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17257,7 +17215,7 @@ jbm_nxf64_rational_29_26 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_27 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_27 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17273,7 +17231,7 @@ jbm_nxf64_rational_29_27 (const svbool_t pg,  ///< predicate.
  * \return svfloat64_t vector of rational values.
  */
 static inline svfloat64_t
-jbm_nxf64_rational_29_28 (const svbool_t pg,  ///< predicate.
+jbm_nxf64_rational_29_28 (const svbool_t pg,    ///< predicate.
                           const svfloat64_t x,  ///< svfloat64_t vector.
                           const double *p)      ///< array of coefficients.
 {
@@ -17289,7 +17247,7 @@ jbm_nxf64_rational_29_28 (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_cbrtwc (const svbool_t pg,  ///< predicate.
+jbm_nxf64_cbrtwc (const svbool_t pg,    ///< predicate.
                   const svfloat64_t x)
                   ///< svfloat64_t vector \f$\in[1/2,1]\f$.
 {
@@ -17302,7 +17260,7 @@ jbm_nxf64_cbrtwc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_cbrt (const svbool_t pg,    ///< predicate.
+jbm_nxf64_cbrt (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t xa = svabs_f64_x (pg, x);
@@ -17333,7 +17291,7 @@ jbm_nxf64_cbrt (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_expm1wc (const svbool_t pg, ///< predicate.
+jbm_nxf64_expm1wc (const svbool_t pg,   ///< predicate.
                    const svfloat64_t x)
                    ///< svfloat64_t vector \f$\in[-\log 2/2,\log 2/2]\f$.
 {
@@ -17347,7 +17305,7 @@ jbm_nxf64_expm1wc (const svbool_t pg, ///< predicate.
  * \return function value.
  */
 static inline svfloat64_t
-jbm_nxf64_exp2wc (const svbool_t pg,  ///< predicate.
+jbm_nxf64_exp2wc (const svbool_t pg,    ///< predicate.
                   const svfloat64_t x)
                   ///< svfloat64_t vector \f$\in[1/2,1]\f$.
 {
@@ -17361,12 +17319,20 @@ jbm_nxf64_exp2wc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_exp2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_exp2 (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
-  const svint64_t i = jbm_nxf64_floor (pg, x);
-  const svfloat64_t f = svsub_f64_x (pg, x, svcvt_f64_s64_x (pg, i));
-  return jbm_nxf64_ldexp (pg, jbm_nxf64_exp2wc (pg, f), i);
+  const svfloat64_t y = svrintm_f64_x (pg, x);
+  return
+    svscale_f64_x
+    (pg,
+     jbm_nxf64_exp2wc (pg,
+                       svsel_f64 (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, y),
+                                                 INFINITY), svdup_n_f64 (0.),
+                                  svsub_f64_x (pg, x, y))),
+     svcvt_s64_f64_x (pg,
+                      svmax_n_f64_x (pg, svmin_n_f64_x (pg, y, 1024.),
+                                     -1075.)));
 }
 
 /**
@@ -17375,7 +17341,7 @@ jbm_nxf64_exp2 (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_exp (const svbool_t pg,     ///< predicate.
+jbm_nxf64_exp (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return jbm_nxf64_exp2 (pg, svmul_n_f64_x (pg, x, M_LOG2E));
@@ -17388,10 +17354,10 @@ jbm_nxf64_exp (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_exp10 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_exp10 (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  return jbm_nxf64_exp2 (pg, svmul_n_f64_x (pg, x, M_LN10 / M_LN2));
+  return jbm_nxf64_exp2 (pg, svmul_n_f64_x (pg, x, JBM_LOG2_10));
 }
 
 /**
@@ -17401,7 +17367,7 @@ jbm_nxf64_exp10 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_expm1 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_expm1 (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   const svbool_t m_small
@@ -17417,7 +17383,7 @@ jbm_nxf64_expm1 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_log2wc (const svbool_t pg,  ///< predicate.
+jbm_nxf64_log2wc (const svbool_t pg,    ///< predicate.
                   const svfloat64_t x)
                   ///< svfloat64_t vector \f$\in[0.5,1]\f$.
 {
@@ -17431,7 +17397,7 @@ jbm_nxf64_log2wc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_log2 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_log2 (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   svfloat64_t y, y2;
@@ -17459,7 +17425,7 @@ jbm_nxf64_log2 (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_log (const svbool_t pg,     ///< predicate.
+jbm_nxf64_log (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return svmul_n_f64_x (pg, jbm_nxf64_log2 (pg, x), M_LN2);
@@ -17472,10 +17438,10 @@ jbm_nxf64_log (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_log10 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_log10 (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  return svmul_n_f64_x (pg, jbm_nxf64_log2 (pg, x), M_LN2 / M_LN10);
+  return svmul_n_f64_x (pg, jbm_nxf64_log2 (pg, x), JBM_LOG10_2);
 }
 
 /**
@@ -17485,7 +17451,7 @@ jbm_nxf64_log10 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t) (vfloat64m1_t).
  */
 static inline svfloat64_t
-jbm_nxf64_pown (const svbool_t pg,    ///< predicate.
+jbm_nxf64_pown (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x,    ///< svfloat64_t vector.
                 int e)          ///< exponent (int).
 {
@@ -17509,7 +17475,7 @@ jbm_nxf64_pown (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_pow1 (const svbool_t pg,    ///< predicate.
+jbm_nxf64_pow1 (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x,    ///< svfloat64_t vector.
                 const double e) ///< exponent (double).
 {
@@ -17523,7 +17489,7 @@ jbm_nxf64_pow1 (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_pow (const svbool_t pg,     ///< predicate.
+jbm_nxf64_pow (const svbool_t pg,       ///< predicate.
                const svfloat64_t x,     ///< svfloat64_t vector.
                const svfloat64_t e)     ///< exponent (svfloat64_t).
 {
@@ -17537,7 +17503,7 @@ jbm_nxf64_pow (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_sinwc (const svbool_t pg,   ///< predicate.
+jbm_nxf64_sinwc (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)
                  ///< svfloat64_t vector \f$\in[-\pi/4,\pi/4]\f$.
 {
@@ -17553,7 +17519,7 @@ jbm_nxf64_sinwc (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_coswc (const svbool_t pg,   ///< predicate.
+jbm_nxf64_coswc (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)
                  ///< svfloat64_t vector \f$\in[-\pi/4,\pi/4]\f$.
 {
@@ -17567,7 +17533,7 @@ jbm_nxf64_coswc (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_tanwc (const svbool_t pg,   ///< predicate.
+jbm_nxf64_tanwc (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)
                  ///< svfloat64_t vector \f$\in[-\pi/4,\pi/4]\f$.
 {
@@ -17581,7 +17547,7 @@ jbm_nxf64_tanwc (const svbool_t pg,   ///< predicate.
  * x in [-pi/4,pi/4] from jbm_nxf64_sinwc approximation (svfloat64_t).
  */
 static inline void
-jbm_nxf64_sincoswc (const svbool_t pg,        ///< predicate.
+jbm_nxf64_sincoswc (const svbool_t pg,  ///< predicate.
                     const svfloat64_t x,
                     ///< svfloat64_t vector \f$\in[-\pi/4,\pi/4]\f$.
                     svfloat64_t *s,     ///< pointer to sin value.
@@ -17599,7 +17565,7 @@ jbm_nxf64_sincoswc (const svbool_t pg,        ///< predicate.
  * \return reduced vector (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_trig (const svbool_t pg,    ///< predicate.
+jbm_nxf64_trig (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x,    ///< svfloat64_t vector.
                 svint64_t *q)   ///< pointer to quadrant (svint64_t).
 {
@@ -17615,7 +17581,7 @@ jbm_nxf64_trig (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_sin (const svbool_t pg,     ///< predicate.
+jbm_nxf64_sin (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   svfloat64_t y, s, c;
@@ -17636,7 +17602,7 @@ jbm_nxf64_sin (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_cos (const svbool_t pg,     ///< predicate.
+jbm_nxf64_cos (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   svfloat64_t y, s, c;
@@ -17656,7 +17622,7 @@ jbm_nxf64_cos (const svbool_t pg,     ///< predicate.
  * jbm_nxf64_sinwc and jbm_nxf64_coswc approximations (svfloat64_t).
  */
 static inline void
-jbm_nxf64_sincos (const svbool_t pg,  ///< predicate.
+jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
                   const svfloat64_t x,  ///< svfloat64_t vector.
                   svfloat64_t *s,       ///< pointer to sin value.
                   svfloat64_t *c)       ///< pointer to cos value.
@@ -17683,7 +17649,7 @@ jbm_nxf64_sincos (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_tan (const svbool_t pg,     ///< predicate.
+jbm_nxf64_tan (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   svfloat64_t y, z;
@@ -17702,7 +17668,7 @@ jbm_nxf64_tan (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_atanwc (const svbool_t pg,  ///< predicate.
+jbm_nxf64_atanwc (const svbool_t pg,    ///< predicate.
                   const svfloat64_t x)  ///< svfloat64_t vector \f$\in[-1,1]\f$.
 {
   return svmul_f64_x (pg, x,
@@ -17717,7 +17683,7 @@ jbm_nxf64_atanwc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t in [-pi/2,pi/2]).
  */
 static inline svfloat64_t
-jbm_nxf64_atan (const svbool_t pg,    ///< predicate.
+jbm_nxf64_atan (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   svfloat64_t f, ax;
@@ -17737,7 +17703,7 @@ jbm_nxf64_atan (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t in [-pi,pi]).
  */
 static inline svfloat64_t
-jbm_nxf64_atan2 (const svbool_t pg,   ///< predicate.
+jbm_nxf64_atan2 (const svbool_t pg,     ///< predicate.
                  const svfloat64_t y,   ///< svfloat64_t y component.
                  const svfloat64_t x)   ///< svfloat64_t x component.
 {
@@ -17757,7 +17723,7 @@ jbm_nxf64_atan2 (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t in [-pi/2,pi/2]).
  */
 static inline svfloat64_t
-jbm_nxf64_asin (const svbool_t pg,    ///< predicate.
+jbm_nxf64_asin (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   return
@@ -17774,7 +17740,7 @@ jbm_nxf64_asin (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t in [0,pi]).
  */
 static inline svfloat64_t
-jbm_nxf64_acos (const svbool_t pg,    ///< predicate.
+jbm_nxf64_acos (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t k1 = svdup_n_f64 (1.);
@@ -17790,7 +17756,7 @@ jbm_nxf64_acos (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_sinh (const svbool_t pg,    ///< predicate.
+jbm_nxf64_sinh (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t f = jbm_nxf64_expm1 (pg, jbm_nxf64_abs (pg, x));
@@ -17809,7 +17775,7 @@ jbm_nxf64_sinh (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_cosh (const svbool_t pg,    ///< predicate.
+jbm_nxf64_cosh (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t f = jbm_nxf64_exp (pg, x);
@@ -17823,7 +17789,7 @@ jbm_nxf64_cosh (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_tanh (const svbool_t pg,    ///< predicate.
+jbm_nxf64_tanh (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t x2 = jbm_nxf64_dbl (pg, x);
@@ -17841,7 +17807,7 @@ jbm_nxf64_tanh (const svbool_t pg,    ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_asinh (const svbool_t pg,   ///< predicate.
+jbm_nxf64_asinh (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   const svfloat64_t t
@@ -17855,7 +17821,7 @@ jbm_nxf64_asinh (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_acosh (const svbool_t pg,   ///< predicate.
+jbm_nxf64_acosh (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   const svfloat64_t t
@@ -17869,7 +17835,7 @@ jbm_nxf64_acosh (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_atanh (const svbool_t pg,   ///< predicate.
+jbm_nxf64_atanh (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
   const svfloat64_t u = svdup_n_f64 (1.);
@@ -17888,7 +17854,7 @@ jbm_nxf64_atanh (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_erfwc (const svbool_t pg,   ///< predicate.
+jbm_nxf64_erfwc (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector \f$\in[-1,1]\f$.
 {
   return
@@ -17904,7 +17870,7 @@ jbm_nxf64_erfwc (const svbool_t pg,   ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_erfcwc (const svbool_t pg,  ///< predicate.
+jbm_nxf64_erfcwc (const svbool_t pg,    ///< predicate.
                   const svfloat64_t x)
                   ///< svfloat64_t vector \f$\in[1,\infty)\f$.
 {
@@ -17928,7 +17894,7 @@ jbm_nxf64_erfcwc (const svbool_t pg,  ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_erf (const svbool_t pg,     ///< predicate.
+jbm_nxf64_erf (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   const svfloat64_t ax = jbm_nxf64_abs (pg, x);
@@ -17947,7 +17913,7 @@ jbm_nxf64_erf (const svbool_t pg,     ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_erfc (const svbool_t pg,    ///< predicate.
+jbm_nxf64_erfc (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t ax = jbm_nxf64_abs (pg, x);
@@ -17970,7 +17936,7 @@ jbm_nxf64_erfc (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of solution values.
  */
 static inline svfloat64_t
-jbm_nxf64_solve_quadratic_reduced (const svbool_t pg, ///< predicate.
+jbm_nxf64_solve_quadratic_reduced (const svbool_t pg,   ///< predicate.
                                    svfloat64_t a,
 ///< svfloat64_t vector of 1st order coefficient of the equations.
                                    svfloat64_t b,
@@ -17997,7 +17963,7 @@ jbm_nxf64_solve_quadratic_reduced (const svbool_t pg, ///< predicate.
  * \return svfloat64_t vector of solution values.
  */
 static inline svfloat64_t
-jbm_nxf64_solve_quadratic (const svbool_t pg, ///< predicate.
+jbm_nxf64_solve_quadratic (const svbool_t pg,   ///< predicate.
                            svfloat64_t a,
 ///< svfloat64_t vector of 2nd order coefficient of the equations.
                            svfloat64_t b,
@@ -18025,7 +17991,7 @@ jbm_nxf64_solve_quadratic (const svbool_t pg, ///< predicate.
  * \return svfloat64_t vector of solution values.
  */
 static inline svfloat64_t
-jbm_nxf64_solve_cubic_reduced (const svbool_t pg,     ///< predicate.
+jbm_nxf64_solve_cubic_reduced (const svbool_t pg,       ///< predicate.
                                svfloat64_t a,
 ///< svfloat64_t vector of 2nd order coefficient of the equations.
                                svfloat64_t b,
@@ -18091,7 +18057,7 @@ jbm_nxf64_solve_cubic_reduced (const svbool_t pg,     ///< predicate.
  * \return svfloat64_t vector of solution values.
  */
 static inline svfloat64_t
-jbm_nxf64_solve_cubic (const svbool_t pg,     ///< predicate.
+jbm_nxf64_solve_cubic (const svbool_t pg,       ///< predicate.
                        svfloat64_t a,
 ///< svfloat64_t vector of 3rd order coefficient of the equations.
                        svfloat64_t b,
@@ -18155,7 +18121,7 @@ jbm_nxf64_flux_limiter_null (const svbool_t pg __attribute__((unused)),
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_centred (const svbool_t pg,    ///< predicate.
+jbm_nxf64_flux_limiter_centred (const svbool_t pg,      ///< predicate.
                                 const svfloat64_t d1,
                                 ///< 1st flux limiter function parameter.
                                 const svfloat64_t d2)
@@ -18174,7 +18140,7 @@ jbm_nxf64_flux_limiter_centred (const svbool_t pg,    ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_superbee (const svbool_t pg,   ///< predicate.
+jbm_nxf64_flux_limiter_superbee (const svbool_t pg,     ///< predicate.
                                  const svfloat64_t d1,
                                  ///< 1st flux limiter function parameter.
                                  const svfloat64_t d2)
@@ -18196,7 +18162,7 @@ jbm_nxf64_flux_limiter_superbee (const svbool_t pg,   ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_minmod (const svbool_t pg,     ///< predicate.
+jbm_nxf64_flux_limiter_minmod (const svbool_t pg,       ///< predicate.
                                const svfloat64_t d1,
                                ///< 1st flux limiter function parameter.
                                const svfloat64_t d2)
@@ -18217,7 +18183,7 @@ jbm_nxf64_flux_limiter_minmod (const svbool_t pg,     ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_VanLeer (const svbool_t pg,    ///< predicate.
+jbm_nxf64_flux_limiter_VanLeer (const svbool_t pg,      ///< predicate.
                                 const svfloat64_t d1,
                                 ///< 1st flux limiter function parameter.
                                 const svfloat64_t d2)
@@ -18239,7 +18205,7 @@ jbm_nxf64_flux_limiter_VanLeer (const svbool_t pg,    ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_VanAlbada (const svbool_t pg,  ///< predicate.
+jbm_nxf64_flux_limiter_VanAlbada (const svbool_t pg,    ///< predicate.
                                   const svfloat64_t d1,
                                   ///< 1st flux limiter function parameter.
                                   const svfloat64_t d2)
@@ -18261,7 +18227,7 @@ jbm_nxf64_flux_limiter_VanAlbada (const svbool_t pg,  ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_minsuper (const svbool_t pg,   ///< predicate.
+jbm_nxf64_flux_limiter_minsuper (const svbool_t pg,     ///< predicate.
                                  const svfloat64_t d1,
                                  ///< 1st flux limiter function parameter.
                                  const svfloat64_t d2)
@@ -18281,7 +18247,7 @@ jbm_nxf64_flux_limiter_minsuper (const svbool_t pg,   ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_supermin (const svbool_t pg,   ///< predicate.
+jbm_nxf64_flux_limiter_supermin (const svbool_t pg,     ///< predicate.
                                  const svfloat64_t d1,
                                  ///< 1st flux limiter function parameter.
                                  const svfloat64_t d2)
@@ -18303,7 +18269,7 @@ jbm_nxf64_flux_limiter_supermin (const svbool_t pg,   ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_monotonized_central (const svbool_t pg,        ///< predicate.
+jbm_nxf64_flux_limiter_monotonized_central (const svbool_t pg,  ///< predicate.
                                             const svfloat64_t d1,
 ///< 1st flux limiter function parameter.
                                             const svfloat64_t d2)
@@ -18326,7 +18292,7 @@ jbm_nxf64_flux_limiter_monotonized_central (const svbool_t pg,        ///< predi
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_mean (const svbool_t pg,       ///< predicate.
+jbm_nxf64_flux_limiter_mean (const svbool_t pg, ///< predicate.
                              const svfloat64_t d1,
                              ///< 1st flux limiter function parameter.
                              const svfloat64_t d2)
@@ -18344,7 +18310,7 @@ jbm_nxf64_flux_limiter_mean (const svbool_t pg,       ///< predicate.
  * \return flux limiter function value.
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter (const svbool_t pg,    ///< predicate.
+jbm_nxf64_flux_limiter (const svbool_t pg,      ///< predicate.
                         const svfloat64_t d1,
                         ///< 1st flux limiter function parameter.
                         const svfloat64_t d2,
@@ -18385,7 +18351,7 @@ jbm_nxf64_flux_limiter (const svbool_t pg,    ///< predicate.
  * \return svfloat64_t vector of integral values.
  */
 static inline svfloat64_t
-jbm_nxf64_integral (const svbool_t pg,        ///< predicate.
+jbm_nxf64_integral (const svbool_t pg,  ///< predicate.
                     svfloat64_t (*f) (const svbool_t, const svfloat64_t),
                     ///< pointer to the function to integrate.
                     const svfloat64_t x1,       ///< left limit of the interval.
@@ -18538,7 +18504,7 @@ jbm_4xf32_mod (const svfloat32_t x,     ///< dividend (svfloat32_t).
  */
 static inline svfloat32_t
 jbm_4xf32_frexp (const svfloat32_t x,   ///< svfloat32_t vector.
-                 svint32_t *e) ///< pointer to the extracted exponents vector.
+                 svint32_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf32_frexp (svptrue_pat_b32 (SV_VL4), x, e);
 }
@@ -18550,7 +18516,7 @@ jbm_4xf32_frexp (const svfloat32_t x,   ///< svfloat32_t vector.
  * \return function value (4x svfloat32_t).
  */
 static inline svfloat32_t
-jbm_4xf32_exp2n (svint32_t e)  ///< exponent vector (4x svint32_t).
+jbm_4xf32_exp2n (svint32_t e)   ///< exponent vector (4x svint32_t).
 {
   return jbm_nxf32_exp2n (svptrue_pat_b32 (SV_VL4), e);
 }
@@ -18562,7 +18528,7 @@ jbm_4xf32_exp2n (svint32_t e)  ///< exponent vector (4x svint32_t).
  */
 static inline svfloat32_t
 jbm_4xf32_ldexp (const svfloat32_t x,   ///< svfloat32_t vector.
-                 svint32_t e)  ///< exponent vector (svint32_t).
+                 svint32_t e)   ///< exponent vector (svint32_t).
 {
   return jbm_nxf32_ldexp (svptrue_pat_b32 (SV_VL4), x, e);
 }
@@ -25153,7 +25119,7 @@ jbm_2xf64_mod (const svfloat64_t x,     ///< dividend (svfloat64_t).
  */
 static inline svfloat64_t
 jbm_2xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
-                 svint64_t *e) ///< pointer to the extracted exponents vector.
+                 svint64_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf64_frexp (svptrue_pat_b64 (SV_VL2), x, e);
 }
@@ -25165,7 +25131,7 @@ jbm_2xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
  * \return function value (2x svfloat64_t).
  */
 static inline svfloat64_t
-jbm_2xf64_exp2n (svint64_t e)  ///< exponent vector (2x svint64_t).
+jbm_2xf64_exp2n (svint64_t e)   ///< exponent vector (2x svint64_t).
 {
   return jbm_nxf64_exp2n (svptrue_pat_b64 (SV_VL2), e);
 }
@@ -25177,7 +25143,7 @@ jbm_2xf64_exp2n (svint64_t e)  ///< exponent vector (2x svint64_t).
  */
 static inline svfloat64_t
 jbm_2xf64_ldexp (const svfloat64_t x,   ///< svfloat64_t vector.
-                 svint64_t e)  ///< exponent vector (svint64_t).
+                 svint64_t e)   ///< exponent vector (svint64_t).
 {
   return jbm_nxf64_ldexp (svptrue_pat_b64 (SV_VL2), x, e);
 }
@@ -25322,8 +25288,7 @@ jbm_2xf64_v3_length (const svfloat64_t x1,
 ///< svfloat64_t vector of z-coordinates of the 2nd points defining the
 ///< segments.
 {
-  return
-    jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL2), x1, y1, z1, x2, y2, z2);
+  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL2), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -31769,7 +31734,7 @@ jbm_8xf32_mod (const svfloat32_t x,     ///< dividend (svfloat32_t).
  */
 static inline svfloat32_t
 jbm_8xf32_frexp (const svfloat32_t x,   ///< svfloat32_t vector.
-                 svint32_t *e) ///< pointer to the extracted exponents vector.
+                 svint32_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf32_frexp (svptrue_pat_b32 (SV_VL8), x, e);
 }
@@ -31781,7 +31746,7 @@ jbm_8xf32_frexp (const svfloat32_t x,   ///< svfloat32_t vector.
  * \return function value (8x svfloat32_t).
  */
 static inline svfloat32_t
-jbm_8xf32_exp2n (svint32_t e)  ///< exponent vector (8x svint32_t).
+jbm_8xf32_exp2n (svint32_t e)   ///< exponent vector (8x svint32_t).
 {
   return jbm_nxf32_exp2n (svptrue_pat_b32 (SV_VL8), e);
 }
@@ -31793,7 +31758,7 @@ jbm_8xf32_exp2n (svint32_t e)  ///< exponent vector (8x svint32_t).
  */
 static inline svfloat32_t
 jbm_8xf32_ldexp (const svfloat32_t x,   ///< svfloat32_t vector.
-                 svint32_t e)  ///< exponent vector (svint32_t).
+                 svint32_t e)   ///< exponent vector (svint32_t).
 {
   return jbm_nxf32_ldexp (svptrue_pat_b32 (SV_VL8), x, e);
 }
@@ -38385,7 +38350,7 @@ jbm_4xf64_mod (const svfloat64_t x,     ///< dividend (svfloat64_t).
  */
 static inline svfloat64_t
 jbm_4xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
-                 svint64_t *e) ///< pointer to the extracted exponents vector.
+                 svint64_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf64_frexp (svptrue_pat_b64 (SV_VL4), x, e);
 }
@@ -38397,7 +38362,7 @@ jbm_4xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
  * \return function value (4x svfloat64_t).
  */
 static inline svfloat64_t
-jbm_4xf64_exp2n (svint64_t e)  ///< exponent vector (4x svint64_t).
+jbm_4xf64_exp2n (svint64_t e)   ///< exponent vector (4x svint64_t).
 {
   return jbm_nxf64_exp2n (svptrue_pat_b64 (SV_VL4), e);
 }
@@ -38409,7 +38374,7 @@ jbm_4xf64_exp2n (svint64_t e)  ///< exponent vector (4x svint64_t).
  */
 static inline svfloat64_t
 jbm_4xf64_ldexp (const svfloat64_t x,   ///< svfloat64_t vector.
-                 svint64_t e)  ///< exponent vector (svint64_t).
+                 svint64_t e)   ///< exponent vector (svint64_t).
 {
   return jbm_nxf64_ldexp (svptrue_pat_b64 (SV_VL4), x, e);
 }
@@ -45014,7 +44979,7 @@ jbm_16xf32_frexp (const svfloat32_t x,  ///< svfloat32_t vector.
  * \return function value (16x svfloat32_t).
  */
 static inline svfloat32_t
-jbm_16xf32_exp2n (svint32_t e) ///< exponent vector (16x svint32_t).
+jbm_16xf32_exp2n (svint32_t e)  ///< exponent vector (16x svint32_t).
 {
   return jbm_nxf32_exp2n (svptrue_pat_b32 (SV_VL16), e);
 }
@@ -45026,7 +44991,7 @@ jbm_16xf32_exp2n (svint32_t e) ///< exponent vector (16x svint32_t).
  */
 static inline svfloat32_t
 jbm_16xf32_ldexp (const svfloat32_t x,  ///< svfloat32_t vector.
-                  svint32_t e) ///< exponent vector (svint32_t).
+                  svint32_t e)  ///< exponent vector (svint32_t).
 {
   return jbm_nxf32_ldexp (svptrue_pat_b32 (SV_VL16), x, e);
 }
@@ -51619,7 +51584,7 @@ jbm_8xf64_mod (const svfloat64_t x,     ///< dividend (svfloat64_t).
  */
 static inline svfloat64_t
 jbm_8xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
-                 svint64_t *e) ///< pointer to the extracted exponents vector.
+                 svint64_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf64_frexp (svptrue_pat_b64 (SV_VL8), x, e);
 }
@@ -51631,7 +51596,7 @@ jbm_8xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
  * \return function value (8x svfloat64_t).
  */
 static inline svfloat64_t
-jbm_8xf64_exp2n (svint64_t e)  ///< exponent vector (8x svint64_t).
+jbm_8xf64_exp2n (svint64_t e)   ///< exponent vector (8x svint64_t).
 {
   return jbm_nxf64_exp2n (svptrue_pat_b64 (SV_VL8), e);
 }
@@ -51643,7 +51608,7 @@ jbm_8xf64_exp2n (svint64_t e)  ///< exponent vector (8x svint64_t).
  */
 static inline svfloat64_t
 jbm_8xf64_ldexp (const svfloat64_t x,   ///< svfloat64_t vector.
-                 svint64_t e)  ///< exponent vector (svint64_t).
+                 svint64_t e)   ///< exponent vector (svint64_t).
 {
   return jbm_nxf64_ldexp (svptrue_pat_b64 (SV_VL8), x, e);
 }
@@ -58101,7 +58066,7 @@ jbm_8xf64_flux_limiter (const svfloat64_t d1,
  * \return svfloat64_t vector of integral values.
  */
 static inline svfloat64_t
-jbm_8xf64_integral (svfloat32_t (*f) (const svbool_t, const svfloat64_t),
+jbm_8xf64_integral (svfloat64_t (*f) (const svbool_t, const svfloat64_t),
                     ///< pointer to the function to integrate.
                     const svfloat64_t x1,       ///< left limit of the interval.
                     const svfloat64_t x2)

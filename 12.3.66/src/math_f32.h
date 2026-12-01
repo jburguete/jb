@@ -43,6 +43,10 @@
 ///< cbrt(2) for floats.
 #define JBM_F32_CBRT4 1.5874010519681994747517056392723083f
 ///< cbrt(4) for floats.
+#define JBM_LOG10_2f 3.0102999566398119521373889472449303e-1f
+///< \f$\log_{10}(2)\f$ for floats.
+#define JBM_LOG2_10f 3.3219280948873623478703194294893902f
+///< \f$\log_2(10)\f$ for floats.
 #define JBM_SQRT_FLT_MIN 1.0842021724855044340074528008699417e-19
 ///< root square of standard FLT_MIN.
 #define JBM_SQRT_FLT_EPSILON 3.4526698300124390839884978618400830e-04f
@@ -343,12 +347,12 @@ jbm_f32_frexp (const float x,   ///< float number.
       return x;
     }
   // extract exponent
-  exp = y.i >> 23u;
+  exp >>= 23u;
   // subnormal
   if (!exp)
     {
       y.x *= 0x1p23f;
-      exp = (y.i >> 23u) - 23u;
+      exp = ((y.i & JBM_F32_BITS_ABS) >> 23u) - 23u;
     }
   // exponent
   *e = (int) (exp - JBM_F32_BIAS);
@@ -366,12 +370,12 @@ static inline float
 jbm_f32_exp2n (int e)           ///< exponent number (int).
 {
   JBMF32 x;
-  if (e > 127)
+  if (__builtin_expect ((unsigned int) (e + 126) <= 253u, 1))
+    x.i = (uint32_t) (127 + e) << 23u;
+  else if (e > 127)
     return INFINITY;
-  if (e < -149)
+  else if (e < -149)
     return 0.f;
-  if (e > -127)
-    x.i = (127 + e) << 23;
   else
     x.i = 1u << (e + 149);
   return x.x;
@@ -383,10 +387,39 @@ jbm_f32_exp2n (int e)           ///< exponent number (int).
  * \return function value (float).
  */
 static inline float
-jbm_f32_ldexp (const float x,   ///< float number.
+jbm_f32_ldexp (float x,         ///< float number.
                int e)           ///< exponent number (int).
 {
-  return x * jbm_f32_exp2n (e);
+  JBMF32 s;
+  if (__builtin_expect ((unsigned int) (e + 126) > 253u, 0))
+    {
+      if (e > 127)
+        {
+          x *= 0x1p127f;
+          e -= 127;
+          if (e > 127)
+            {
+              x *= 0x1p127f;
+              e -= 127;
+              if (e > 127)
+                e = 127;
+            }
+        }
+      else
+        {
+          x *= 0x1p-126f;
+          e += 126;
+          if (e < -126)
+            {
+              x *= 0x1p-126f;
+              e += 126;
+              if (e < -126)
+                e = -126;
+            }
+        }
+    }
+  s.i = (uint32_t) (127 + e) << 23u;
+  return x * s.x;
 }
 
 /**
@@ -3761,9 +3794,15 @@ static inline float
 jbm_f32_exp2 (const float x)    ///< float number.
 {
   float y, f;
-  if (x >= FLT_MAX_EXP)
-    return INFINITY;
-  y = floorf (x);
+  if (__builtin_expect (!(x >= -149.f && x < FLT_MAX_EXP), 0))
+    {
+      if (x >= FLT_MAX_EXP)
+        return INFINITY;
+      if (x < -149.f)
+        return 0.f;
+      return x;
+    }
+  y = __builtin_floorf (x);
   f = x - y;
   y = jbm_f32_exp2n ((int) y);
   return y * jbm_f32_exp2wc (f);
@@ -3790,7 +3829,7 @@ jbm_f32_exp (const float x)     ///< float number.
 static inline float
 jbm_f32_exp10 (const float x)   ///< float number.
 {
-  return jbm_f32_exp2 (x * M_LN10f / M_LN2f);
+  return jbm_f32_exp2 (x * JBM_LOG2_10f);
 }
 
 /**
@@ -3879,7 +3918,7 @@ jbm_f32_log (const float x)     ///< float number.
 static inline float
 jbm_f32_log10 (const float x)   ///< float number.
 {
-  return jbm_f32_log2 (x) * M_LN2f / M_LN10f;
+  return jbm_f32_log2 (x) * JBM_LOG10_2f;
 }
 
 /**
@@ -3999,6 +4038,8 @@ jbm_f32_sin (const float x)     ///< float number.
 {
   float y;
   int32_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x - x;
   y = jbm_f32_trig (x, &q);
   y = (q & 1) ? jbm_f32_coswc (y) : jbm_f32_sinwc (y);
   return (q & 2) ? -y : y;
@@ -4015,6 +4056,8 @@ jbm_f32_cos (const float x)     ///< float number.
 {
   float y;
   int32_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x - x;
   y = jbm_f32_trig (x, &q);
   q &= 3;
   y = (q & 1) ? jbm_f32_sinwc (y) : jbm_f32_coswc (y);
@@ -4033,6 +4076,11 @@ jbm_f32_sincos (const float x,
 {
   float y, sr, cr;
   int32_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    {
+      *s = *c =  x - x;
+      return;
+    }
   y = jbm_f32_trig (x, &q);
   jbm_f32_sincoswc (y, &sr, &cr);
   switch (q & 3)
@@ -4150,8 +4198,21 @@ jbm_f32_acos (const float x)    ///< float number.
 static inline float
 jbm_f32_sinh (const float x)    ///< float number.
 {
-  const float f = jbm_f32_expm1 (jbm_f32_abs (x));
-  return jbm_f32_copysign (0.5f * (f + f / (1.f + f)), x);
+  const float ax = jbm_f32_abs (x);
+  float r;
+  if (ax < M_LN2f / 2.f)
+    {
+      r = jbm_f32_expm1wc (ax);
+      r = 0.5f * (r + r / (1.f + r));
+    }
+  else if (ax < 16.f * M_LN2f)
+    {
+      r = jbm_f32_exp (ax);
+      r = 0.5f * (r - 1.f / r);
+    }
+  else
+    r = jbm_f32_exp (ax - M_LN2f);
+  return jbm_f32_copysign (r, x);
 }
 
 /**
@@ -4162,8 +4223,7 @@ jbm_f32_sinh (const float x)    ///< float number.
 static inline float
 jbm_f32_cosh (const float x)    ///< float number.
 {
-  float f;
-  f = jbm_f32_exp (x);
+  const float f = jbm_f32_exp (x);
   return 0.5f * (f + 1.f / f);
 }
 

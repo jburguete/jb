@@ -7615,7 +7615,14 @@ static inline __m512
 jbm_16xf32_exp2 (const __m512 x)        ///< __m512 vector.
 {
   const __m512 y = _mm512_floor_ps (x);
-  return _mm512_scalef_ps (jbm_16xf32_exp2wc (_mm512_sub_ps (x, y)), y);
+  return
+    _mm512_scalef_ps
+    (jbm_16xf32_exp2wc
+     (_mm512_mask_mov_ps (_mm512_sub_ps (x, y),
+                          _mm512_cmp_ps_mask (jbm_16xf32_abs (y),
+                                              _mm512_set1_ps (INFINITY),
+                                              _CMP_EQ_OQ),
+                          _mm512_setzero_ps ())), y);
 }
 
 /**
@@ -7639,7 +7646,7 @@ jbm_16xf32_exp (const __m512 x) ///< __m512 vector.
 static inline __m512
 jbm_16xf32_exp10 (const __m512 x)       ///< __m512 vector.
 {
-  return jbm_16xf32_exp2 (_mm512_mul_ps (x, _mm512_set1_ps (M_LN10f / M_LN2f)));
+  return jbm_16xf32_exp2 (_mm512_mul_ps (x, _mm512_set1_ps (JBM_LOG2_10f)));
 }
 
 /**
@@ -7743,7 +7750,7 @@ jbm_16xf32_log (const __m512 x) ///< __m512 vector.
 static inline __m512
 jbm_16xf32_log10 (const __m512 x)       ///< __m512 vector.
 {
-  return _mm512_mul_ps (jbm_16xf32_log2 (x), _mm512_set1_ps (M_LN2f / M_LN10f));
+  return _mm512_mul_ps (jbm_16xf32_log2 (x), _mm512_set1_ps (JBM_LOG10_2f));
 }
 
 /**
@@ -8024,22 +8031,27 @@ jbm_16xf32_acos (const __m512 x)        ///< __m512 vector.
 }
 
 /**
- * Function to calculate the function sinh(x).
+ * Function to calculate the function sinh(x) of a __m512 vector.
  *
  * \return function value (__m512).
  */
 static inline __m512
 jbm_16xf32_sinh (const __m512 x)        ///< __m512 vector.
 {
-  const __m512 f = jbm_16xf32_expm1 (jbm_16xf32_abs (x));
+  const __m512 ax = jbm_16xf32_abs (x);
+  const __m512 f = jbm_16xf32_expm1wc (ax);
+  const __m512 h = jbm_16xf32_exp (_mm512_sub_ps (ax, _mm512_set1_ps (M_LN2f)));
   return
     jbm_16xf32_copysign
-    (_mm512_mul_ps
-     (_mm512_set1_ps (0.5f),
-      _mm512_add_ps (f,
-                     _mm512_div_ps (f,
-                                    _mm512_add_ps (_mm512_set1_ps (1.f), f)))),
-     x);
+    (_mm512_mask_blend_ps
+     (_mm512_cmp_ps_mask (ax, _mm512_set1_ps (0.5f * M_LN2f), _CMP_LT_OQ),
+      _mm512_sub_ps (h, _mm512_div_ps (_mm512_set1_ps (0.25f), h)),
+      _mm512_mul_ps
+      (_mm512_set1_ps (0.5f),
+       _mm512_add_ps (f,
+                      _mm512_div_ps (f,
+                                     _mm512_add_ps (_mm512_set1_ps (1.f),
+                                                    f))))), x);
 }
 
 /**
@@ -15540,7 +15552,7 @@ jbm_8xf64_exp (const __m512d x) ///< __m512d vector.
 static inline __m512d
 jbm_8xf64_exp10 (const __m512d x)       ///< __m512d vector.
 {
-  return jbm_8xf64_exp2 (_mm512_mul_pd (x, _mm512_set1_pd (M_LN10 / M_LN2)));
+  return jbm_8xf64_exp2 (_mm512_mul_pd (x, _mm512_set1_pd (JBM_LOG2_10)));
 }
 
 /**
@@ -15621,7 +15633,7 @@ jbm_8xf64_log (const __m512d x) ///< __m512d vector.
 static inline __m512d
 jbm_8xf64_log10 (const __m512d x)       ///< __m512d vector.
 {
-  return _mm512_mul_pd (jbm_8xf64_log2 (x), _mm512_set1_pd (M_LN2 / M_LN10));
+  return _mm512_mul_pd (jbm_8xf64_log2 (x), _mm512_set1_pd (JBM_LOG10_2));
 }
 
 /**
@@ -15906,21 +15918,26 @@ jbm_8xf64_acos (const __m512d x)        ///< __m512d vector.
 }
 
 /**
- * Function to calculate the function sinh(x).
+ * Function to calculate the function sinh(x) of a __m512d vector.
  *
  * \return function value (__m512d).
  */
 static inline __m512d
 jbm_8xf64_sinh (const __m512d x)        ///< __m512d vector.
 {
-  const __m512d f = jbm_8xf64_expm1 (jbm_8xf64_abs (x));
+  const __m512d ax = jbm_8xf64_abs (x);
+  const __m512d f = jbm_8xf64_expm1wc (ax);
+  const __m512d h = jbm_8xf64_exp (_mm512_sub_pd (ax, _mm512_set1_pd (M_LN2)));
   return
     jbm_8xf64_copysign
-    (_mm512_mul_pd
-     (_mm512_set1_pd (0.5),
-      _mm512_add_pd (f,
-                     _mm512_div_pd (f,
-                                    _mm512_add_pd (_mm512_set1_pd (1.), f)))),
+    (_mm512_mask_blend_pd
+     (_mm512_cmp_pd_mask (ax, _mm512_set1_pd (0.5 * M_LN2), _CMP_LT_OQ),
+      _mm512_sub_pd (h, _mm512_div_pd (_mm512_set1_pd (0.25), h)),
+      _mm512_mul_pd
+      (_mm512_set1_pd (0.5),
+       _mm512_add_pd (f,
+                      _mm512_div_pd (f,
+                                     _mm512_add_pd (_mm512_set1_pd (1.), f))))),
      x);
 }
 

@@ -46,6 +46,10 @@
 ///< cbrt(2) for doubles.
 #define JBM_F64_CBRT4 1.5874010519681994747517056392723083
 ///< cbrt(4) for doubles.
+#define JBM_LOG10_2 3.0102999566398119521373889472449303e-1
+///< \f$\log_{10}(2)\f$ for floats.
+#define JBM_LOG2_10 3.3219280948873623478703194294893902
+///< \f$\log_2(10)\f$ for doubles.
 #define JBM_SQRT_DBL_MIN 1.4916681462400413486581930630925868e-154
 ///< root square of standard DBL_MIN.
 #define JBM_SQRT_DBL_EPSILON 1.4901161193847656250000000000000000e-08
@@ -388,17 +392,17 @@ jbm_f64_frexp (const double x,  ///< double number.
       return x;
     }
   // extract exponent
-  exp = y.i >> 52u;
+  exp >>= 52ull;
   // subnormal
   if (!exp)
     {
       y.x *= 0x1p52;
-      exp = (y.i >> 52u) - 52u;
+      exp = ((y.i >> 52ull & JBM_F64_BITS_ABS)) - 52ull;
     }
   // exponent
   *e = (int) exp - JBM_F64_BIAS;
   // mantissa in [0.5,1)
-  y.i = (JBM_F64_BIAS << 52u) | (y.i & 0x800fffffffffffffull);
+  y.i = (JBM_F64_BIAS << 52ull) | (y.i & 0x800fffffffffffffull);
   return y.x;
 }
 
@@ -411,12 +415,12 @@ static inline double
 jbm_f64_exp2n (int e)           ///< exponent number (int).
 {
   JBMF64 x;
-  if (e > 1023)
+  if (__builtin_expect ((unsigned int) (e + 1022) <= 2045u, 1))
+    x.i = (uint64_t) (1023 + e) << 52ull;
+  else if (e > 1023)
     return INFINITY;
-  if (e < -1074)
+  else if (e < -1074)
     return 0.;
-  if (e > -1023)
-    x.i = (1023ll + e) << 52;
   else
     x.i = 1ull << (e + 1074);
   return x.x;
@@ -428,10 +432,39 @@ jbm_f64_exp2n (int e)           ///< exponent number (int).
  * \return function value (double).
  */
 static inline double
-jbm_f64_ldexp (const double x,  ///< double number.
+jbm_f64_ldexp (double x,        ///< double number.
                int e)           ///< exponent number (int).
 {
-  return x * jbm_f64_exp2n (e);
+  JBMF64 s;
+  if (__builtin_expect ((unsigned int) (e + 1022) > 2045u, 0))
+    {
+      if (e > 1023)
+        {
+          x *= 0x1p1023;
+          e -= 1023;
+          if (e > 1023)
+            {
+              x *= 0x1p1023;
+              e -= 1023;
+              if (e > 1023)
+                e = 1023;
+            }
+        }
+      else
+        {
+          x *= 0x1p-1022;
+          e += 1022;
+          if (e < -1022)
+            {
+              x *= 0x1p-1022;
+              e += 1022;
+              if (e < -1022)
+                e = -1022;
+            }
+        }
+    }
+  s.i = (uint64_t) (1023 + e) << 52ull;
+  return x * s.x;
 }
 
 /**
@@ -3805,9 +3838,15 @@ static inline double
 jbm_f64_exp2 (const double x)   ///< double number.
 {
   double y, f;
-  if (x >= DBL_MAX_EXP)
-    return INFINITY;
-  y = floor (x);
+  if (__builtin_expect (!(x >= -1074. && x < DBL_MAX_EXP), 0))
+    {
+      if (x >= DBL_MAX_EXP)
+        return INFINITY;
+      if (x < -1074.)
+        return 0.;
+      return x;
+    }
+  y = __builtin_floor (x);
   f = x - y;
   y = jbm_f64_exp2n ((int) y);
   return y * jbm_f64_exp2wc (f);
@@ -3834,7 +3873,7 @@ jbm_f64_exp (const double x)    ///< double number.
 static inline double
 jbm_f64_exp10 (const double x)  ///< double number.
 {
-  return jbm_f64_exp2 (x * M_LN10 / M_LN2);
+  return jbm_f64_exp2 (x * JBM_LOG2_10);
 }
 
 /**
@@ -3921,7 +3960,7 @@ jbm_f64_log (const double x)    ///< double number.
 static inline double
 jbm_f64_log10 (const double x)  ///< double number.
 {
-  return jbm_f64_log2 (x) * M_LN2 / M_LN10;
+  return jbm_f64_log2 (x) * JBM_LOG10_2;
 }
 
 /**
@@ -4041,6 +4080,8 @@ jbm_f64_sin (const double x)    ///< double number.
 {
   double y;
   int64_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x - x;
   y = jbm_f64_trig (x, &q);
   y = (q & 1) ? jbm_f64_coswc (y) : jbm_f64_sinwc (y);
   return (q & 2) ? -y : y;
@@ -4057,6 +4098,8 @@ jbm_f64_cos (const double x)    ///< double number.
 {
   double y;
   int64_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x - x;
   y = jbm_f64_trig (x, &q);
   q &= 3;
   y = (q & 1) ? jbm_f64_sinwc (y) : jbm_f64_coswc (y);
@@ -4075,6 +4118,11 @@ jbm_f64_sincos (const double x,
 {
   double y, sr, cr;
   int64_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    {
+      *s = *c =  x - x;
+      return;
+    }
   y = jbm_f64_trig (x, &q);
   jbm_f64_sincoswc (y, &sr, &cr);
   switch (q & 3)
@@ -4189,8 +4237,21 @@ jbm_f64_acos (const double x)   ///< double number.
 static inline double
 jbm_f64_sinh (const double x)   ///< double number.
 {
-  const double f = jbm_f64_expm1 (jbm_f64_abs (x));
-  return jbm_f64_copysign (0.5 * (f + f / (1. + f)), x);
+  const double ax = jbm_f64_abs (x);
+  double r;
+  if (ax < M_LN2 / 2.)
+    {
+      r = jbm_f64_expm1wc (ax);
+      r = 0.5 * (r + r / (1. + r));
+    }
+  else if (ax < 32. * M_LN2)
+    {
+      r = jbm_f64_exp (ax);
+      r = 0.5 * (r - 1. / r);
+    }
+  else
+    r = jbm_f64_exp (ax - M_LN2);
+  return jbm_f64_copysign (r, x);
 }
 
 /**

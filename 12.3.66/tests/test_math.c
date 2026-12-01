@@ -3,6 +3,327 @@
 #define MAX_ITERATIONS 1024
 #define MAX_CHECKS 10000
 
+#define JBM_DEFINE_F(sfx, type, one, mul) \
+type \
+fn0##sfx (const type x __attribute__((unused))) \
+{ \
+  return (type) one; \
+} \
+type \
+fn1##sfx (const type x) \
+{ \
+  return x; \
+} \
+type \
+fn2##sfx (const type x) \
+{ \
+  return mul (x, fn1##sfx (x)); \
+} \
+type \
+fn3##sfx (const type x) \
+{ \
+  return mul (x, fn2##sfx (x)); \
+} \
+type \
+fn4##sfx (const type x) \
+{ \
+  return mul (x, fn3##sfx (x)); \
+} \
+type \
+fn5##sfx (const type x) \
+{ \
+  return mul (x, fn4##sfx (x)); \
+} \
+type \
+fn6##sfx (const type x) \
+{ \
+  return mul (x, fn5##sfx (x)); \
+} \
+type \
+fn7##sfx (const type x) \
+{ \
+  return mul (x, fn6##sfx (x)); \
+} \
+type \
+fn8##sfx (const type x) \
+{ \
+  return mul (x, fn7##sfx (x)); \
+} \
+type \
+fn9##sfx (const type x) \
+{ \
+  return mul (x, fn8##sfx (x)); \
+} \
+type \
+fn10##sfx (const type x) \
+{ \
+  return mul (x, fn9##sfx (x)); \
+} \
+type \
+fn11##sfx (const type x) \
+{ \
+  return mul (x, fn10##sfx (x)); \
+} \
+type \
+fn12##sfx (const type x) \
+{ \
+  return mul (x, fn11##sfx (x)); \
+} \
+type \
+fn13##sfx (const type x) \
+{ \
+  return mul (x, fn12##sfx (x)); \
+} \
+type \
+fn14##sfx (const type x) \
+{ \
+  return mul (x, fn13##sfx (x)); \
+}
+
+#define JBM_DEFINE_CHECK_FUNCS(sfx, type, abs_fn, eps, fmt) \
+int \
+check_##sfx (const type x, const type f0, const type g0, const type prec) \
+{ \
+  if (f0 == g0 || (isnan (f0) && isnan (g0))) \
+    return 1; \
+  if (!(abs_fn (f0 / g0 - (type) 1.) <= prec \
+        || abs_fn (f0 - g0) <= prec)) \
+    { \
+      printf ("f/g-1=" fmt " f-g=" fmt " p=" fmt "\n", \
+              f0 / g0 - (type) 1., f0 - g0, prec); \
+      printf ("x=" fmt " f=" fmt " g=" fmt "\n", x, f0, g0); \
+      return 0; \
+    } \
+  return 1; \
+} \
+\
+int \
+check_uni_##sfx (type (*f) (const type), type (*g) (const type), \
+                 const type prec, const type xmin, const type xmax, \
+                 const unsigned int n) \
+{ \
+  type x, xm, dx, f0, g0; \
+  int i, n1; \
+  n1 = (int) n - 1; \
+  xm = (type) 0.5 * (xmin + xmax); \
+  dx = (xmax - xm) / (type) n1; \
+  for (i = 0; i < (int) n; ++i) \
+    { \
+      if (i == 0) \
+        x = xmin; \
+      else if (i == n1) \
+        x = xmax; \
+      else \
+        x = xm + (type) (2 * i - n1) * dx; \
+      f0 = f (x); \
+      g0 = g (x); \
+      if (!check_##sfx (x, f0, g0, prec)) \
+        return 0; \
+    } \
+  return 1; \
+} \
+\
+int \
+check_logn_##sfx (type (*f) (const type), type (*g) (const type), \
+                  const type prec, const type x0) \
+{ \
+  type x, f0, g0; \
+  for (x = x0; isfinite (x); x *= (type) 2.) \
+    { \
+      f0 = f (x); \
+      g0 = g (x); \
+      if (!check_##sfx (x, f0, g0, prec)) \
+        return 0; \
+      if (!isfinite (f0) && !isfinite (g0)) \
+        break; \
+    } \
+  for (x = x0; abs_fn (x) > (type) 0.; x *= (type) 0.5) \
+    { \
+      f0 = f (x); \
+      g0 = g (x); \
+      if (!check_##sfx (x, f0, g0, prec)) \
+        return 0; \
+      if (!isfinite (f0) && !isfinite (g0)) \
+        break; \
+    } \
+  return 1; \
+} \
+\
+int \
+check_##sfx##_log (type (*f) (const type), type (*g) (const type), \
+                   const type prec) \
+{ \
+  if (!check_logn_##sfx (f, g, prec, (type) 1.)) \
+    return 0; \
+  return check_logn_##sfx (f, g, prec, (type) -1.); \
+} \
+\
+unsigned int \
+test_##sfx (type (*f) (const type), const type g, const type x) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_##sfx (x, f (x), g, (type) n * eps)) \
+      break; \
+  return n; \
+} \
+\
+unsigned int \
+test_uni_##sfx (type (*f) (const type), type (*g) (const type), \
+                const type xmin, const type xmax) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_uni_##sfx (f, g, (type) n * eps, xmin, xmax, MAX_CHECKS)) \
+      break; \
+  return n; \
+} \
+\
+unsigned int \
+test_##sfx##_log (type (*f) (const type), type (*g) (const type)) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_##sfx##_log (f, g, (type) n * eps)) \
+      break; \
+  return n; \
+} \
+\
+unsigned int \
+test_logn_##sfx (type (*f) (const type), type (*g) (const type), \
+                 const type x0) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_logn_##sfx (f, g, (type) n * eps, x0)) \
+      break; \
+  return n; \
+}
+
+#define JBM_DEFINE_CHECK_FUNCS_VEC(sfx, vtype, stype, lanes, abs_fn, \
+                                   eps, load, store) \
+int \
+check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
+                  const stype prec, const stype xmin, const stype xmax, \
+                  const unsigned int n) \
+{ \
+  stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
+  stype xm, dx; \
+  int i, j, idx, n1; \
+  n1 = (int) n - 1; \
+  xm = (stype) 0.5 * (xmin + xmax); \
+  dx = (xmax - xm) / (stype) n1; \
+  for (i = 0; i < (int) n;) \
+    { \
+      for (j = 0; j < (lanes); ++j, ++i) \
+        { \
+          if (i == 0) \
+            x[j] = xmin; \
+          else if (i == n1) \
+            x[j] = xmax; \
+          else \
+            x[j] = xm + (stype) (2 * idx - n1) * dx; \
+          g0[j] = g (x[j]); \
+        } \
+      store (f0, f (load (x))); \
+      for (j = 0; j < (lanes); ++j) \
+        if (!check_##sfx (x[j], f0[j], g0[j], prec)) \
+          return 0; \
+    } \
+  return 1; \
+} \
+\
+int \
+check_logn_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
+                   const stype prec, const stype x0) \
+{ \
+  stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
+  stype xn; \
+  unsigned int j; \
+  for (xn = x0; isfinite (xn);) \
+    { \
+      for (j = 0; j < (lanes); ++j, xn *= (stype) 2.) \
+        { \
+          x[j] = xn; \
+          g0[j] = g (xn); \
+        } \
+      store (f0, f (load (x))); \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          if (!check_##sfx (x[j], f0[j], g0[j], prec)) \
+            return 0; \
+          if (!isfinite (f0[j]) && !isfinite (g0[j])) \
+            goto break1; \
+        } \
+    } \
+break1: \
+  for (xn = x0; abs_fn (xn) > (stype) 0.;) \
+    { \
+      for (j = 0; j < (lanes); ++j, xn *= (stype) 0.5) \
+        { \
+          x[j] = xn; \
+          g0[j] = g (xn); \
+        } \
+      store (f0, f (load (x))); \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          if (!check_##sfx (x[j], f0[j], g0[j], prec)) \
+            return 0; \
+          if (!isfinite (f0[j]) && !isfinite (g0[j])) \
+            return 1; \
+        } \
+    } \
+  return 1; \
+} \
+\
+int \
+check_##lanes##x##sfx##_log (vtype (*f) (const vtype), stype (*g) (const stype), \
+                  const stype prec) \
+{ \
+  if (!check_logn_##lanes##x##sfx (f, g, prec, (stype) 1.)) \
+    return 0; \
+  return check_logn_##lanes##x##sfx (f, g, prec, (stype) -1.); \
+} \
+\
+unsigned int \
+test_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
+                 const stype xmin, const stype xmax) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_uni_##lanes##x##sfx (f, g, (stype) n * eps, xmin, xmax, MAX_CHECKS)) \
+      break; \
+  return n; \
+} \
+\
+unsigned int \
+test_##lanes##x##sfx##_log (vtype (*f) (const vtype), stype (*g) (const stype)) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_##lanes##x##sfx##_log (f, g, (stype) n * eps)) \
+      break; \
+  return n; \
+} \
+\
+unsigned int \
+test_logn_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
+                  const stype x0) \
+{ \
+  unsigned int n; \
+  for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
+    if (check_logn_##lanes##x##sfx (f, g, (stype) n * eps, x0)) \
+      break; \
+  return n; \
+}
+
+#define CHECK_1(sfx, label, x, f0, g0, prec, fmt) \
+  if (!check_##sfx ((x), (f0), (g0), (prec))) \
+    { \
+      printf ("FAIL: %s x=" fmt " f=" fmt " g=" fmt "\n", (label), x, f0, g0); \
+      return 1; \
+    }
+
 typedef struct
 {
   JBFLOAT A, B, C, D, E, F, G, H;
@@ -12,26 +333,6 @@ typedef struct
 {
   JBDOUBLE A, B, C, D, E, F, G, H;
 } MatrixDouble;
-
-#ifdef __ARM_NEON
-
-float32x4_t
-set_float32x4_t (const float x3, const float x2, const float x1, const float x0)
-{
-  return (float32x4_t)
-  {
-  x0, x1, x2, x3};
-}
-
-float64x2_t
-set_float64x2_t (const double x1, const double x0)
-{
-  return (float64x2_t)
-  {
-  x0, x1};
-}
-
-#endif
 
 #ifdef __riscv_vector
 
@@ -65,223 +366,512 @@ set_float64x4_t (const double x0, const double x1, const double x2,
   return __riscv_vle64_v_f64m1 (x, 4);
 }
 
+#elifdef __ARM_NEON
+
+float32x4_t
+set_float32x4_t (const float x3, const float x2, const float x1, const float x0)
+{
+  return (float32x4_t)
+  {
+  x0, x1, x2, x3};
+}
+
+float64x2_t
+set_float64x2_t (const double x1, const double x0)
+{
+  return (float64x2_t)
+  {
+  x0, x1};
+}
+
 #endif
 
-const JBFLOAT pf[15] = { (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 4., (JBFLOAT) 8.,
-  (JBFLOAT) 16., (JBFLOAT) 32., (JBFLOAT) 64., (JBFLOAT) 128., (JBFLOAT) 256.,
-  (JBFLOAT) 512., (JBFLOAT) 1024., (JBFLOAT) 2048., (JBFLOAT) 4096.,
-  (JBFLOAT) 8192., (JBFLOAT) 16384.
+const JBFLOAT pf[15] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (8.), (JBFLOAT) JBM_F128 (16.), (JBFLOAT) JBM_F128 (32.),
+  (JBFLOAT) JBM_F128 (64.), (JBFLOAT) JBM_F128 (128.),
+  (JBFLOAT) JBM_F128 (256.), (JBFLOAT) JBM_F128 (512.),
+  (JBFLOAT) JBM_F128 (1024.), (JBFLOAT) JBM_F128 (2048.),
+  (JBFLOAT) JBM_F128 (4096.), (JBFLOAT) JBM_F128 (8192.),
+  (JBFLOAT) JBM_F128 (16384.)
 };
 
 JBFLOAT mxf[] = {
-  (JBFLOAT) 1., (JBFLOAT) 3., (JBFLOAT) 2., (JBFLOAT) 1., (JBFLOAT) 18.,
-  (JBFLOAT) 2., (JBFLOAT) 4., (JBFLOAT) 8., (JBFLOAT) 0., (JBFLOAT) 18.,
-  (JBFLOAT) 3., (JBFLOAT) - 1., (JBFLOAT) 4., (JBFLOAT) 2., (JBFLOAT) 4.,
-  (JBFLOAT) 4., (JBFLOAT) 0., (JBFLOAT) 3., (JBFLOAT) 1., (JBFLOAT) 11.
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (18.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (8.), (JBFLOAT) JBM_F128 (0.),
+  (JBFLOAT) JBM_F128 (18.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (-1.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (0.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (11.)
 };
-const JBFLOAT myf[] = { 3., (JBFLOAT) 5., (JBFLOAT) - 1., (JBFLOAT) 2. };
-JBFLOAT Cf[] = { (JBFLOAT) 1., (JBFLOAT) - 1., (JBFLOAT) - 1. }, Df[] =
-  { (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 1. }, Ef[] =
-  { (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) - 1. }, Hf[] =
-  { (JBFLOAT) 5., (JBFLOAT) 9., (JBFLOAT) - 7., (JBFLOAT) 6. }, Czf[] =
-  { (JBFLOAT) 1., (JBFLOAT) - 1., (JBFLOAT) 0., (JBFLOAT) 1. }, Dzf[] =
-  { (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 0., (JBFLOAT) 2., (JBFLOAT) 1. },
-  Ezf[] = { (JBFLOAT) 1., (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) - 1. }, Hzf[] =
-  { (JBFLOAT) 5., (JBFLOAT) 7., (JBFLOAT) - 1., (JBFLOAT) - 4., (JBFLOAT) 6. },
-  Cpf[] = { (JBFLOAT) 1., (JBFLOAT) - 1., (JBFLOAT) - 1. }, Dpf[] =
-  { (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 1. }, Epf[] =
-  { (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) - 1. }, Bpf[] =
-  { (JBFLOAT) 1., (JBFLOAT) - 1. }, Fpf[] =
-  { (JBFLOAT) - 1., (JBFLOAT) 1. }, Hpf[] =
-  { (JBFLOAT) 3., (JBFLOAT) 17., (JBFLOAT) - 6., (JBFLOAT) 3. }, Cpzf[] =
-  { (JBFLOAT) 1., (JBFLOAT) - 1., (JBFLOAT) 0., (JBFLOAT) - 1. }, Dpzf[] =
-  { (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 0., (JBFLOAT) 2., (JBFLOAT) 1. },
-  Epzf[] =
-  { (JBFLOAT) 1., (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) - 1. }, Bpzf[] =
-  { (JBFLOAT) 1., (JBFLOAT) - 1., (JBFLOAT) 0. }, Fpzf[] =
-  { (JBFLOAT) 0., (JBFLOAT) - 1., (JBFLOAT) 1. }, Hpzf[] =
-  { (JBFLOAT) 5., (JBFLOAT) 5., (JBFLOAT) 8., (JBFLOAT) - 7., (JBFLOAT) 6. };
+
+const JBFLOAT myf[] = {
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (-1.), (JBFLOAT) JBM_F128 (2.)
+};
+
+JBFLOAT Cf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (-1.),
+  (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Df[] = {
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (1.)
+};
+
+JBFLOAT Ef[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Hf[] = {
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (9.),
+  (JBFLOAT) JBM_F128 (-7.), (JBFLOAT) JBM_F128 (6.)
+};
+
+JBFLOAT Czf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (-1.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.)
+};
+
+JBFLOAT Dzf[] = {
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (0.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (1.)
+};
+
+JBFLOAT Ezf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Hzf[] = {
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (7.),
+  (JBFLOAT) JBM_F128 (-1.), (JBFLOAT) JBM_F128 (-4.),
+  (JBFLOAT) JBM_F128 (6.)
+};
+
+JBFLOAT Cpf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (-1.),
+  (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Dpf[] = {
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (1.)
+};
+
+JBFLOAT Epf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Bpf[] = { (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (-1.) };
+
+JBFLOAT Fpf[] = { (JBFLOAT) JBM_F128 (-1.), (JBFLOAT) JBM_F128 (1.) };
+
+JBFLOAT Hpf[] = {
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (17.),
+  (JBFLOAT) JBM_F128 (-6.), (JBFLOAT) JBM_F128 (3.)
+};
+
+JBFLOAT Cpzf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (-1.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Dpzf[] = {
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (0.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (1.)
+};
+
+JBFLOAT Epzf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (-1.)
+};
+
+JBFLOAT Bpzf[] = {
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (-1.),
+  (JBFLOAT) JBM_F128 (0.)
+};
+
+JBFLOAT Fpzf[] = {
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (-1.),
+  (JBFLOAT) JBM_F128 (1.)
+};
+
+JBFLOAT Hpzf[] = {
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (8.),
+  (JBFLOAT) JBM_F128 (-7.), (JBFLOAT) JBM_F128 (6.)
+};
+
 const JBFLOAT rmlfx[] = {
-  (JBFLOAT) 0., (JBFLOAT) 0., (JBFLOAT) 0., (JBFLOAT) 0., (JBFLOAT) 0.,
-  (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) 1.,
-  (JBFLOAT) 1., (JBFLOAT) 1.,
-  (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2.,
-  (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 3., (JBFLOAT) 3., (JBFLOAT) 3.,
-  (JBFLOAT) 3., (JBFLOAT) 3.,
-  (JBFLOAT) 4., (JBFLOAT) 4., (JBFLOAT) 4., (JBFLOAT) 4., (JBFLOAT) 4.,
-  (JBFLOAT) 4., (JBFLOAT) 5., (JBFLOAT) 5., (JBFLOAT) 5., (JBFLOAT) 5.,
-  (JBFLOAT) 5., (JBFLOAT) 5.
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (0.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (0.),
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.)
 };
 
 const JBFLOAT rmlfy[] = {
-  (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4.,
-  (JBFLOAT) 5., (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3.,
-  (JBFLOAT) 4., (JBFLOAT) 5.,
-  (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4.,
-  (JBFLOAT) 5., (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3.,
-  (JBFLOAT) 4., (JBFLOAT) 5.,
-  (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4.,
-  (JBFLOAT) 5., (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3.,
-  (JBFLOAT) 4., (JBFLOAT) 5.
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.)
 };
 
 const JBFLOAT rmlff1[] = {
-  (JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4.,
-  (JBFLOAT) 5., (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4.,
-  (JBFLOAT) 5., (JBFLOAT) 6.,
-  (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5., (JBFLOAT) 6.,
-  (JBFLOAT) 7., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5., (JBFLOAT) 6.,
-  (JBFLOAT) 7., (JBFLOAT) 8.,
-  (JBFLOAT) 4., (JBFLOAT) 5., (JBFLOAT) 6., (JBFLOAT) 7., (JBFLOAT) 8.,
-  (JBFLOAT) 9., (JBFLOAT) 5., (JBFLOAT) 6., (JBFLOAT) 7., (JBFLOAT) 8.,
-  (JBFLOAT) 9., (JBFLOAT) 10.
+  (JBFLOAT) JBM_F128 (0.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (6.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (6.), (JBFLOAT) JBM_F128 (7.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (6.), (JBFLOAT) JBM_F128 (7.), (JBFLOAT) JBM_F128 (8.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (6.),
+  (JBFLOAT) JBM_F128 (7.), (JBFLOAT) JBM_F128 (8.), (JBFLOAT) JBM_F128 (9.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (6.), (JBFLOAT) JBM_F128 (7.),
+  (JBFLOAT) JBM_F128 (8.), (JBFLOAT) JBM_F128 (9.), (JBFLOAT) JBM_F128 (10.)
 };
 
 const JBFLOAT rmlff2[] = {
-  (JBFLOAT) 10., (JBFLOAT) 12., (JBFLOAT) 14., (JBFLOAT) 16., (JBFLOAT) 18.,
-  (JBFLOAT) 20., (JBFLOAT) 9., (JBFLOAT) 11., (JBFLOAT) 13., (JBFLOAT) 15.,
-  (JBFLOAT) 17., (JBFLOAT) 19.,
-  (JBFLOAT) 8., (JBFLOAT) 10., (JBFLOAT) 12., (JBFLOAT) 14., (JBFLOAT) 16.,
-  (JBFLOAT) 18., (JBFLOAT) 7., (JBFLOAT) 9., (JBFLOAT) 11., (JBFLOAT) 13.,
-  (JBFLOAT) 15., (JBFLOAT) 17.,
-  (JBFLOAT) 6., (JBFLOAT) 8., (JBFLOAT) 10., (JBFLOAT) 12., (JBFLOAT) 14.,
-  (JBFLOAT) 16., (JBFLOAT) 5., (JBFLOAT) 7., (JBFLOAT) 9., (JBFLOAT) 11.,
-  (JBFLOAT) 13., (JBFLOAT) 15.
+  (JBFLOAT) JBM_F128 (10.), (JBFLOAT) JBM_F128 (12.),
+  (JBFLOAT) JBM_F128 (14.), (JBFLOAT) JBM_F128 (16.),
+  (JBFLOAT) JBM_F128 (18.), (JBFLOAT) JBM_F128 (20.),
+  (JBFLOAT) JBM_F128 (9.), (JBFLOAT) JBM_F128 (11.),
+  (JBFLOAT) JBM_F128 (13.), (JBFLOAT) JBM_F128 (15.),
+  (JBFLOAT) JBM_F128 (17.), (JBFLOAT) JBM_F128 (19.),
+  (JBFLOAT) JBM_F128 (8.), (JBFLOAT) JBM_F128 (10.),
+  (JBFLOAT) JBM_F128 (12.), (JBFLOAT) JBM_F128 (14.),
+  (JBFLOAT) JBM_F128 (16.), (JBFLOAT) JBM_F128 (18.),
+  (JBFLOAT) JBM_F128 (7.), (JBFLOAT) JBM_F128 (9.), (JBFLOAT) JBM_F128 (11.),
+  (JBFLOAT) JBM_F128 (13.), (JBFLOAT) JBM_F128 (15.),
+  (JBFLOAT) JBM_F128 (17.), (JBFLOAT) JBM_F128 (6.), (JBFLOAT) JBM_F128 (8.),
+  (JBFLOAT) JBM_F128 (10.), (JBFLOAT) JBM_F128 (12.),
+  (JBFLOAT) JBM_F128 (14.), (JBFLOAT) JBM_F128 (16.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (7.), (JBFLOAT) JBM_F128 (9.),
+  (JBFLOAT) JBM_F128 (11.), (JBFLOAT) JBM_F128 (13.),
+  (JBFLOAT) JBM_F128 (15.)
 };
 
 JBFLOAT rmefx[] = {
-  (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) 1., (JBFLOAT) 1.,
-  (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2., (JBFLOAT) 2.,
-  (JBFLOAT) 3., (JBFLOAT) 3., (JBFLOAT) 3., (JBFLOAT) 3., (JBFLOAT) 3.,
-  (JBFLOAT) 4., (JBFLOAT) 4., (JBFLOAT) 4., (JBFLOAT) 4., (JBFLOAT) 4.,
-  (JBFLOAT) 5., (JBFLOAT) 5., (JBFLOAT) 5., (JBFLOAT) 5., (JBFLOAT) 5.
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (5.)
 };
 
 JBFLOAT rmefy[] = {
-  (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5.,
-  (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5.,
-  (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5.,
-  (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5.,
-  (JBFLOAT) 1., (JBFLOAT) 2., (JBFLOAT) 3., (JBFLOAT) 4., (JBFLOAT) 5.
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.),
+  (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.),
+  (JBFLOAT) JBM_F128 (1.), (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.),
+  (JBFLOAT) JBM_F128 (4.), (JBFLOAT) JBM_F128 (5.), (JBFLOAT) JBM_F128 (1.),
+  (JBFLOAT) JBM_F128 (2.), (JBFLOAT) JBM_F128 (3.), (JBFLOAT) JBM_F128 (4.),
+  (JBFLOAT) JBM_F128 (5.)
 };
 
 JBFLOAT rmeff1[] = {
-  (JBFLOAT) 60., (JBFLOAT) 30., (JBFLOAT) 20., (JBFLOAT) 15., (JBFLOAT) 12.,
-  (JBFLOAT) 120., (JBFLOAT) 60., (JBFLOAT) 40., (JBFLOAT) 30., (JBFLOAT) 24.,
-  (JBFLOAT) 180., (JBFLOAT) 90., (JBFLOAT) 60., (JBFLOAT) 45., (JBFLOAT) 36.,
-  (JBFLOAT) 240., (JBFLOAT) 120., (JBFLOAT) 80., (JBFLOAT) 60., (JBFLOAT) 48.,
-  (JBFLOAT) 300., (JBFLOAT) 150., (JBFLOAT) 100., (JBFLOAT) 75., (JBFLOAT) 60.
+  (JBFLOAT) JBM_F128 (60.), (JBFLOAT) JBM_F128 (30.),
+  (JBFLOAT) JBM_F128 (20.), (JBFLOAT) JBM_F128 (15.),
+  (JBFLOAT) JBM_F128 (12.), (JBFLOAT) JBM_F128 (120.),
+  (JBFLOAT) JBM_F128 (60.), (JBFLOAT) JBM_F128 (40.),
+  (JBFLOAT) JBM_F128 (30.), (JBFLOAT) JBM_F128 (24.),
+  (JBFLOAT) JBM_F128 (180.), (JBFLOAT) JBM_F128 (90.),
+  (JBFLOAT) JBM_F128 (60.), (JBFLOAT) JBM_F128 (45.),
+  (JBFLOAT) JBM_F128 (36.), (JBFLOAT) JBM_F128 (240.),
+  (JBFLOAT) JBM_F128 (120.), (JBFLOAT) JBM_F128 (80.),
+  (JBFLOAT) JBM_F128 (60.), (JBFLOAT) JBM_F128 (48.),
+  (JBFLOAT) JBM_F128 (300.), (JBFLOAT) JBM_F128 (150.),
+  (JBFLOAT) JBM_F128 (100.), (JBFLOAT) JBM_F128 (75.),
+  (JBFLOAT) JBM_F128 (60.)
 };
 
-const JBDOUBLE pd[15] = { (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 4.,
-  (JBDOUBLE) 8., (JBDOUBLE) 16., (JBDOUBLE) 32., (JBDOUBLE) 64.,
-  (JBDOUBLE) 128., (JBDOUBLE) 256., (JBDOUBLE) 512., (JBDOUBLE) 1024.,
-  (JBDOUBLE) 2048., (JBDOUBLE) 4096., (JBDOUBLE) 8192., (JBDOUBLE) 16384.
+const JBDOUBLE pd[15] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (8.),
+  (JBDOUBLE) JBM_F128 (16.), (JBDOUBLE) JBM_F128 (32.),
+  (JBDOUBLE) JBM_F128 (64.), (JBDOUBLE) JBM_F128 (128.),
+  (JBDOUBLE) JBM_F128 (256.), (JBDOUBLE) JBM_F128 (512.),
+  (JBDOUBLE) JBM_F128 (1024.), (JBDOUBLE) JBM_F128 (2048.),
+  (JBDOUBLE) JBM_F128 (4096.), (JBDOUBLE) JBM_F128 (8192.),
+  (JBDOUBLE) JBM_F128 (16384.)
 };
 
 JBDOUBLE mxd[] = {
-  (JBDOUBLE) 1., (JBDOUBLE) 3., (JBDOUBLE) 2., (JBDOUBLE) 1., (JBDOUBLE) 18.,
-  (JBDOUBLE) 2., (JBDOUBLE) 4., (JBDOUBLE) 8., (JBDOUBLE) 0., (JBDOUBLE) 18.,
-  (JBDOUBLE) 3., (JBDOUBLE) - 1., (JBDOUBLE) 4., (JBDOUBLE) 2., (JBDOUBLE) 4.,
-  (JBDOUBLE) 4., (JBDOUBLE) 0., (JBDOUBLE) 3., (JBDOUBLE) 1., (JBDOUBLE) 11.
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (18.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (8.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (18.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (11.)
 };
-const JBDOUBLE myd[] = { 3., (JBDOUBLE) 5., (JBDOUBLE) - 1., (JBDOUBLE) 2. };
-JBDOUBLE Cd[] = { (JBDOUBLE) 1., (JBDOUBLE) - 1., (JBDOUBLE) - 1. }, Dd[] =
-  { (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 1. }, Ed[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) - 1. }, Hd[] =
-  { (JBDOUBLE) 5., (JBDOUBLE) 9., (JBDOUBLE) - 7., (JBDOUBLE) 6. }, Czd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) - 1., (JBDOUBLE) 0., (JBDOUBLE) 1. }, Dzd[] =
-  { (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 0., (JBDOUBLE) 2., (JBDOUBLE) 1. },
-  Ezd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) - 1. }, Hzd[] =
-  { (JBDOUBLE) 5., (JBDOUBLE) 7., (JBDOUBLE) - 1., (JBDOUBLE) - 4.,
-  (JBDOUBLE) 6.
-}, Cpd[] = { (JBDOUBLE) 1., (JBDOUBLE) - 1., (JBDOUBLE) - 1. }, Dpd[] =
-  { (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 1. }, Epd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) - 1. }, Bpd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) - 1. }, Fpd[] =
-  { (JBDOUBLE) - 1., (JBDOUBLE) 1. }, Hpd[] =
-  { (JBDOUBLE) 3., (JBDOUBLE) 17., (JBDOUBLE) - 6., (JBDOUBLE) 3. }, Cpzd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) - 1., (JBDOUBLE) 0., (JBDOUBLE) - 1. }, Dpzd[] =
-  { (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 0., (JBDOUBLE) 2., (JBDOUBLE) 1. },
-  Epzd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) - 1. }, Bpzd[] =
-  { (JBDOUBLE) 1., (JBDOUBLE) - 1., (JBDOUBLE) 0. }, Fpzd[] =
-  { (JBDOUBLE) 0., (JBDOUBLE) - 1., (JBDOUBLE) 1. }, Hpzd[] =
-  { 5., (JBDOUBLE) 5., (JBDOUBLE) 8., (JBDOUBLE) - 7., (JBDOUBLE) 6. };
+
+const JBDOUBLE myd[] = {
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (-1.), (JBDOUBLE) JBM_F128 (2.)
+};
+
+JBDOUBLE Cd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Dd[] = {
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Ed[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Hd[] = {
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (9.),
+  (JBDOUBLE) JBM_F128 (-7.), (JBDOUBLE) JBM_F128 (6.)
+};
+
+JBDOUBLE Czd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Dzd[] = {
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Ezd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (0.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Hzd[] = {
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (7.),
+  (JBDOUBLE) JBM_F128 (-1.), (JBDOUBLE) JBM_F128 (-4.),
+  (JBDOUBLE) JBM_F128 (6.)
+};
+
+JBDOUBLE Cpd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Dpd[] = {
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Epd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Bpd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Fpd[] = {
+  (JBDOUBLE) JBM_F128 (-1.), (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Hpd[] = {
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (17.),
+  (JBDOUBLE) JBM_F128 (-6.), (JBDOUBLE) JBM_F128 (3.)
+};
+
+JBDOUBLE Cpzd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Dpzd[] = {
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Epzd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (0.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.)
+};
+
+JBDOUBLE Bpzd[] = {
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (0.)
+};
+
+JBDOUBLE Fpzd[] = {
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (-1.),
+  (JBDOUBLE) JBM_F128 (1.)
+};
+
+JBDOUBLE Hpzd[] = {
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (8.), (JBDOUBLE) JBM_F128 (-7.),
+  (JBDOUBLE) JBM_F128 (6.)
+};
+
 const JBDOUBLE rmldx[] = {
-  (JBDOUBLE) 0., (JBDOUBLE) 0., (JBDOUBLE) 0., (JBDOUBLE) 0., (JBDOUBLE) 0.,
-  (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) 1.,
-  (JBDOUBLE) 1., (JBDOUBLE) 1.,
-  (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2.,
-  (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 3., (JBDOUBLE) 3., (JBDOUBLE) 3.,
-  (JBDOUBLE) 3., (JBDOUBLE) 3.,
-  (JBDOUBLE) 4., (JBDOUBLE) 4., (JBDOUBLE) 4., (JBDOUBLE) 4., (JBDOUBLE) 4.,
-  (JBDOUBLE) 4., (JBDOUBLE) 5., (JBDOUBLE) 5., (JBDOUBLE) 5., (JBDOUBLE) 5.,
-  (JBDOUBLE) 5., (JBDOUBLE) 5.
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (0.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (0.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (0.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (5.)
 };
 
 const JBDOUBLE rmldy[] = {
-  (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4.,
-  (JBDOUBLE) 5., (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3.,
-  (JBDOUBLE) 4., (JBDOUBLE) 5.,
-  (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4.,
-  (JBDOUBLE) 5., (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3.,
-  (JBDOUBLE) 4., (JBDOUBLE) 5.,
-  (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4.,
-  (JBDOUBLE) 5., (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3.,
-  (JBDOUBLE) 4., (JBDOUBLE) 5.
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.)
 };
 
 const JBDOUBLE rmldf1[] = {
-  (JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4.,
-  (JBDOUBLE) 5., (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4.,
-  (JBDOUBLE) 5., (JBDOUBLE) 6.,
-  (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5., (JBDOUBLE) 6.,
-  (JBDOUBLE) 7., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5., (JBDOUBLE) 6.,
-  (JBDOUBLE) 7., (JBDOUBLE) 8.,
-  (JBDOUBLE) 4., (JBDOUBLE) 5., (JBDOUBLE) 6., (JBDOUBLE) 7., (JBDOUBLE) 8.,
-  (JBDOUBLE) 9., (JBDOUBLE) 5., (JBDOUBLE) 6., (JBDOUBLE) 7., (JBDOUBLE) 8.,
-  (JBDOUBLE) 9., (JBDOUBLE) 10.
+  (JBDOUBLE) JBM_F128 (0.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (6.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (6.), (JBDOUBLE) JBM_F128 (7.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (6.),
+  (JBDOUBLE) JBM_F128 (7.), (JBDOUBLE) JBM_F128 (8.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (6.), (JBDOUBLE) JBM_F128 (7.),
+  (JBDOUBLE) JBM_F128 (8.), (JBDOUBLE) JBM_F128 (9.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (6.),
+  (JBDOUBLE) JBM_F128 (7.), (JBDOUBLE) JBM_F128 (8.),
+  (JBDOUBLE) JBM_F128 (9.), (JBDOUBLE) JBM_F128 (10.)
 };
 
 const JBDOUBLE rmldf2[] = {
-  (JBDOUBLE) 10., (JBDOUBLE) 12., (JBDOUBLE) 14., (JBDOUBLE) 16.,
-  (JBDOUBLE) 18., (JBDOUBLE) 20., (JBDOUBLE) 9., (JBDOUBLE) 11.,
-  (JBDOUBLE) 13., (JBDOUBLE) 15., (JBDOUBLE) 17., (JBDOUBLE) 19.,
-  (JBDOUBLE) 8., (JBDOUBLE) 10., (JBDOUBLE) 12., (JBDOUBLE) 14., (JBDOUBLE) 16.,
-  (JBDOUBLE) 18., (JBDOUBLE) 7., (JBDOUBLE) 9., (JBDOUBLE) 11.,
-  (JBDOUBLE) 13., (JBDOUBLE) 15., (JBDOUBLE) 17.,
-  (JBDOUBLE) 6., (JBDOUBLE) 8., (JBDOUBLE) 10., (JBDOUBLE) 12., (JBDOUBLE) 14.,
-  (JBDOUBLE) 16., (JBDOUBLE) 5., (JBDOUBLE) 7., (JBDOUBLE) 9., (JBDOUBLE) 11.,
-  (JBDOUBLE) 13., (JBDOUBLE) 15.
+  (JBDOUBLE) JBM_F128 (10.), (JBDOUBLE) JBM_F128 (12.),
+  (JBDOUBLE) JBM_F128 (14.), (JBDOUBLE) JBM_F128 (16.),
+  (JBDOUBLE) JBM_F128 (18.), (JBDOUBLE) JBM_F128 (20.),
+  (JBDOUBLE) JBM_F128 (9.), (JBDOUBLE) JBM_F128 (11.),
+  (JBDOUBLE) JBM_F128 (13.), (JBDOUBLE) JBM_F128 (15.),
+  (JBDOUBLE) JBM_F128 (17.), (JBDOUBLE) JBM_F128 (19.),
+  (JBDOUBLE) JBM_F128 (8.), (JBDOUBLE) JBM_F128 (10.),
+  (JBDOUBLE) JBM_F128 (12.), (JBDOUBLE) JBM_F128 (14.),
+  (JBDOUBLE) JBM_F128 (16.), (JBDOUBLE) JBM_F128 (18.),
+  (JBDOUBLE) JBM_F128 (7.), (JBDOUBLE) JBM_F128 (9.),
+  (JBDOUBLE) JBM_F128 (11.), (JBDOUBLE) JBM_F128 (13.),
+  (JBDOUBLE) JBM_F128 (15.), (JBDOUBLE) JBM_F128 (17.),
+  (JBDOUBLE) JBM_F128 (6.), (JBDOUBLE) JBM_F128 (8.),
+  (JBDOUBLE) JBM_F128 (10.), (JBDOUBLE) JBM_F128 (12.),
+  (JBDOUBLE) JBM_F128 (14.), (JBDOUBLE) JBM_F128 (16.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (7.),
+  (JBDOUBLE) JBM_F128 (9.), (JBDOUBLE) JBM_F128 (11.),
+  (JBDOUBLE) JBM_F128 (13.), (JBDOUBLE) JBM_F128 (15.)
 };
 
 JBDOUBLE rmedx[] = {
-  (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) 1., (JBDOUBLE) 1.,
-  (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2., (JBDOUBLE) 2.,
-  (JBDOUBLE) 3., (JBDOUBLE) 3., (JBDOUBLE) 3., (JBDOUBLE) 3., (JBDOUBLE) 3.,
-  (JBDOUBLE) 4., (JBDOUBLE) 4., (JBDOUBLE) 4., (JBDOUBLE) 4., (JBDOUBLE) 4.,
-  (JBDOUBLE) 5., (JBDOUBLE) 5., (JBDOUBLE) 5., (JBDOUBLE) 5., (JBDOUBLE) 5.
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (5.)
 };
 
 JBDOUBLE rmedy[] = {
-  (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5.,
-  (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5.,
-  (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5.,
-  (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5.,
-  (JBDOUBLE) 1., (JBDOUBLE) 2., (JBDOUBLE) 3., (JBDOUBLE) 4., (JBDOUBLE) 5.
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.), (JBDOUBLE) JBM_F128 (1.),
+  (JBDOUBLE) JBM_F128 (2.), (JBDOUBLE) JBM_F128 (3.),
+  (JBDOUBLE) JBM_F128 (4.), (JBDOUBLE) JBM_F128 (5.),
+  (JBDOUBLE) JBM_F128 (1.), (JBDOUBLE) JBM_F128 (2.),
+  (JBDOUBLE) JBM_F128 (3.), (JBDOUBLE) JBM_F128 (4.),
+  (JBDOUBLE) JBM_F128 (5.)
 };
 
 JBDOUBLE rmedf1[] = {
-  (JBDOUBLE) 60., (JBDOUBLE) 30., (JBDOUBLE) 20., (JBDOUBLE) 15.,
-  (JBDOUBLE) 12., (JBDOUBLE) 120., (JBDOUBLE) 60., (JBDOUBLE) 40.,
-  (JBDOUBLE) 30., (JBDOUBLE) 24.,
-  (JBDOUBLE) 180., (JBDOUBLE) 90., (JBDOUBLE) 60., (JBDOUBLE) 45.,
-  (JBDOUBLE) 36., (JBDOUBLE) 240., (JBDOUBLE) 120., (JBDOUBLE) 80.,
-  (JBDOUBLE) 60., (JBDOUBLE) 48.,
-  (JBDOUBLE) 300., (JBDOUBLE) 150., (JBDOUBLE) 100., (JBDOUBLE) 75.,
-  (JBDOUBLE) 60.
+  (JBDOUBLE) JBM_F128 (60.), (JBDOUBLE) JBM_F128 (30.),
+  (JBDOUBLE) JBM_F128 (20.), (JBDOUBLE) JBM_F128 (15.),
+  (JBDOUBLE) JBM_F128 (12.), (JBDOUBLE) JBM_F128 (120.),
+  (JBDOUBLE) JBM_F128 (60.), (JBDOUBLE) JBM_F128 (40.),
+  (JBDOUBLE) JBM_F128 (30.), (JBDOUBLE) JBM_F128 (24.),
+  (JBDOUBLE) JBM_F128 (180.), (JBDOUBLE) JBM_F128 (90.),
+  (JBDOUBLE) JBM_F128 (60.), (JBDOUBLE) JBM_F128 (45.),
+  (JBDOUBLE) JBM_F128 (36.), (JBDOUBLE) JBM_F128 (240.),
+  (JBDOUBLE) JBM_F128 (120.), (JBDOUBLE) JBM_F128 (80.),
+  (JBDOUBLE) JBM_F128 (60.), (JBDOUBLE) JBM_F128 (48.),
+  (JBDOUBLE) JBM_F128 (300.), (JBDOUBLE) JBM_F128 (150.),
+  (JBDOUBLE) JBM_F128 (100.), (JBDOUBLE) JBM_F128 (75.),
+  (JBDOUBLE) JBM_F128 (60.)
 };
 
 const double p_1[12] = { 1., 2., 4., 8., 16., 32., 64., 128., 256.,
@@ -309,1486 +899,6 @@ print_double (const JBDOUBLE x, const char *label)
   SNPRINTF (buffer, JB_BUFFER_SIZE, FWL, x);
   printf ("%s=%s ", label, buffer);
 }
-
-JBFLOAT
-fn0f (const JBFLOAT x __attribute__((unused)))
-{
-  return (JBFLOAT) 1.;
-}
-
-JBFLOAT
-fn1f (const JBFLOAT x)
-{
-  return x;
-}
-
-JBFLOAT
-fn2f (const JBFLOAT x)
-{
-  return x * fn1f (x);
-}
-
-JBFLOAT
-fn3f (const JBFLOAT x)
-{
-  return x * fn2f (x);
-}
-
-JBFLOAT
-fn4f (const JBFLOAT x)
-{
-  return x * fn3f (x);
-}
-
-JBFLOAT
-fn5f (const JBFLOAT x)
-{
-  return x * fn4f (x);
-}
-
-JBFLOAT
-fn6f (const JBFLOAT x)
-{
-  return x * fn5f (x);
-}
-
-JBFLOAT
-fn7f (const JBFLOAT x)
-{
-  return x * fn6f (x);
-}
-
-JBFLOAT
-fn8f (const JBFLOAT x)
-{
-  return x * fn7f (x);
-}
-
-JBFLOAT
-fn9f (const JBFLOAT x)
-{
-  return x * fn8f (x);
-}
-
-JBFLOAT
-fn10f (const JBFLOAT x)
-{
-  return x * fn9f (x);
-}
-
-JBFLOAT
-fn11f (const JBFLOAT x)
-{
-  return x * fn10f (x);
-}
-
-JBFLOAT
-fn12f (const JBFLOAT x)
-{
-  return x * fn11f (x);
-}
-
-JBFLOAT
-fn13f (const JBFLOAT x)
-{
-  return x * fn12f (x);
-}
-
-JBFLOAT
-fn14f (const JBFLOAT x)
-{
-  return x * fn13f (x);
-}
-
-JBDOUBLE
-fn0d (const JBDOUBLE x __attribute__((unused)))
-{
-  return (JBFLOAT) 1.;
-}
-
-JBDOUBLE
-fn1d (const JBDOUBLE x)
-{
-  return x;
-}
-
-JBDOUBLE
-fn2d (const JBDOUBLE x)
-{
-  return x * fn1d (x);
-}
-
-JBDOUBLE
-fn3d (const JBDOUBLE x)
-{
-  return x * fn2d (x);
-}
-
-JBDOUBLE
-fn4d (const JBDOUBLE x)
-{
-  return x * fn3d (x);
-}
-
-JBDOUBLE
-fn5d (const JBDOUBLE x)
-{
-  return x * fn4d (x);
-}
-
-JBDOUBLE
-fn6d (const JBDOUBLE x)
-{
-  return x * fn5d (x);
-}
-
-JBDOUBLE
-fn7d (const JBDOUBLE x)
-{
-  return x * fn6d (x);
-}
-
-JBDOUBLE
-fn8d (const JBDOUBLE x)
-{
-  return x * fn7d (x);
-}
-
-JBDOUBLE
-fn9d (const JBDOUBLE x)
-{
-  return x * fn8d (x);
-}
-
-JBDOUBLE
-fn10d (const JBDOUBLE x)
-{
-  return x * fn9d (x);
-}
-
-JBDOUBLE
-fn11d (const JBDOUBLE x)
-{
-  return x * fn10d (x);
-}
-
-JBDOUBLE
-fn12d (const JBDOUBLE x)
-{
-  return x * fn11d (x);
-}
-
-JBDOUBLE
-fn13d (const JBDOUBLE x)
-{
-  return x * fn12d (x);
-}
-
-JBDOUBLE
-fn14d (const JBDOUBLE x)
-{
-  return x * fn13d (x);
-}
-
-#if __SSE4_2__
-
-__m128
-fn0_4xf32 (const __m128 x __attribute__((unused)))
-{
-  return _mm_set1_ps (1.f);
-}
-
-__m128
-fn1_4xf32 (const __m128 x)
-{
-  return x;
-}
-
-__m128
-fn2_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn1_4xf32 (x));
-}
-
-__m128
-fn3_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn2_4xf32 (x));
-}
-
-__m128
-fn4_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn3_4xf32 (x));
-}
-
-__m128
-fn5_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn4_4xf32 (x));
-}
-
-__m128
-fn6_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn5_4xf32 (x));
-}
-
-__m128
-fn7_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn6_4xf32 (x));
-}
-
-__m128
-fn8_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn7_4xf32 (x));
-}
-
-__m128
-fn9_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn8_4xf32 (x));
-}
-
-__m128
-fn10_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn9_4xf32 (x));
-}
-
-__m128
-fn11_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn10_4xf32 (x));
-}
-
-__m128
-fn12_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn11_4xf32 (x));
-}
-
-__m128
-fn13_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn12_4xf32 (x));
-}
-
-__m128
-fn14_4xf32 (const __m128 x)
-{
-  return _mm_mul_ps (x, fn13_4xf32 (x));
-}
-
-#endif
-
-#if __AVX2__
-
-__m256
-fn0_8xf32 (const __m256 x __attribute__((unused)))
-{
-  return _mm256_set1_ps (1.f);
-}
-
-__m256
-fn1_8xf32 (const __m256 x)
-{
-  return x;
-}
-
-__m256
-fn2_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn1_8xf32 (x));
-}
-
-__m256
-fn3_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn2_8xf32 (x));
-}
-
-__m256
-fn4_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn3_8xf32 (x));
-}
-
-__m256
-fn5_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn4_8xf32 (x));
-}
-
-__m256
-fn6_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn5_8xf32 (x));
-}
-
-__m256
-fn7_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn6_8xf32 (x));
-}
-
-__m256
-fn8_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn7_8xf32 (x));
-}
-
-__m256
-fn9_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn8_8xf32 (x));
-}
-
-__m256
-fn10_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn9_8xf32 (x));
-}
-
-__m256
-fn11_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn10_8xf32 (x));
-}
-
-__m256
-fn12_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn11_8xf32 (x));
-}
-
-__m256
-fn13_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn12_8xf32 (x));
-}
-
-__m256
-fn14_8xf32 (const __m256 x)
-{
-  return _mm256_mul_ps (x, fn13_8xf32 (x));
-}
-
-#endif
-
-#if JBM_AVX512
-
-__m512
-fn0_16xf32 (const __m512 x __attribute__((unused)))
-{
-  return _mm512_set1_ps (1.f);
-}
-
-__m512
-fn1_16xf32 (const __m512 x)
-{
-  return x;
-}
-
-__m512
-fn2_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn1_16xf32 (x));
-}
-
-__m512
-fn3_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn2_16xf32 (x));
-}
-
-__m512
-fn4_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn3_16xf32 (x));
-}
-
-__m512
-fn5_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn4_16xf32 (x));
-}
-
-__m512
-fn6_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn5_16xf32 (x));
-}
-
-__m512
-fn7_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn6_16xf32 (x));
-}
-
-__m512
-fn8_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn7_16xf32 (x));
-}
-
-__m512
-fn9_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn8_16xf32 (x));
-}
-
-__m512
-fn10_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn9_16xf32 (x));
-}
-
-__m512
-fn11_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn10_16xf32 (x));
-}
-
-__m512
-fn12_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn11_16xf32 (x));
-}
-
-__m512
-fn13_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn12_16xf32 (x));
-}
-
-__m512
-fn14_16xf32 (const __m512 x)
-{
-  return _mm512_mul_ps (x, fn13_16xf32 (x));
-}
-
-#endif
-
-#ifdef __ARM_NEON
-
-float32x4_t
-fn0_4xf32 (const float32x4_t x __attribute__((unused)))
-{
-  return vdupq_n_f32 (1.f);
-}
-
-float32x4_t
-fn1_4xf32 (const float32x4_t x)
-{
-  return x;
-}
-
-float32x4_t
-fn2_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn1_4xf32 (x));
-}
-
-float32x4_t
-fn3_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn2_4xf32 (x));
-}
-
-float32x4_t
-fn4_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn3_4xf32 (x));
-}
-
-float32x4_t
-fn5_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn4_4xf32 (x));
-}
-
-float32x4_t
-fn6_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn5_4xf32 (x));
-}
-
-float32x4_t
-fn7_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn6_4xf32 (x));
-}
-
-float32x4_t
-fn8_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn7_4xf32 (x));
-}
-
-float32x4_t
-fn9_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn8_4xf32 (x));
-}
-
-float32x4_t
-fn10_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn9_4xf32 (x));
-}
-
-float32x4_t
-fn11_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn10_4xf32 (x));
-}
-
-float32x4_t
-fn12_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn11_4xf32 (x));
-}
-
-float32x4_t
-fn13_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn12_4xf32 (x));
-}
-
-float32x4_t
-fn14_4xf32 (const float32x4_t x)
-{
-  return vmulq_f32 (x, fn13_4xf32 (x));
-}
-
-#endif
-
-#ifdef __riscv_vector
-
-vfloat32m1_t
-fn0_4xf32 (const vfloat32m1_t x __attribute__((unused)))
-{
-  return __riscv_vfmv_v_f_f32m1 (1.f, 4);
-}
-
-vfloat32m1_t
-fn1_4xf32 (const vfloat32m1_t x)
-{
-  return x;
-}
-
-vfloat32m1_t
-fn2_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn1_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn3_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn2_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn4_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn3_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn5_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn4_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn6_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn5_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn7_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn6_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn8_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn7_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn9_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn8_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn10_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn9_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn11_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn10_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn12_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn11_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn13_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn12_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn14_4xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn13_4xf32 (x), 4);
-}
-
-vfloat32m1_t
-fn0_8xf32 (const vfloat32m1_t x __attribute__((unused)))
-{
-  return __riscv_vfmv_v_f_f32m1 (1.f, 8);
-}
-
-vfloat32m1_t
-fn1_8xf32 (const vfloat32m1_t x)
-{
-  return x;
-}
-
-vfloat32m1_t
-fn2_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn1_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn3_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn2_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn4_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn3_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn5_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn4_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn6_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn5_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn7_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn6_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn8_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn7_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn9_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn8_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn10_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn9_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn11_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn10_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn12_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn11_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn13_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn12_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn14_8xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn13_8xf32 (x), 8);
-}
-
-vfloat32m1_t
-fn0_16xf32 (const vfloat32m1_t x __attribute__((unused)))
-{
-  return __riscv_vfmv_v_f_f32m1 (1.f, 16);
-}
-
-vfloat32m1_t
-fn1_16xf32 (const vfloat32m1_t x)
-{
-  return x;
-}
-
-vfloat32m1_t
-fn2_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn1_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn3_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn2_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn4_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn3_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn5_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn4_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn6_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn5_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn7_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn6_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn8_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn7_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn9_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn8_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn10_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn9_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn11_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn10_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn12_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn11_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn13_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn12_16xf32 (x), 16);
-}
-
-vfloat32m1_t
-fn14_16xf32 (const vfloat32m1_t x)
-{
-  return __riscv_vfmul_vv_f32m1 (x, fn13_16xf32 (x), 16);
-}
-
-#endif
-
-#if __SSE4_2__
-
-__m128d
-fn0_2xf64 (const __m128d x __attribute__((unused)))
-{
-  return _mm_set1_pd (1.);
-}
-
-__m128d
-fn1_2xf64 (const __m128d x)
-{
-  return x;
-}
-
-__m128d
-fn2_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn1_2xf64 (x));
-}
-
-__m128d
-fn3_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn2_2xf64 (x));
-}
-
-__m128d
-fn4_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn3_2xf64 (x));
-}
-
-__m128d
-fn5_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn4_2xf64 (x));
-}
-
-__m128d
-fn6_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn5_2xf64 (x));
-}
-
-__m128d
-fn7_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn6_2xf64 (x));
-}
-
-__m128d
-fn8_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn7_2xf64 (x));
-}
-
-__m128d
-fn9_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn8_2xf64 (x));
-}
-
-__m128d
-fn10_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn9_2xf64 (x));
-}
-
-__m128d
-fn11_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn10_2xf64 (x));
-}
-
-__m128d
-fn12_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn11_2xf64 (x));
-}
-
-__m128d
-fn13_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn12_2xf64 (x));
-}
-
-__m128d
-fn14_2xf64 (const __m128d x)
-{
-  return _mm_mul_pd (x, fn13_2xf64 (x));
-}
-
-#endif
-
-#if __AVX2__
-
-__m256d
-fn0_4xf64 (const __m256d x __attribute__((unused)))
-{
-  return _mm256_set1_pd (1.);
-}
-
-__m256d
-fn1_4xf64 (const __m256d x)
-{
-  return x;
-}
-
-__m256d
-fn2_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn1_4xf64 (x));
-}
-
-__m256d
-fn3_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn2_4xf64 (x));
-}
-
-__m256d
-fn4_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn3_4xf64 (x));
-}
-
-__m256d
-fn5_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn4_4xf64 (x));
-}
-
-__m256d
-fn6_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn5_4xf64 (x));
-}
-
-__m256d
-fn7_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn6_4xf64 (x));
-}
-
-__m256d
-fn8_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn7_4xf64 (x));
-}
-
-__m256d
-fn9_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn8_4xf64 (x));
-}
-
-__m256d
-fn10_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn9_4xf64 (x));
-}
-
-__m256d
-fn11_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn10_4xf64 (x));
-}
-
-__m256d
-fn12_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn11_4xf64 (x));
-}
-
-__m256d
-fn13_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn12_4xf64 (x));
-}
-
-__m256d
-fn14_4xf64 (const __m256d x)
-{
-  return _mm256_mul_pd (x, fn13_4xf64 (x));
-}
-
-#endif
-
-#if JBM_AVX512
-
-__m512d
-fn0_8xf64 (const __m512d x __attribute__((unused)))
-{
-  return _mm512_set1_pd (1.);
-}
-
-__m512d
-fn1_8xf64 (const __m512d x)
-{
-  return x;
-}
-
-__m512d
-fn2_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn1_8xf64 (x));
-}
-
-__m512d
-fn3_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn2_8xf64 (x));
-}
-
-__m512d
-fn4_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn3_8xf64 (x));
-}
-
-__m512d
-fn5_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn4_8xf64 (x));
-}
-
-__m512d
-fn6_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn5_8xf64 (x));
-}
-
-__m512d
-fn7_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn6_8xf64 (x));
-}
-
-__m512d
-fn8_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn7_8xf64 (x));
-}
-
-__m512d
-fn9_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn8_8xf64 (x));
-}
-
-__m512d
-fn10_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn9_8xf64 (x));
-}
-
-__m512d
-fn11_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn10_8xf64 (x));
-}
-
-__m512d
-fn12_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn11_8xf64 (x));
-}
-
-__m512d
-fn13_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn12_8xf64 (x));
-}
-
-__m512d
-fn14_8xf64 (const __m512d x)
-{
-  return _mm512_mul_pd (x, fn13_8xf64 (x));
-}
-
-#endif
-
-#ifdef __ARM_NEON
-
-float64x2_t
-fn0_2xf64 (const float64x2_t x __attribute__((unused)))
-{
-  return vdupq_n_f64 (1.);
-}
-
-float64x2_t
-fn1_2xf64 (const float64x2_t x)
-{
-  return x;
-}
-
-float64x2_t
-fn2_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn1_2xf64 (x));
-}
-
-float64x2_t
-fn3_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn2_2xf64 (x));
-}
-
-float64x2_t
-fn4_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn3_2xf64 (x));
-}
-
-float64x2_t
-fn5_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn4_2xf64 (x));
-}
-
-float64x2_t
-fn6_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn5_2xf64 (x));
-}
-
-float64x2_t
-fn7_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn6_2xf64 (x));
-}
-
-float64x2_t
-fn8_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn7_2xf64 (x));
-}
-
-float64x2_t
-fn9_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn8_2xf64 (x));
-}
-
-float64x2_t
-fn10_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn9_2xf64 (x));
-}
-
-float64x2_t
-fn11_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn10_2xf64 (x));
-}
-
-float64x2_t
-fn12_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn11_2xf64 (x));
-}
-
-float64x2_t
-fn13_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn12_2xf64 (x));
-}
-
-float64x2_t
-fn14_2xf64 (const float64x2_t x)
-{
-  return vmulq_f64 (x, fn13_2xf64 (x));
-}
-
-#endif
-
-#ifdef __riscv_vector
-
-vfloat64m1_t
-fn0_2xf64 (const vfloat64m1_t x __attribute__((unused)))
-{
-  return __riscv_vfmv_v_f_f64m1 (1.f, 2);
-}
-
-vfloat64m1_t
-fn1_2xf64 (const vfloat64m1_t x)
-{
-  return x;
-}
-
-vfloat64m1_t
-fn2_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn1_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn3_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn2_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn4_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn3_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn5_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn4_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn6_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn5_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn7_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn6_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn8_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn7_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn9_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn8_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn10_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn9_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn11_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn10_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn12_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn11_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn13_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn12_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn14_2xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn13_2xf64 (x), 2);
-}
-
-vfloat64m1_t
-fn0_4xf64 (const vfloat64m1_t x __attribute__((unused)))
-{
-  return __riscv_vfmv_v_f_f64m1 (1.f, 4);
-}
-
-vfloat64m1_t
-fn1_4xf64 (const vfloat64m1_t x)
-{
-  return x;
-}
-
-vfloat64m1_t
-fn2_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn1_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn3_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn2_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn4_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn3_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn5_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn4_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn6_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn5_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn7_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn6_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn8_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn7_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn9_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn8_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn10_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn9_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn11_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn10_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn12_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn11_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn13_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn12_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn14_4xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn13_4xf64 (x), 4);
-}
-
-vfloat64m1_t
-fn0_8xf64 (const vfloat64m1_t x __attribute__((unused)))
-{
-  return __riscv_vfmv_v_f_f64m1 (1.f, 8);
-}
-
-vfloat64m1_t
-fn1_8xf64 (const vfloat64m1_t x)
-{
-  return x;
-}
-
-vfloat64m1_t
-fn2_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn1_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn3_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn2_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn4_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn3_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn5_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn4_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn6_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn5_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn7_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn6_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn8_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn7_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn9_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn8_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn10_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn9_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn11_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn10_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn12_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn11_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn13_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn12_8xf64 (x), 8);
-}
-
-vfloat64m1_t
-fn14_8xf64 (const vfloat64m1_t x)
-{
-  return __riscv_vfmul_vv_f64m1 (x, fn13_8xf64 (x), 8);
-}
-
-#endif
 
 void
 matrix_print (const JBFLOAT *x, const unsigned int nr, const unsigned int nc)
@@ -1827,2033 +937,133 @@ darray_print (const JBDOUBLE *fa, const unsigned int n)
     }
 }
 
-int
-check_f32 (const float x, const float f0, const float g0, const float prec)
-{
-  if (fabsf (f0 / g0 - 1.f) > prec && fabsf (f0 - g0) > prec)
-    {
-      printf ("f/g-1=%.8g f-g=%.8g p=%.8g\n", f0 / g0 - 1.f, f0 - g0, prec);
-      printf ("x=%.8g f=%.8g g=%.8g\n", x, f0, g0);
-      return 0;
-    }
-  return 1;
-}
-
-int
-check_uni_f32 (float (*f) (const float), float (*g) (const float),
-               const float prec, const float xmin, const float xmax,
-               const unsigned int n)
-{
-  float x, xm, dx, f0, g0;
-  int i, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n; ++i)
-    {
-      if (i == 0)
-        x = xmin;
-      else if (i == n1)
-        x = xmax;
-      else
-        x = xm + (float) (2 * i - n1) * dx;
-      f0 = f (x);
-      g0 = g (x);
-      if (!check_f32 (x, f0, g0, prec))
-        return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_f32 (float (*f) (const float), float (*g) (const float),
-                const float prec, const float x0)
-{
-  float x, f0, g0;
-  for (x = x0; isfinite (x); x *= 2.f)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (!check_f32 (x, f0, g0, prec))
-        return 0;
-    }
-  for (x = x0; fabsf (x) > 0.f; x *= 0.5f)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (!check_f32 (x, f0, g0, prec))
-        return 0;
-    }
-  return 1;
-}
-
-int
-check_f32_log (float (*f) (const float), float (*g) (const float),
-               const float prec)
-{
-  if (!check_logn_f32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_f32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_f32 (float (*f) (const float), const float g, const float x)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_f32 (x, f (x), g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_uni_f32 (float (*f) (const float), float (*g) (const float),
-              const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_f32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_f32_log (float (*f) (const float), float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_f32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_f32 (float (*f) (const float), float (*g) (const float),
-               const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_f32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_f64 (const double x, const double f0, const double g0, const double prec)
-{
-  if (fabs (f0 / g0 - 1.) > prec && fabs (f0 - g0) > prec)
-    {
-      printf ("f/g-1=%.17lg f-g=%.17lg p=%.17lg\n",
-              f0 / g0 - 1., f0 - g0, prec);
-      printf ("x=%.17lg f=%.17lg g=%.17lg\n", x, f0, g0);
-      return 0;
-    }
-  return 1;
-}
-
-int
-check_uni_f64 (double (*f) (const double), double (*g) (const double),
-               const double prec, const double xmin, const double xmax,
-               const unsigned int n)
-{
-  double x, xm, dx, f0, g0;
-  int i, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n; ++i)
-    {
-      if (i == 0)
-        x = xmin;
-      else if (i == n1)
-        x = xmax;
-      else
-        x = xm + (double) (2 * i - n1) * dx;
-      f0 = f (x);
-      g0 = g (x);
-      if (!check_f64 (x, f0, g0, prec))
-        return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_f64 (double (*f) (const double), double (*g) (const double),
-                const double prec, const double x0)
-{
-  double x, f0, g0;
-  for (x = x0; isfinite (x); x *= 2.)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (!check_f64 (x, f0, g0, prec))
-        return 0;
-    }
-  for (x = x0; fabs (x) > 0.; x *= 0.5)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (!check_f64 (x, f0, g0, prec))
-        return 0;
-    }
-  return 1;
-}
-
-int
-check_f64_log (double (*f) (const double), double (*g) (const double),
-               const double prec)
-{
-  if (!check_logn_f64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_f64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_f64 (double (*f) (const double), const double g, const double x)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_f64 (x, f (x), g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_uni_f64 (double (*f) (const double), double (*g) (const double),
-              const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_f64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_f64_log (double (*f) (const double), double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_f64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_f64 (double (*f) (const double), double (*g) (const double),
-               const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_f64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
-#if __SSE4_2__
-
-int
-check_uni_4xf32 (__m128 (*f) (const __m128), float (*g) (const float),
-                 const float prec, const float xmin, const float xmax,
-                 const unsigned int n)
-{
-  float x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 4; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      _mm_store_ps (f0, f (_mm_load_ps (x)));
-      for (j = 0; j < 4; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_4xf32 (__m128 (*f) (const __m128), float (*g) (const float),
-                  const float prec, const float x0)
-{
-  float x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 4; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm_store_ps (f0, f (_mm_load_ps (x)));
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 4; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm_store_ps (f0, f (_mm_load_ps (x)));
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_4xf32_log (__m128 (*f) (const __m128), float (*g) (const float),
-                 const float prec)
-{
-  if (!check_logn_4xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_4xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_4xf32 (__m128 (*f) (const __m128), float (*g) (const float),
-                const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_4xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_4xf32_log (__m128 (*f) (const __m128), float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_4xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_4xf32 (__m128 (*f) (const __m128), float (*g) (const float),
-                 const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_4xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_2xf64 (__m128d (*f) (const __m128d), double (*g) (const double),
-                 const double prec, const double xmin, const double xmax,
-                 const unsigned int n)
-{
-  double x[2] JB_ALIGNED, f0[2] JB_ALIGNED, g0[2] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 2; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      _mm_store_pd (f0, f (_mm_load_pd (x)));
-      for (j = 0; j < 2; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_2xf64 (__m128d (*f) (const __m128d), double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[2] JB_ALIGNED, f0[2] JB_ALIGNED, g0[2] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 2; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm_store_pd (f0, f (_mm_load_pd (x)));
-      for (j = 0; j < 2; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 2; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm_store_pd (f0, f (_mm_load_pd (x)));
-      for (j = 0; j < 2; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_2xf64_log (__m128d (*f) (const __m128d), double (*g) (const double),
-                 const double prec)
-{
-  if (!check_logn_2xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_2xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_2xf64 (__m128d (*f) (const __m128d), double (*g) (const double),
-                const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_2xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_2xf64_log (__m128d (*f) (const __m128d), double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_2xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_2xf64 (__m128d (*f) (const __m128d), double (*g) (const double),
-                 const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_2xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
+JBM_DEFINE_F (f, JBFLOAT, JBM_F128 (1.), JBM_MUL);
+JBM_DEFINE_F (d, JBDOUBLE, JBM_F128 (1.), JBM_MUL);
+JBM_DEFINE_CHECK_FUNCS (f32, float, fabsf, FLT_EPSILON, "%.8g");
+JBM_DEFINE_CHECK_FUNCS (f64, double, fabs, DBL_EPSILON, "%.17lg");
+#ifdef __SSE4_2__
+JBM_DEFINE_F (_4xf32, __m128, _mm_set1_ps (1.f), _mm_mul_ps);
+JBM_DEFINE_F (_2xf64, __m128d, _mm_set1_pd (1.), _mm_mul_pd);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, __m128, float, 4, fabsf, FLT_EPSILON,
+                            _mm_load_ps, _mm_store_ps);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m128d, double, 2, fabs, DBL_EPSILON,
+                            _mm_load_pd, _mm_store_pd);
+#ifdef __AVX2__
+JBM_DEFINE_F (_8xf32, __m256, _mm256_set1_ps (1.f), _mm256_mul_ps);
+JBM_DEFINE_F (_4xf64, __m256d, _mm256_set1_pd (1.), _mm256_mul_pd);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, __m256, float, 8, fabsf, FLT_EPSILON,
+                            _mm256_load_ps, _mm256_store_ps);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m256d, double, 4, fabs, DBL_EPSILON,
+                            _mm256_load_pd, _mm256_store_pd);
+#ifdef JBM_AVX512
+JBM_DEFINE_F (_16xf32, __m512, _mm512_set1_ps (1.f), _mm512_mul_ps);
+JBM_DEFINE_F (_8xf64, __m512d, _mm512_set1_pd (1.), _mm512_mul_pd);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, __m512, float, 16, fabsf, FLT_EPSILON,
+                            _mm512_load_ps, _mm512_store_ps);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m512d, double, 8, fabs, DBL_EPSILON,
+                            _mm512_load_pd, _mm512_store_pd);
 #endif
-
-#if __AVX2__
-
-int
-check_uni_8xf32 (__m256 (*f) (const __m256), float (*g) (const float),
-                 const float prec, const float xmin, const float xmax,
-                 const unsigned int n)
-{
-  float x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 8; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      _mm256_store_ps (f0, f (_mm256_load_ps (x)));
-      for (j = 0; j < 8; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_8xf32 (__m256 (*f) (const __m256), float (*g) (const float),
-                  const float prec, const float x0)
-{
-  float x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 8; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm256_store_ps (f0, f (_mm256_load_ps (x)));
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 8; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm256_store_ps (f0, f (_mm256_load_ps (x)));
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_8xf32_log (__m256 (*f) (const __m256), float (*g) (const float),
-                 const float prec)
-{
-  if (!check_logn_8xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_8xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_8xf32 (__m256 (*f) (const __m256), float (*g) (const float),
-                const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_8xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_8xf32_log (__m256 (*f) (const __m256), float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_8xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_8xf32 (__m256 (*f) (const __m256), float (*g) (const float),
-                 const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_8xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_4xf64 (__m256d (*f) (const __m256d), double (*g) (const double),
-                 const double prec, const double xmin, const double xmax,
-                 const unsigned int n)
-{
-  double x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 4; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      _mm256_store_pd (f0, f (_mm256_load_pd (x)));
-      for (j = 0; j < 4; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_4xf64 (__m256d (*f) (const __m256d), double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 4; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm256_store_pd (f0, f (_mm256_load_pd (x)));
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 4; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm256_store_pd (f0, f (_mm256_load_pd (x)));
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_4xf64_log (__m256d (*f) (const __m256d), double (*g) (const double),
-                 const double prec)
-{
-  if (!check_logn_4xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_4xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_4xf64 (__m256d (*f) (const __m256d), double (*g) (const double),
-                const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_4xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_4xf64_log (__m256d (*f) (const __m256d), double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_4xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_4xf64 (__m256d (*f) (const __m256d), double (*g) (const double),
-                 const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_4xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
 #endif
-
-#if JBM_AVX512
-
-int
-check_uni_16xf32 (__m512 (*f) (const __m512), float (*g) (const float),
-                  const float prec, const float xmin, const float xmax,
-                  const unsigned int n)
-{
-  float x[16] JB_ALIGNED, f0[16] JB_ALIGNED, g0[16] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 16; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      _mm512_store_ps (f0, f (_mm512_load_ps (x)));
-      for (j = 0; j < 16; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
+#elifdef __riscv_vector
+#define JBM_MUL_4x32(a, b) __riscv_vfmul_vv_f32m1 ((a), (b), 4)
+#define JBM_MUL_8x32(a, b) __riscv_vfmul_vv_f32m1 ((a), (b), 8)
+#define JBM_MUL_16x32(a, b) __riscv_vfmul_vv_f32m1 ((a), (b), 16)
+#define JBM_MUL_2x64(a, b) __riscv_vfmul_vv_f64m1 ((a), (b), 2)
+#define JBM_MUL_4x64(a, b) __riscv_vfmul_vv_f64m1 ((a), (b), 4)
+#define JBM_MUL_8x64(a, b) __riscv_vfmul_vv_f64m1 ((a), (b), 8)
+JBM_DEFINE_F (_4xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 4),
+              JBM_MUL_4x32);
+JBM_DEFINE_F (_8xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 8),
+              JBM_MUL_8x32);
+JBM_DEFINE_F (_16xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 16),
+              JBM_MUL_16x32);
+JBM_DEFINE_F (_2xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 2),
+              JBM_MUL_2x64);
+JBM_DEFINE_F (_4xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 4),
+              JBM_MUL_4x64);
+JBM_DEFINE_F (_8xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 8),
+              JBM_MUL_8x64);
+#define JBM_DEFINE_LS(lanes, bits, vtype, stype) \
+static inline vtype \
+load_##lanes##xf##bits (const stype *p) \
+{ \
+  return __riscv_vle##bits##_v_f##bits##m1 (p, lanes); \
+} \
+static inline void \
+store_##lanes##xf##bits (stype *p, const vtype v) \
+{ \
+  __riscv_vse##bits##_v_f##bits##m1 (p, v, lanes); \
 }
-
-int
-check_logn_16xf32 (__m512 (*f) (const __m512), float (*g) (const float),
-                   const float prec, const float x0)
-{
-  float x[16] JB_ALIGNED, f0[16] JB_ALIGNED, g0[16] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 16; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm512_store_ps (f0, f (_mm512_load_ps (x)));
-      for (j = 0; j < 16; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 16; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm512_store_ps (f0, f (_mm512_load_ps (x)));
-      for (j = 0; j < 16; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
+JBM_DEFINE_LS (4, 32, vfloat32m1_t, float);
+JBM_DEFINE_LS (2, 64, vfloat64m1_t, double);
+JBM_DEFINE_LS (8, 32, vfloat32m1_t, float);
+JBM_DEFINE_LS (4, 64, vfloat64m1_t, double);
+JBM_DEFINE_LS (16, 32, vfloat32m1_t, float);
+JBM_DEFINE_LS (8, 64, vfloat64m1_t, double);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 4, fabsf,
+                            FLT_EPSILON, load_4xf32, store_4xf32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 2, fabs,
+                            DBL_EPSILON, load_2xf64, store_2xf64);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 8, fabsf,
+                            FLT_EPSILON, load_8xf32, store_8xf32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 4, fabs,
+                            DBL_EPSILON, load_4xf64, store_4xf64);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 16, fabsf,
+                            FLT_EPSILON, load_16xf32, store_16xf32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 8, fabs,
+                            DBL_EPSILON, load_8xf64, store_8xf64);
+#elifdef __ARM_FEATURE_SVE2
+#define JBM_MUL_4x32(a, b)  svmul_f32_x (svptrue_pat_b32 (SV_VL4), (a), (b))
+#define JBM_MUL_8x32(a, b)  svmul_f32_x (svptrue_pat_b32 (SV_VL8), (a), (b))
+#define JBM_MUL_16x32(a, b) svmul_f32_x (svptrue_pat_b32 (SV_VL16), (a), (b))
+#define JBM_MUL_2x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL2), (a), (b))
+#define JBM_MUL_4x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL4), (a), (b))
+#define JBM_MUL_8x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL8), (a), (b))
+JBM_DEFINE_F (_4xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_4x32);
+JBM_DEFINE_F (_8xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_8x32);
+JBM_DEFINE_F (_16xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_16x32);
+JBM_DEFINE_F (_2xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_2x64);
+JBM_DEFINE_F (_4xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_4x64);
+JBM_DEFINE_F (_8xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_8x64);
+#define JBM_DEFINE_LS(lanes, bits, vtype, stype) \
+static inline vtype \
+load_##lanes##xf##bits (const stype *p) \
+{ \
+  return svld1_f##bits (svptrue_pat_b##bits (SV_VL##lanes), p); \
+} \
+static inline void \
+store_##lanes##xf##bits (stype *p, const vtype v) \
+{ \
+  svst1_f##bits (svptrue_pat_b##bits (SV_VL##lanes), p, v); \
 }
-
-int
-check_16xf32_log (__m512 (*f) (const __m512), float (*g) (const float),
-                  const float prec)
-{
-  if (!check_logn_16xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_16xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_16xf32 (__m512 (*f) (const __m512), float (*g) (const float),
-                 const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_16xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_16xf32_log (__m512 (*f) (const __m512), float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_16xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_16xf32 (__m512 (*f) (const __m512), float (*g) (const float),
-                  const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_16xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_8xf64 (__m512d (*f) (const __m512d), double (*g) (const double),
-                 const double prec, const double xmin, const double xmax,
-                 const unsigned int n)
-{
-  double x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 8; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      _mm512_store_pd (f0, f (_mm512_load_pd (x)));
-      for (j = 0; j < 8; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_8xf64 (__m512d (*f) (const __m512d), double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 8; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm512_store_pd (f0, f (_mm512_load_pd (x)));
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 8; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      _mm512_store_pd (f0, f (_mm512_load_pd (x)));
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_8xf64_log (__m512d (*f) (const __m512d), double (*g) (const double),
-                 const double prec)
-{
-  if (!check_logn_8xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_8xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_8xf64 (__m512d (*f) (const __m512d), double (*g) (const double),
-                double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_8xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_8xf64_log (__m512d (*f) (const __m512d), double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_8xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_8xf64 (__m512d (*f) (const __m512d), double (*g) (const double),
-                 const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_8xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
+JBM_DEFINE_LS (4, 32, svfloat32_t, float);
+JBM_DEFINE_LS (2, 64, svfloat64_t, double);
+JBM_DEFINE_LS (8, 32, svfloat32_t, float);
+JBM_DEFINE_LS (4, 64, svfloat64_t, double);
+JBM_DEFINE_LS (16, 32, svfloat32_t, float);
+JBM_DEFINE_LS (8, 64, svfloat64_t, double);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 4, fabsf,
+                            FLT_EPSILON, load_4xf32, store_4xf32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 2, fabs,
+                            DBL_EPSILON, load_2xf64, store_2xf64);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 8, fabsf,
+                            FLT_EPSILON, load_8xf32, store_8xf32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 4, fabs,
+                            DBL_EPSILON, load_4xf64, store_4xf64);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 16, fabsf,
+                            FLT_EPSILON, load_16xf32, store_16xf32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 8, fabs,
+                            DBL_EPSILON, load_8xf64, store_8xf64);
+#elifdef __ARM_NEON
+JBM_DEFINE_F (_4xf32, float32x4_t, vdupq_n_f32 (1.f), vmulq_f32);
+JBM_DEFINE_F (_2xf64, float64x2_t, vdupq_n_f64 (1.), vmulq_f64);
+JBM_DEFINE_CHECK_FUNCS_VEC (f32, float32x4_t, float, 4, fabsf,
+                            FLT_EPSILON, vld1q_f32, vst1q_f32);
+JBM_DEFINE_CHECK_FUNCS_VEC (f64, float64x2_t, double, 2, fabs,
+                            DBL_EPSILON, vld1q_f64, vst1q_f64);
 #endif
-
-#ifdef __ARM_NEON
-
-int
-check_uni_4xf32 (float32x4_t (*f) (const float32x4_t), float (*g) (const float),
-                 const float prec, const float xmin, const float xmax,
-                 const unsigned int n)
-{
-  float x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 4; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      vst1q_f32 (f0, f (vld1q_f32 (x)));
-      for (j = 0; j < 4; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_4xf32 (float32x4_t (*f) (const float32x4_t),
-                  float (*g) (const float), const float prec, const float x0)
-{
-  float x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 4; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      vst1q_f32 (f0, f (vld1q_f32 (x)));
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 4; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      vst1q_f32 (f0, f (vld1q_f32 (x)));
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_4xf32_log (float32x4_t (*f) (const float32x4_t), float (*g) (const float),
-                 const float prec)
-{
-  if (!check_logn_4xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_4xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_4xf32 (float32x4_t (*f) (const float32x4_t), float (*g) (const float),
-                const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_4xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_4xf32_log (float32x4_t (*f) (const float32x4_t), float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_4xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_4xf32 (float32x4_t (*f) (const float32x4_t), float (*g) (const float),
-                 const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_4xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_2xf64 (float64x2_t (*f) (const float64x2_t),
-                 double (*g) (const double), const double prec,
-                 const double xmin, const double xmax, const unsigned int n)
-{
-  double x[2] JB_ALIGNED, f0[2] JB_ALIGNED, g0[2] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 2; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      vst1q_f64 (f0, f (vld1q_f64 (x)));
-      for (j = 0; j < 2; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_2xf64 (float64x2_t (*f) (const float64x2_t),
-                  double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[2] JB_ALIGNED, f0[2] JB_ALIGNED, g0[2] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 2; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      vst1q_f64 (f0, f (vld1q_f64 (x)));
-      for (j = 0; j < 2; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 2; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      vst1q_f64 (f0, f (vld1q_f64 (x)));
-      for (j = 0; j < 2; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_2xf64_log (float64x2_t (*f) (const float64x2_t),
-                 double (*g) (const double), const double prec)
-{
-  if (!check_logn_2xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_2xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_2xf64 (float64x2_t (*f) (const float64x2_t),
-                double (*g) (const double),
-                const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_2xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_2xf64_log (float64x2_t (*f) (const float64x2_t),
-                double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_2xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_2xf64 (float64x2_t (*f) (const float64x2_t),
-                 double (*g) (const double), const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_2xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
-#endif
-
-#ifdef __riscv_vector
-
-int
-check_uni_4xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float prec,
-                 const float xmin, const float xmax, const unsigned int n)
-{
-  float x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 4; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 4)), 4);
-      for (j = 0; j < 4; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_4xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                  float (*g) (const float), const float prec, const float x0)
-{
-  float x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 4; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 4)), 4);
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 4; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 4)), 4);
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_4xf32_log (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float prec)
-{
-  if (!check_logn_4xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_4xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_4xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                float (*g) (const float), const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_4xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_4xf32_log (vfloat32m1_t (*f) (const vfloat32m1_t),
-                float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_4xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_4xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_4xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_2xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double prec,
-                 const double xmin, const double xmax, const unsigned int n)
-{
-  double x[2] JB_ALIGNED, f0[2] JB_ALIGNED, g0[2] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 2; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 2)), 2);
-      for (j = 0; j < 2; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_2xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                  double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[2] JB_ALIGNED, f0[2] JB_ALIGNED, g0[2] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 2; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 2)), 2);
-      for (j = 0; j < 2; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 2; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 2)), 2);
-      for (j = 0; j < 2; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_2xf64_log (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double prec)
-{
-  if (!check_logn_2xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_2xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_2xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                double (*g) (const double),
-                const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_2xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_2xf64_log (vfloat64m1_t (*f) (const vfloat64m1_t),
-                double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_2xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_2xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_2xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_8xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float prec,
-                 const float xmin, const float xmax, const unsigned int n)
-{
-  float x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 8; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 8)), 8);
-      for (j = 0; j < 8; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_8xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                  float (*g) (const float), const float prec, const float x0)
-{
-  float x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 8; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 8)), 8);
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 8; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 8)), 8);
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_8xf32_log (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float prec)
-{
-  if (!check_logn_8xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_8xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_8xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                float (*g) (const float), const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_8xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_8xf32_log (vfloat32m1_t (*f) (const vfloat32m1_t),
-                float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_8xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_8xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_8xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_4xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double prec,
-                 const double xmin, const double xmax, const unsigned int n)
-{
-  double x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 4; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 4)), 4);
-      for (j = 0; j < 4; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_4xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                  double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[4] JB_ALIGNED, f0[4] JB_ALIGNED, g0[4] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 4; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 4)), 4);
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 4; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 4)), 4);
-      for (j = 0; j < 4; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_4xf64_log (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double prec)
-{
-  if (!check_logn_4xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_4xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_4xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                double (*g) (const double),
-                const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_4xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_4xf64_log (vfloat64m1_t (*f) (const vfloat64m1_t),
-                double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_4xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_4xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_4xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_16xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                  float (*g) (const float), const float prec,
-                  const float xmin, const float xmax, const unsigned int n)
-{
-  float x[16] JB_ALIGNED, f0[16] JB_ALIGNED, g0[16] JB_ALIGNED;
-  float xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5f * (xmin + xmax);
-  dx = (xmax - xm) / (float) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 16; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 16)), 16);
-      for (j = 0; j < 16; ++j)
-        if (!check_f32 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_16xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                   float (*g) (const float), const float prec, const float x0)
-{
-  float x[16] JB_ALIGNED, f0[16] JB_ALIGNED, g0[16] JB_ALIGNED;
-  float xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 16; ++j, xn *= 2.f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 16)), 16);
-      for (j = 0; j < 16; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabsf (xn) > 0.f;)
-    {
-      for (j = 0; j < 16; ++j, xn *= 0.5f)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse32_v_f32m1 (f0, f (__riscv_vle32_v_f32m1 (x, 16)), 16);
-      for (j = 0; j < 16; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f32 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_16xf32_log (vfloat32m1_t (*f) (const vfloat32m1_t),
-                  float (*g) (const float), const float prec)
-{
-  if (!check_logn_16xf32 (f, g, prec, 1.f))
-    return 0;
-  return check_logn_16xf32 (f, g, prec, -1.f);
-}
-
-unsigned int
-test_uni_16xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float), const float xmin, const float xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_16xf32 (f, g, n * FLT_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_16xf32_log (vfloat32m1_t (*f) (const vfloat32m1_t),
-                 float (*g) (const float))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_16xf32_log (f, g, n * FLT_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_16xf32 (vfloat32m1_t (*f) (const vfloat32m1_t),
-                  float (*g) (const float), const float x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_16xf32 (f, g, n * FLT_EPSILON, x0))
-      break;
-  return n;
-}
-
-int
-check_uni_8xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double prec,
-                 const double xmin, const double xmax, const unsigned int n)
-{
-  double x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  double xm, dx;
-  int i, j, n1;
-  n1 = (int) n - 1;
-  xm = 0.5 * (xmin + xmax);
-  dx = (xmax - xm) / (double) n1;
-  for (i = 0; i < (int) n;)
-    {
-      for (j = 0; j < 8; ++j, ++i)
-        {
-          if (i == 0)
-            x[j] = xmin;
-          else if (i == n1)
-            x[j] = xmax;
-          else
-            x[j] = xm + (2 * i - n1) * dx;
-          g0[j] = g (x[j]);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 8)), 8);
-      for (j = 0; j < 8; ++j)
-        if (!check_f64 (x[j], f0[j], g0[j], prec))
-          return 0;
-    }
-  return 1;
-}
-
-int
-check_logn_8xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                  double (*g) (const double),
-                  const double prec, const double x0)
-{
-  double x[8] JB_ALIGNED, f0[8] JB_ALIGNED, g0[8] JB_ALIGNED;
-  double xn;
-  unsigned int j;
-  for (xn = x0; isfinite (xn);)
-    {
-      for (j = 0; j < 8; ++j, xn *= 2.)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 8)), 8);
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            goto break1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-break1:
-  for (xn = x0; fabs (xn) > 0.;)
-    {
-      for (j = 0; j < 8; ++j, xn *= 0.5)
-        {
-          x[j] = xn;
-          g0[j] = g (xn);
-        }
-      __riscv_vse64_v_f64m1 (f0, f (__riscv_vle64_v_f64m1 (x, 8)), 8);
-      for (j = 0; j < 8; ++j)
-        {
-          if (!isfinite (f0[j]) && !isfinite (g0[j]))
-            return 1;
-          if (!check_f64 (x[j], f0[j], g0[j], prec))
-            return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_8xf64_log (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double prec)
-{
-  if (!check_logn_8xf64 (f, g, prec, 1.))
-    return 0;
-  return check_logn_8xf64 (f, g, prec, -1.);
-}
-
-unsigned int
-test_uni_8xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                double (*g) (const double),
-                const double xmin, const double xmax)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_uni_8xf64 (f, g, n * DBL_EPSILON, xmin, xmax, MAX_CHECKS))
-      break;
-  return n;
-}
-
-unsigned int
-test_8xf64_log (vfloat64m1_t (*f) (const vfloat64m1_t),
-                double (*g) (const double))
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_8xf64_log (f, g, n * DBL_EPSILON))
-      break;
-  return n;
-}
-
-unsigned int
-test_logn_8xf64 (vfloat64m1_t (*f) (const vfloat64m1_t),
-                 double (*g) (const double), const double x0)
-{
-  unsigned int n;
-  for (n = 1; n < MAX_ITERATIONS; n <<= 1)
-    if (check_logn_8xf64 (f, g, n * DBL_EPSILON, x0))
-      break;
-  return n;
-}
-
-#endif
-
-int
-check_uni (JBFLOAT (*f) (const JBFLOAT), JBFLOAT (*g) (const JBFLOAT),
-           const JBFLOAT prec, const JBFLOAT xmin, const JBFLOAT xmax,
-           const unsigned int n)
-{
-  JBFLOAT x, xm, dx, f0, g0;
-  int i, n1;
-  n1 = (int) n - 1;
-  xm = (JBFLOAT) 0.5 *(xmin + xmax);
-  dx = (xmax - xm) / (JBFLOAT) n1;
-  for (i = 0; i < (int) n; ++i)
-    {
-      if (i == 0)
-        x = xmin;
-      else if (i == n1)
-        x = xmax;
-      else
-        x = xm + (JBFLOAT) (2 * i - n1) * dx;
-      f0 = f (x);
-      g0 = g (x);
-      if (FABS (f0 / g0 - (JBFLOAT) 1.) > prec && FABS (f0 - g0) > prec)
-        {
-          print_float (x, "x");
-          print_float (f0, "f");
-          print_float (g0, "g");
-          return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_logn (JBFLOAT (*f) (const JBFLOAT), JBFLOAT (*g) (const JBFLOAT),
-            const JBFLOAT prec, const JBFLOAT x0)
-{
-  JBFLOAT x, f0, g0;
-  for (x = x0; isfinite (x); x *= (JBFLOAT) 2.)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (FABS (f0 / g0 - (JBFLOAT) 1.) > prec && FABS (f0 - g0) > prec)
-        {
-          print_float (x, "x");
-          print_float (f0, "f");
-          print_float (g0, "g");
-          return 0;
-        }
-    }
-  for (x = x0; FABS (x) > (JBFLOAT) 0.; x *= (JBFLOAT) 0.5)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (FABS (f0 / g0 - (JBFLOAT) 1.) > prec && FABS (f0 - g0) > prec)
-        {
-          print_float (x, "x");
-          print_float (f0, "f");
-          print_float (g0, "g");
-          return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_log (JBFLOAT (*f) (const JBFLOAT), JBFLOAT (*g) (const JBFLOAT),
-           const JBFLOAT prec)
-{
-  if (!check_logn (f, g, prec, (JBFLOAT) 1.))
-    return 0;
-  return check_logn (f, g, prec, (JBFLOAT) - 1.);
-}
-
-int
-check_unil (JBDOUBLE (*f) (const JBDOUBLE), JBDOUBLE (*g) (const JBDOUBLE),
-            const JBDOUBLE prec, const JBDOUBLE xmin, const JBDOUBLE xmax,
-            const unsigned int n)
-{
-  JBDOUBLE x, xm, dx, f0, g0;
-  int i, n1;
-  n1 = (int) n - 1;
-  xm = (JBDOUBLE) 0.5 *(xmin + xmax);
-  dx = (xmax - xm) / (JBDOUBLE) n1;
-  for (i = 0; i < (int) n; ++i)
-    {
-      if (i == 0)
-        x = xmin;
-      else if (i == n1)
-        x = xmax;
-      else
-        x = xm + (JBDOUBLE) (2 * i - n1) * dx;
-      f0 = f (x);
-      g0 = g (x);
-      if (FABSL (f0 / g0 - (JBDOUBLE) 1.) > prec && FABSL (f0 - g0) > prec)
-        {
-          print_double (x, "x");
-          print_double (f0, "f");
-          print_double (g0, "g");
-          return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_lognl (JBDOUBLE (*f) (const JBDOUBLE), JBDOUBLE (*g) (const JBDOUBLE),
-             const JBDOUBLE prec, const JBDOUBLE x0)
-{
-  JBDOUBLE x, f0, g0;
-  for (x = x0; isfinite (x); x *= (JBDOUBLE) 2.)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (FABSL (f0 / g0 - (JBDOUBLE) 1.) > prec && FABSL (f0 - g0) > prec)
-        {
-          print_double (x, "x");
-          print_double (f0, "f");
-          print_double (g0, "g");
-          return 0;
-        }
-    }
-  for (x = x0; FABSL (x) > (JBDOUBLE) 0.; x *= (JBDOUBLE) 0.5)
-    {
-      f0 = f (x);
-      g0 = g (x);
-      if (!isfinite (f0) && !isfinite (g0))
-        break;
-      if (FABSL (f0 / g0 - (JBDOUBLE) 1.) > prec && FABSL (f0 - g0) > prec)
-        {
-          print_double (x, "x");
-          print_double (f0, "f");
-          print_double (g0, "g");
-          return 0;
-        }
-    }
-  return 1;
-}
-
-int
-check_logl (JBDOUBLE (*f) (const JBDOUBLE), JBDOUBLE (*g) (const JBDOUBLE),
-            const JBDOUBLE prec)
-{
-  if (!check_lognl (f, g, prec, (JBDOUBLE) 1.))
-    return 0;
-  return check_lognl (f, g, prec, (JBDOUBLE) - 1.);
-}
+JBM_DEFINE_CHECK_FUNCS (f, JBFLOAT, FABS, JBM_EPSILON, FPF);
+JBM_DEFINE_CHECK_FUNCS (d, JBDOUBLE, FABSL, JBM_EPSILONL, FPL);
 
 double
 log1 (const double x)
@@ -4054,8 +1264,224 @@ number_min_f64 (double (*f) (const double))
 }
 
 int
+check_frexp_ldexp_f32 (const float x, const float prec)
+{
+  int e1, e2;
+  const float m1 = jbm_f32_frexp (x, &e1);
+  const float m2 = frexpf (x, &e2);
+  if (!check_f32 (x, m1, m2, prec)
+      || (isfinite (x) && x != 0.f && e1 != e2)
+      || (x == 0.f && (e1 != 0 || signbit (m1) != signbit (m2))))
+    {
+      printf ("FAIL frexp(%.8g): m=%.8g e=%d vs m=%.8g e=%d\n",
+              x, m1, e1, m2, e2);
+      return 0;
+    }
+  if (!check_f32 (x, jbm_f32_ldexp (m1, e1), ldexpf (m2, e2), prec))
+    {
+      printf ("FAIL ldexp(%.8g, %d)\n", m1, e1);
+      return 0;
+    }
+  return 1;
+}
+
+int
+check_frexp_ldexp_f64 (const double x, const double prec)
+{
+  int e1, e2;
+  const double m1 = jbm_f64_frexp (x, &e1);
+  const double m2 = frexp (x, &e2);
+  if (!check_f64 (x, m1, m2, prec)
+      || (isfinite (x) && x != 0. && e1 != e2)
+      || (x == 0. && (e1 != 0 || signbit (m1) != signbit (m2))))
+    {
+      printf ("FAIL frexp(%.17lg): m=%.17lg e=%d vs m=%.17lg e=%d\n",
+              x, m1, e1, m2, e2);
+      return 0;
+    }
+  if (!check_f64 (x, jbm_f64_ldexp (m1, e1), ldexp (m2, e2), prec))
+    {
+      printf ("FAIL ldexp(%.17lg, %d)\n", m1, e1);
+      return 0;
+    }
+  return 1;
+}
+
+int
 main (void)
 {
+  const double pd4 = 4. * DBL_EPSILON;
+  const double pd8 = 8. * DBL_EPSILON;
+  const double mod_dx[] = {
+    2., -2., 87., -87., 0., -0., 1.5, -1.5,
+    DBL_MAX, -DBL_MAX, INFINITY, -INFINITY, NAN
+  };
+  const double mod_dy[] = {
+    -2., 2., 4., 4., 3., 3., 0., 2.,
+    3., 3., 2., 2., 1.
+  };
+  const double frexp_dv[] = {
+    0., -0., 0.5, -0.5, 1., -1., 2., -2., 2.5, -2.5,
+    2501., -2501., 1e-16, -1e-16, DBL_MIN, -DBL_MIN,
+    1e-320, -1e-320, DBL_TRUE_MIN, -DBL_TRUE_MIN,
+    DBL_MAX, -DBL_MAX, INFINITY, -INFINITY, NAN
+  };
+  const int exp2n_dv[] = {
+    -1100, -1075, -1074, -1063, -1024, -1023, -1022, -1, 0, 1, 2,
+    1023, 1024, 1025, 1100
+  };
+  const double exp2_dv[] = {
+    -INFINITY, -1100., -1075., -1074., -1063., -1022., -53., -0.5,
+    -0., 0., 0.5, 53., 1023., 1023.9999999999999, 1024., INFINITY, NAN
+  };
+  const double exp_dv[] = {
+    -INFINITY, -750., -745., -709., -2., -1e-15, -0., 0.,
+    1e-15, 2., 709., 710., 750., INFINITY, NAN
+  };
+  const double exp10_dv[] = {
+    -INFINITY, -1e308, -330., -324., -320., -308., -2.,
+    -0., 0., 2., 308., 309., INFINITY, NAN
+  };
+  const double expm1_dv[] = {
+    -INFINITY, -750., -2., -0.1, -1e-8, -1e-16, -0., 0.,
+    1e-16, 1e-8, 0.01, 2., 709., 750., INFINITY, NAN
+  };
+  const double log_dv[] = {
+    -INFINITY, -1., -0., 0., DBL_TRUE_MIN, 1e-320, DBL_MIN,
+    0.1, 1. / M_E, 0.5, 1., 2., M_E, 10., DBL_MAX, INFINITY, NAN
+  };
+  const int pown_de[] = {
+    -400, -324, -321, -308, -31, -1, 0, 1, 2, 31, 308, 309
+  };
+  const double pow_dx[] = {
+    10., 10., 10., 10., 10., 10., 10., 10., 10.,
+    0., 0., 1., 1., INFINITY, INFINITY
+  };
+  const double pow_dy[] = {
+    321.5, 31.5, 31., 0., -31., -31.5, -321., -321.5, -400.5,
+    -3., 2., 0., 5., 2., -2.
+  };
+  const double wc_dv[] = {
+    -M_PI / 6., -M_PI / 12., -0., 0., M_PI / 12., M_PI / 6.
+  };
+  const double trig_dsp[] = { -0., 0., INFINITY, -INFINITY, NAN };
+  const double atan_dv[] = {
+    -INFINITY, -1e100, -sqrt (3.), -1., -1. / sqrt (3.), -1e-300,
+    -0., 0., 1e-300, 1. / sqrt (3.), 1., sqrt (3.), 1e100,
+    INFINITY, NAN
+  };
+  const double atan2_dy[] = {
+    1., 1., -1., -1.,
+    0., -0., 0., -0., 1., -1.,
+    1., -1., INFINITY, -INFINITY, INFINITY, -INFINITY,
+    1., -1., NAN, 1.
+  };
+  const double atan2_dx[] = {
+    1., -1., 1., -1.,
+    1., 1., -1., -1., 0., -0.,
+    INFINITY, -INFINITY, 1., -1., INFINITY, -INFINITY,
+    NAN, NAN, 1., 0.
+  };
+  const double arc_dv[] = {
+    -1.5, -1., -0.999999999999, -0.5, -1e-100, -0., 0.,
+    1e-100, 0.5, 0.999999999999, 1., 1.5, -INFINITY, INFINITY, NAN
+  };
+  const double hyp_dv[] = {
+    -INFINITY, -1024., -710., -709., -40., -1., -0.5 * M_LN2,
+    -1e-12, -0., 0., 1e-12, 0.5 * M_LN2, 1., 40., 709., 710.,
+    1024., INFINITY, NAN
+  };
+  const double erf_dv[] = {
+    -INFINITY, -30., -10., -4., -1.5, -1., -0.5, -1e-100,
+    -0., 0., 1e-100, 0.5, 1., 1.5, 4., 10., 30.,
+    INFINITY, NAN
+  };
+  const float p4 = 4.f * FLT_EPSILON;
+  const float p8 = 8.f * FLT_EPSILON;
+  const float p16 = 16.f * FLT_EPSILON;
+  const float p32 = 32.f * FLT_EPSILON;
+  const float p64 = 64.f * FLT_EPSILON;
+  const float mod_x[] = {
+    2.f, -2.f, 87.f, -87.f, 0.f, -0.f, 1.5f, -1.5f,
+    FLT_MAX, -FLT_MAX, INFINITY, -INFINITY, NAN
+  };
+  const float mod_y[] = {
+    -2.f, 2.f, 4.f, 4.f, 3.f, 3.f, 0.f, 2.f,
+    3.f, 3.f, 2.f, 2.f, 1.f
+  };
+  const float frexp_v[] = {
+    0.f, -0.f, 0.5f, -0.5f, 1.f, -1.f, 2.f, -2.f, 2.5f, -2.5f,
+    2501.f, -2501.f, 1e-16f, -1e-16f, FLT_MIN, -FLT_MIN,
+    1e-40f, -1e-40f, 1e-44f, -1e-44f, FLT_TRUE_MIN, -FLT_TRUE_MIN,
+    FLT_MAX, -FLT_MAX, INFINITY, -INFINITY, NAN
+  };
+  const int exp2n_v[] = {
+    -160, -150, -149, -140, -127, -126, -1, 0, 1, 2, 127, 128, 160
+  };
+  const float exp2_v[] = {
+    -INFINITY, -160.f, -150.f, -149.f, -130.f, -126.f, -53.f, -0.5f,
+    -0.f, 0.f, 0.5f, 53.f, 127.f, 127.99999f, 128.f, INFINITY, NAN
+  };
+  const float exp_v[] = {
+    -INFINITY, -110.f, -103.f, -88.f, -2.f, -1e-7f, -0.f, 0.f,
+    1e-7f, 2.f, 88.f, 89.f, 100.f, INFINITY, NAN
+  };
+  const float exp10_v[] = {
+    -INFINITY, -1.7014118e38f, -50.f, -45.f, -40.f, -38.f, -2.f,
+    -0.f, 0.f, 2.f, 38.f, 39.f, INFINITY, NAN
+  };
+  const float expm1_v[] = {
+    -INFINITY, -100.f, -2.f, -0.1f, -1e-5f, -1e-8f, -0.f, 0.f,
+    1e-8f, 1e-5f, 0.01f, 2.f, 88.f, 100.f, INFINITY, NAN
+  };
+  const float log_v[] = {
+    -INFINITY, -1.f, -0.f, 0.f, FLT_TRUE_MIN, 1e-40f, FLT_MIN,
+    0.1f, 1.f / M_Ef, 0.5f, 1.f, 2.f, M_Ef, 10.f, FLT_MAX, INFINITY, NAN
+  };
+  const int pown_e[] = { -51, -50, -40, -31, -1, 0, 1, 2, 31, 38, 40 };
+  const float pow_x[] = {
+    10.f, 10.f, 10.f, 10.f, 10.f, 10.f, 10.f, 10.f, 10.f,
+    0.f, 0.f, 1.f, 1.f, INFINITY, INFINITY
+  };
+  const float pow_y[] = {
+    40.5f, 31.5f, 31.f, 0.f, -31.f, -31.5f, -40.f, -40.5f, -50.f,
+    -3.f, 2.f, 0.f, 5.f, 2.f, -2.f
+  };
+  const float wc_v[] = {
+    -M_PIf / 6.f, -M_PIf / 12.f, -0.f, 0.f, M_PIf / 12.f, M_PIf / 6.f
+  };
+  const float trig_sp[] = { -0.f, 0.f, INFINITY, -INFINITY, NAN };
+  const float atan_v[] = {
+    -INFINITY, -1e20f, -sqrtf (3.f), -1.f, -1.f / sqrtf (3.f), -1e-40f,
+    -0.f, 0.f, 1e-40f, 1.f / sqrtf (3.f), 1.f, sqrtf (3.f), 1e20f,
+    INFINITY, NAN
+  };
+  const float atan2_y[] = {
+    1.f, 1.f, -1.f, -1.f,
+    0.f, -0.f, 0.f, -0.f, 1.f, -1.f,
+    1.f, -1.f, INFINITY, -INFINITY, INFINITY, -INFINITY,
+    1.f, -1.f, NAN, 1.f
+  };
+  const float atan2_x[] = {
+    1.f, -1.f, 1.f, -1.f,
+    1.f, 1.f, -1.f, -1.f, 0.f, -0.f,
+    INFINITY, -INFINITY, 1.f, -1.f, INFINITY, -INFINITY,
+    NAN, NAN, 1.f, 0.f
+  };
+  const float arc_v[] = {
+    -1.5f, -1.f, -0.9999f, -0.5f, -1e-20f, -0.f, 0.f,
+    1e-20f, 0.5f, 0.9999f, 1.f, 1.5f, -INFINITY, INFINITY, NAN
+  };
+  const float hyp_v[] = {
+    -INFINITY, -128.f, -89.f, -88.f, -20.f, -1.f, -0.5f * M_LN2f,
+    -1e-6f, -0.f, 0.f, 1e-6f, 0.5f * M_LN2f, 1.f, 20.f, 88.f, 89.f,
+    128.f, INFINITY, NAN
+  };
+  const float erf_v[] = {
+    -INFINITY, -20.f, -10.f, -4.f, -1.5f, -1.f, -0.5f, -1e-20f,
+    -0.f, 0.f, 1e-20f, 0.5f, 1.f, 1.5f, 4.f, 10.f, 20.f,
+    INFINITY, NAN
+  };
   MatrixDouble cd[4], czd[5];
   MatrixFloat cf[4], czf[5];
   JBDOUBLE darray[15], darray2[15], kd[3];
@@ -4068,30 +1494,34 @@ main (void)
   JBFLOAT f, f2;
   double x, y;
   float xf, yf;
-#if __SSE4_2__
+#ifdef __SSE4_2__
   double *d_1, *d_2;
   uint64_t *L_1;
   __m128d d_2xf64, d2_2xf64;
-#endif
-#if __AVX2__
+#ifdef __AVX2__
   __m256d d_4xf64, d2_4xf64;
-#endif
-#if JBM_AVX512
+#ifdef JBM_AVX512
   __m512d d_8xf64, d2_8xf64;
   __mmask8 m_8;
 #endif
-#ifdef __ARM_NEON
+#endif
+#elifdef __riscv_vector
+  size_t vlmax32, vlmax64;
+  double *d_1, *d_2;
+  uint64_t *L_1;
+  vfloat64m1_t d_2xf64, d2_2xf64, d_4xf64, d2_4xf64, d_8xf64, d2_8xf64;
+  vuint64m1_t m_2xf64, m2_2xf64, m_4xf64, m2_4xf64, m_8xf64, m2_8xf64;
+#elifdef __ARM_FEATURE_SVE2
+  size_t vlmax32, vlmax64;
+  double *d_1, *d_2;
+  uint64_t *L_1;
+  vfloat64m1_t d_2xf64, d2_2xf64, d_4xf64, d2_4xf64, d_8xf64, d2_8xf64;
+  vuint64m1_t m_2xf64, m2_2xf64, m_4xf64, m2_4xf64, m_8xf64, m2_8xf64;
+#elifdef __ARM_NEON
   double *d_1, *d_2;
   uint64_t *L_1;
   float64x2_t d_2xf64, d2_2xf64;
   uint64x2_t m_2xf64, m2_2xf64;
-#endif
-#ifdef __riscv_vector
-  size_t vlmax32, vlmax64;
-  double *d_1, *d_2;
-  uint64_t *L_1;
-  vfloat64m1_t d_2xf64, d2_2xf64, d_4xf64, d2_4xf64;
-  vuint64m1_t m_2xf64, m2_2xf64, m_4xf64, m2_4xf64;
 #endif
   long long int iL, iL2;
   unsigned long long int uL, uL2;
@@ -4306,25 +1736,32 @@ main (void)
     return 1;
   printf ("check erfc: OK(%u)\n", n);
 
+#ifdef JBM_VECTORIZED
+
 #ifdef __riscv_vector
   printf ("check RISCV vector functions\n");
   vlmax32 = __riscv_vsetvlmax_e32m1 ();
   vlmax64 = __riscv_vsetvlmax_e64m1 ();
   printf ("maximum 32 bits vector size=%lu\n", vlmax32);
   printf ("maximum 64 bits vector size=%lu\n", vlmax64);
+#elifdef __ARM_FEATURE_SVE2
+  printf ("check ARM SVE2 vector functions\n");
+  vlmax32 = svcntw ();
+  vlmax64 = svcntd ();
+  printf ("maximum 32 bits vector size=%lu\n", (unsigned long) vlmax32);
+  printf ("maximum 64 bits vector size=%lu\n", (unsigned long) vlmax64);
 #endif
-#if defined (__SSE4_2__) || defined (__ARM_NEON) || defined (__riscv_vector)
 
-#if __SSE4_2__
+#ifdef __SSE4_2__
   printf ("checking __m128 functions\n");
-#endif
-#ifdef __ARM_NEON
-  printf ("checking float32x4_t functions\n");
-#endif
-#ifdef __riscv_vector
+#elifdef __riscv_vector
   if (vlmax32 < 4)
-    goto riscv_no;
+    goto no_length;
   printf ("checking vfloat32m1_t functions (128 bits)\n");
+#elifdef __ARM_FEATURE_SVE2
+  printf ("checking svfloat32_t functions (128 bits)\n");
+#elifdef __ARM_NEON
+  printf ("checking float32x4_t functions\n");
 #endif
 
   n = test_uni_4xf32 (jbm_4xf32_abs, fabsf, -FLT_MAX, FLT_MAX);
@@ -4410,16 +1847,16 @@ main (void)
     return 1;
   printf ("check erfc: OK(%u)\n", n);
 
-#if __SSE4_2__
+#ifdef __SSE4_2__
   printf ("checking __m128d functions\n");
-#endif
-#ifdef __ARM_NEON
-  printf ("checking float64x2_t functions\n");
-#endif
-#ifdef __riscv_vector
+#elifdef __riscv_vector
   if (vlmax64 < 2)
-    goto riscv_no;
+    goto no_length;
   printf ("checking vfloat64m1_t functions (128 bits)\n");
+#elifdef __ARM_SVE2
+  printf ("checking svfloat64_t functions (128 bits)\n");
+#elifdef __ARM_NEON
+  printf ("checking float64x2_t functions\n");
 #endif
 
   n = test_uni_2xf64 (jbm_2xf64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
@@ -4507,15 +1944,19 @@ main (void)
 
 #endif
 
-#if defined (__AVX__) || defined (__riscv_vector)
+#if defined (__AVX2__) || defined (__riscv_vector) \
+  || defined (__ARM_FEATURE_SVE2)
 
-#if __AVX2__
+#ifdef __AVX2__
   printf ("checking __m256 functions\n");
-#endif
-#ifdef __riscv_vector
+#elifdef __riscv_vector
   if (vlmax32 < 8)
-    goto riscv_no;
+    goto no_length;
   printf ("checking vfloat32m1_t functions (256 bits)\n");
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax32 < 8)
+    goto no_length;
+  printf ("checking svfloat32_t functions (256 bits)\n");
 #endif
 
   n = test_uni_8xf32 (jbm_8xf32_abs, fabsf, -FLT_MAX, FLT_MAX);
@@ -4601,13 +2042,16 @@ main (void)
     return 1;
   printf ("check erfc: OK(%u)\n", n);
 
-#if __AVX2__
+#ifdef __AVX2__
   printf ("checking __m256d functions\n");
-#endif
-#ifdef __riscv_vector
+#elifdef __riscv_vector
   if (vlmax64 < 4)
-    goto riscv_no;
+    goto no_length;
   printf ("checking vfloat64m1_t functions (256 bits)\n");
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax64 < 4)
+    goto no_length;
+  printf ("checking svfloat64_t functions (256 bits)\n");
 #endif
 
   n = test_uni_4xf64 (jbm_4xf64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
@@ -4695,14 +2139,19 @@ main (void)
 
 #endif
 
-#if JBM_AVX512 || defined (__riscv_vector)
+#if defined (JBM_AVX512) || defined (__riscv_vector) \
+  || defined (__ARM_FEATURE_SVE2)
 
-#if JBM_512
-  printf ("checking __m512d functions\n");
-#elif defined(__riscv_vector)
+#ifdef JBM_AVX512
+  printf ("checking __m512 functions\n");
+#elifdef __riscv_vector
   if (vlmax32 < 16)
-    goto riscv_no;
+    goto no_length;
   printf ("checking vfloat32m1_t functions (512 bits)\n");
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax32 < 16)
+    goto no_length;
+  printf ("checking svfloat32_t functions (512 bits)\n");
 #endif
 
   n = test_uni_16xf32 (jbm_16xf32_abs, fabsf, -FLT_MAX, FLT_MAX);
@@ -4788,12 +2237,16 @@ main (void)
     return 1;
   printf ("check erfc: OK(%u)\n", n);
 
-#if JBM_512
+#ifdef JBM_AVX512
   printf ("checking __m512d functions\n");
-#elif defined(__riscv_vector)
+#elifdef __riscv_vector
   if (vlmax64 < 8)
-    goto riscv_no;
+    goto no_length;
   printf ("checking vfloat64m1_t functions (512 bits)\n");
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax64 < 8)
+    goto no_length;
+  printf ("checking svfloat64_t functions (512 bits)\n");
 #endif
 
   n = test_uni_8xf64 (jbm_8xf64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
@@ -4879,385 +2332,303 @@ main (void)
     return 1;
   printf ("check erfc: OK(%u)\n", n);
 
+#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
+no_length:
 #endif
 
-#ifdef __riscv_vector
-riscv_no:
 #endif
 
   // tests
-  xf = jbm_f32_mod (2.f, -2.f);
-  printf ("mod(2,-2)=%g\n", xf);
-  xf = jbm_f32_mod (-2.f, 2.f);
-  printf ("mod(-2,2)=%g\n", xf);
-  xf = jbm_f32_mod (87.f, 4.f);
-  printf ("mod(87,4)=%g\n", xf);
-  xf = jbm_f32_mod (-87.f, 4.f);
-  printf ("mod(-87,4)=%g\n", xf);
-  xf = jbm_f32_frexp (2.f, &i);
-  yf = frexpf (2.f, &is);
-  printf ("frexp(2)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (2.5f, &i);
-  yf = frexpf (2.5f, &is);
-  printf ("frexp(2.5)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (2501.f, &i);
-  yf = frexpf (2501.f, &is);
-  printf ("frexp(2501)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (1e-16f, &i);
-  yf = frexpf (1e-16f, &is);
-  printf ("frexp(1e-16)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (1e-40f, &i);
-  yf = frexpf (1e-40f, &is);
-  printf ("frexp(1e-40)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (1e-45f, &i);
-  yf = frexpf (1e-45f, &is);
-  printf ("frexp(1e-45)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (1e-44f, &i);
-  yf = frexpf (1e-44f, &is);
-  printf ("frexp(1e-44)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (0.f, &i);
-  yf = frexpf (0.f, &is);
-  printf ("frexp(0)=%.8g*2^(%d)=%.8g*2^(%d)\n", xf, i, yf, is);
-  printf ("ldexp(%.8g,%d)=%.8g=%.8g\n",
-          xf, i, jbm_f32_ldexp (xf, i), ldexpf (yf, is));
-  xf = jbm_f32_frexp (-2.f, &i);
-  printf ("frexp(-2)=%.8g*2^(%d)\n", xf, i);
-  printf ("ldexp(%.8g,%d)=%.8g\n", xf, i, jbm_f32_ldexp (xf, i));
-  xf = jbm_f32_frexp (-2.5f, &i);
-  printf ("frexp(-2.5)=%.8g*2^(%d)\n", xf, i);
-  printf ("ldexp(%.8g,%d)=%.8g\n", xf, i, jbm_f32_ldexp (xf, i));
-  xf = jbm_f32_frexp (-2501.f, &i);
-  printf ("frexp(-2501)=%.8g*2^(%d)\n", xf, i);
-  printf ("ldexp(%.8g,%d)=%.8g\n", xf, i, jbm_f32_ldexp (xf, i));
-  xf = jbm_f32_frexp (-1e-16f, &i);
-  printf ("frexp(-1e-16)=%.8g*2^(%d)\n", xf, i);
-  printf ("ldexp(%.8g,%d)=%.8g\n", xf, i, jbm_f32_ldexp (xf, i));
-  xf = jbm_f32_frexp (-1e-40f, &i);
-  printf ("frexp(-1e-40)=%.8g*2^(%d)\n", xf, i);
-  printf ("ldexp(%.8g,%d)=%.8g\n", xf, i, jbm_f32_ldexp (xf, i));
-  xf = jbm_f32_frexp (0.f, &i);
-  printf ("frexp(-0)=%.8g*2^(%d)\n", xf, i);
-  printf ("ldexp(%.8g,%d)=%.8g\n", xf, i, jbm_f32_ldexp (xf, i));
-  printf ("exp2n(128)=%.8g\n", jbm_f32_exp2n (128));
-  printf ("exp2n(-160)=%.8g\n", jbm_f32_exp2n (-160));
-  printf ("exp2n(2)=%.8g\n", jbm_f32_exp2n (2));
-  printf ("exp2n(-140)=%.8g\n", jbm_f32_exp2n (-140));
-  printf ("exp2(-160)=%.8g\n", jbm_f32_exp2 (-150.f));
-  printf ("exp2(-130)=%.8g\n", jbm_f32_exp2 (-130.f));
-  printf ("exp2(-53)=%.8g\n", jbm_f32_exp2 (-53.f));
-  printf ("exp2(0)=%.8g\n", jbm_f32_exp2 (0.f));
-  printf ("exp2(53)=%.8g\n", jbm_f32_exp2 (53.f));
-  printf ("exp2(127)=%.8g\n", jbm_f32_exp2 (127.f));
-  printf ("exp2(128)=%.8g\n", jbm_f32_exp2 (128.f));
-  printf ("exp(-2)=%.8g\n", jbm_f32_exp (-2.f));
-  printf ("exp(0)=%.8g\n", jbm_f32_exp (0.f));
-  printf ("exp(2)=%.8g\n", jbm_f32_exp (2.f));
-  printf ("exp10(-40)=%.8g\n", jbm_f32_exp10 (-40.f));
-  printf ("exp10(-2)=%.8g\n", jbm_f32_exp10 (-2.f));
-  printf ("exp10(0)=%.8g\n", jbm_f32_exp10 (0.f));
-  printf ("exp10(2)=%.8g\n", jbm_f32_exp10 (2.f));
-  printf ("expm1(-2)=%.8g\n", jbm_f32_expm1 (-2.f));
-  printf ("expm1(-0.1)=%.8g\n", jbm_f32_expm1 (-0.1f));
-  printf ("expm1(0)=%.8g\n", jbm_f32_expm1 (0.f));
-  printf ("expm1(0.01)=%.8g\n", jbm_f32_expm1 (0.01f));
-  printf ("expm1(2)=%.8g\n", jbm_f32_expm1 (2.f));
-  printf ("log2(10)=%.8g=%.8g\n", jbm_f32_log2 (10.f), M_LN10f / M_LN2f);
-  printf ("log2(e)=%.8g=%.8g\n", jbm_f32_log2 (M_Ef), M_LOG2Ef);
-  printf ("log2(1)=%.8g=0\n", jbm_f32_log2 (1.f));
-  printf ("log2(1/e)=%.8g=%.8g\n", jbm_f32_log2 (1.f / M_Ef), -M_LOG2Ef);
-  printf ("log2(1/10)=%.8g=%.8g\n", jbm_f32_log2 (0.1f), -M_LN10f / M_LN2f);
-  printf ("log2(1e-40)=%.8g=%.8g\n", jbm_f32_log2 (1e-40f), log2f (1e-40f));
-  printf ("log2(0)=%.8g\n", jbm_f32_log2 (0.f));
-  printf ("log2(-1)=%.8g\n", jbm_f32_log2 (-1.f));
-  printf ("log(e)=%.8g\n", jbm_f32_log (M_Ef));
-  printf ("log(1)=%.8g\n", jbm_f32_log (1.f));
-  printf ("log(1/e)=%.8g\n", jbm_f32_log (1.f / M_Ef));
-  printf ("log10(10)=%.8g\n", jbm_f32_log10 (10.f));
-  printf ("log10(1)=%.8g\n", jbm_f32_log10 (1.f));
-  printf ("log10(1/10)=%.8g\n", jbm_f32_log10 (0.1f));
-  printf ("log10(1e-40)=%.8g\n", jbm_f32_log10 (1e-40f));
-  printf ("pown(10,31)=%.8g\n", jbm_f32_pown (10.f, 31));
-  printf ("pown(10,0)=%.8g\n", jbm_f32_pown (10.f, 0));
-  printf ("pown(10,-31)=%.8g\n", jbm_f32_pown (10.f, -31));
-  printf ("pown(10,-40)=%.8g\n", jbm_f32_pown (10.f, -51));
-  printf ("pown(10,-50)=%.8g\n", jbm_f32_pown (10.f, -50));
-  printf ("pow(10,40.5)=%.8g\n", jbm_f32_pow (10.f, 40.5f));
-  printf ("pow(10,31.5)=%.8g\n", jbm_f32_pow (10.f, 31.5f));
-  printf ("pow(10,31)=%.8g\n", jbm_f32_pow (10.f, 31.f));
-  printf ("pow(10,0)=%.8g\n", jbm_f32_pow (10.f, 0.f));
-  printf ("pow(10,-31)=%.8g\n", jbm_f32_pow (10.f, -31.f));
-  printf ("pow(10,-31.5)=%.8g\n", jbm_f32_pow (10.f, -31.5f));
-  printf ("pow(10,-40)=%.8g\n", jbm_f32_pow (10.f, -40.f));
-  printf ("pow(10,-40.5)=%.8g\n", jbm_f32_pow (10.f, -40.5f));
-  printf ("pow(10,-50)=%.8g\n", jbm_f32_pow (10.f, -50.f));
-  xf = 0.f;
-  printf ("sinwc(0)=%.8le=%.8le\n", sin (xf), jbm_f32_sinwc (xf));
-  printf ("coswc(0)=%.8le=%.8le\n", cos (xf), jbm_f32_coswc (xf));
-  xf = M_PIf / 6.f;
-  printf ("sinwc(pi/6)=%.8le=%.8le\n", sin (xf), jbm_f32_sinwc (xf));
-  printf ("coswc(pi/6)=%.8le=%.8le\n", cos (xf), jbm_f32_coswc (xf));
-  xf = -M_PIf / 6.f;
-  printf ("sinwc(-pi/6)=%.8le=%.8le\n", sin (xf), jbm_f32_sinwc (xf));
-  printf ("coswc(-pi/6)=%.8le=%.8le\n", cos (xf), jbm_f32_coswc (xf));
-  for (i = 0; i < 13; ++i)
-    {
-      xf = i * M_PIf / 6.f;
-      printf ("sin(%upi/6)=%.8g=%.8g\n", i, sinf (xf), jbm_f32_sin (xf));
-      printf ("cos(%upi/6)=%.8g=%.8g\n", i, cosf (xf), jbm_f32_cos (xf));
-      printf ("tan(%upi/6)=%.8g=%.8g\n", i, tanf (xf), jbm_f32_tan (xf));
-    }
-  xf = INFINITY;
-  printf ("sin(infinity)=%.8g=%.8g\n", sinf (xf), jbm_f32_sin (xf));
-  printf ("cos(infinity)=%.8g=%.8g\n", cosf (xf), jbm_f32_cos (xf));
-  printf ("tan(infinity)=%.8g=%.8g\n", tanf (xf), jbm_f32_tan (xf));
-  printf ("atan(infinity)=%.8g=%.8g\n", jbm_f32_atan (INFINITY), M_PI_2f);
-  printf ("atan(sqrt(3))=%.8g=%.8g\n", jbm_f32_atan (sqrt (3.f)), M_PIf / 3.f);
-  printf ("atan(1)=%.8g=%.8g\n", jbm_f32_atan (1.f), M_PI_4f);
-  printf ("atan(sqrt(1/3))=%.8g=%.8g\n",
-          jbm_f32_atan (1.f / sqrt (3.f)), M_PIf / 6.f);
-  printf ("atan(0)=%.8g=0\n", jbm_f32_atan (0.f));
-  printf ("atan(-0)=%.8g=-0\n", jbm_f32_atan (-0.f));
-  printf ("atan(-sqrt(1/3))=%.8g=%.8g\n",
-          jbm_f32_atan (-1.f / sqrt (3.f)), -M_PIf / 6.f);
-  printf ("atan(-1)=%.8g=%.8g\n", jbm_f32_atan (-1.f), -M_PI_4f);
-  printf ("atan(-sqrt(3))=%.8g=%.8g\n",
-          jbm_f32_atan (-sqrt (3.f)), -M_PIf / 3.f);
-  printf ("atan(-infinity)=%.8g=%.8g\n", jbm_f32_atan (-INFINITY), -M_PI_2f);
-  printf ("atan2(1,1)=%.8g=%.8g\n", jbm_f32_atan2 (1.f, 1.f), M_PI_4f);
-  printf ("atan2(1,-1)=%.8g=%.8g\n", jbm_f32_atan2 (1.f, -1.f), 3.f * M_PI_4f);
-  printf ("atan2(-1,1)=%.8g=%.8g\n", jbm_f32_atan2 (-1.f, 1.f), -M_PI_4f);
-  printf ("atan2(-1,-1)=%.8g=%.8g\n",
-          jbm_f32_atan2 (-1.f, -1.f), -3.f * M_PI_4f);
-  printf ("asin(1)=%.8g=%.8g\n", jbm_f32_asin (1.f), M_PI_2f);
-  printf ("asin(1/2)=%.8g=%.8g\n", jbm_f32_asin (0.5f), M_PIf / 6.f);
-  printf ("asin(0)=%.8g=0\n", jbm_f32_asin (0.f));
-  printf ("asin(-1/2)=%.8g=%.8g\n", jbm_f32_asin (-0.5f), -M_PIf / 6.f);
-  printf ("asin(-1)=%.8g=%.8g\n", jbm_f32_asin (-1.f), -M_PI_2f);
-  printf ("acos(1)=%.8g=0\n", jbm_f32_acos (1.f));
-  printf ("acos(1/2)=%.8g=%.8g\n", jbm_f32_acos (0.5f), M_PIf / 3.f);
-  printf ("acos(0)=%.8g=%.8g\n", jbm_f32_acos (0.f), M_PI_2f);
-  printf ("acos(-1/2)=%.8g=%.8g\n", jbm_f32_acos (-0.5f), 2.f * M_PIf / 3.);
-  printf ("acos(-1)=%.8g=%.8g\n", jbm_f32_acos (-1.f), M_PIf);
-  printf ("sinh(-1)=%.8g\n", jbm_f32_sinh (-1.f));
-  printf ("sinh(0)=%.8g\n", jbm_f32_sinh (0.f));
-  printf ("sinh(1)=%.8g\n", jbm_f32_sinh (1.f));
-  printf ("cosh(-1)=%.8g\n", jbm_f32_cosh (-1.f));
-  printf ("cosh(0)=%.8g\n", jbm_f32_cosh (0.f));
-  printf ("cosh(1)=%.8g\n", jbm_f32_cosh (1.f));
-  printf ("tanh(-inf)=%.8g\n", jbm_f32_tanh (-INFINITY));
-  printf ("tanh(-1)=%.8g\n", jbm_f32_tanh (-1.f));
-  printf ("tanh(0)=%.8g\n", jbm_f32_tanh (0.f));
-  printf ("tanh(1)=%.8g\n", jbm_f32_tanh (1.f));
-  printf ("tanh(inf)=%.8g\n", jbm_f32_tanh (INFINITY));
-  printf ("erf(10)=%.8g=%.8g\n", jbm_f32_erf (10.f), erff (10.f));
-  printf ("erf(3/2)=%.8g=%.8g\n", jbm_f32_erf (1.5f), erff (1.5f));
-  printf ("erf(1/2)=%.8g=%.8g\n", jbm_f32_erf (0.5f), erff (0.5f));
-  printf ("erf(0)=%.8g=%.8g\n", jbm_f32_erf (0.f), erff (0.f));
-  printf ("erf(-1/2)=%.8g=%.8g\n", jbm_f32_erf (-0.5f), erff (-0.5f));
-  printf ("erf(-3/2)=%.8g=%.8g\n", jbm_f32_erf (-1.5f), erff (-1.5f));
-  printf ("erf(-10)=%.8g=%.8g\n", jbm_f32_erf (-10.f), erff (-10.f));
-  printf ("erfc(10)=%.8g=%.8g\n", jbm_f32_erfc (10.f), erfcf (10.f));
-  printf ("erfc(3/2)=%.8g=%.8g\n", jbm_f32_erfc (1.5f), erfcf (1.5f));
-  printf ("erfc(1/2)=%.8g=%.8g\n", jbm_f32_erfc (0.5f), erfcf (0.5f));
-  printf ("erfc(0)=%.8g=%.8g\n", jbm_f32_erfc (0.f), erfcf (0.f));
-  printf ("erfc(-1/2)=%.8g=%.8g\n", jbm_f32_erfc (-0.5f), erfcf (-0.5f));
-  printf ("erfc(-3/2)=%.8g=%.8g\n", jbm_f32_erfc (-1.5f), erfcf (-1.5f));
-  printf ("erfc(-10)=%.8g=%.8g\n", jbm_f32_erfc (-10.f), erfcf (-10.f));
+  printf ("Checking 32 bits functions\n");
 
+  // mod
+/*
+  for (i = 0; i < (int) (sizeof (mod_x) / sizeof (float)); ++i)
+    {
+      xf = mod_x[i];
+      yf = mod_y[i];
+      CHECK_1 (f32, "mod", xf, jbm_f32_mod (xf, yf), fmodf (xf, yf), p4, "%.8g");
+    }
+*/
+
+  // frexp & ldexp
+  for (i = 0; i < (int) (sizeof (frexp_v) / sizeof (float)); ++i)
+    if (!check_frexp_ldexp_f32 (frexp_v[i], p4))
+      return 1;
+
+  // exp2n
+  for (i = 0; i < (int) (sizeof (exp2n_v) / sizeof (int)); ++i)
+    {
+      is = exp2n_v[i];
+      CHECK_1 (f32, "exp2n", (float) is, jbm_f32_exp2n (is),
+               exp2f ((float) is), p4, "%.8g");
+    }
+
+  // exp2
+  for (i = 0; i < (int) (sizeof (exp2_v) / sizeof (float)); ++i)
+    {
+      xf = exp2_v[i];
+      CHECK_1 (f32, "exp2", xf, jbm_f32_exp2 (xf), exp2f (xf), p4, "%.8g");
+    }
+
+  // exp
+  for (i = 0; i < (int) (sizeof (exp_v) / sizeof (float)); ++i)
+    {
+      xf = exp_v[i];
+      CHECK_1 (f32, "exp", xf, jbm_f32_exp (xf), expf (xf), p16, "%.8g");
+    }
+
+  // exp10
+  for (i = 0; i < (int) (sizeof (exp10_v) / sizeof (float)); ++i)
+    {
+      xf = exp10_v[i];
+      CHECK_1 (f32, "exp10", xf, jbm_f32_exp10 (xf), exp10f (xf), p64, "%.8g");
+    }
+
+  // expm1
+  for (i = 0; i < (int) (sizeof (expm1_v) / sizeof (float)); ++i)
+    {
+      xf = expm1_v[i];
+      CHECK_1 (f32, "expm1", xf, jbm_f32_expm1 (xf), expm1f (xf), p16, "%.8g");
+    }
+
+  // log2, log, log10
+  for (i = 0; i < (int) (sizeof (log_v) / sizeof (float)); ++i)
+    {
+      xf = log_v[i];
+      CHECK_1 (f32, "log2", xf, jbm_f32_log2 (xf), log2f (xf), p4, "%.8g");
+      CHECK_1 (f32, "log", xf, jbm_f32_log (xf), logf (xf), p4, "%.8g");
+      CHECK_1 (f32, "log10", xf, jbm_f32_log10 (xf), log10f (xf), p4, "%.8g");
+    }
+
+  // pown
+  for (i = 0; i < (int) (sizeof (pown_e) / sizeof (int)); ++i)
+    {
+      is = pown_e[i];
+      CHECK_1 (f32, "pown", (float) is, jbm_f32_pown (10.f, is),
+               powf (10.f, (float) is), p8, "%.8g");
+      CHECK_1 (f32, "pown", (float) is, jbm_f32_pown (-10.f, is),
+               powf (-10.f, (float) is), p8, "%.8g");
+    }
+
+  // pow
+  for (i = 0; i < (int) (sizeof (pow_x) / sizeof (float)); ++i)
+    {
+      xf = pow_x[i];
+      yf = pow_y[i];
+      CHECK_1 (f32, "pow", xf, jbm_f32_pow (xf, yf), powf (xf, yf), p32,
+               "%.8g");
+    }
+
+  // sinwc & coswc
+  for (i = 0; i < (int) (sizeof (wc_v) / sizeof (float)); ++i)
+    {
+      xf = wc_v[i];
+      CHECK_1 (f32, "sinwc", xf, jbm_f32_sinwc (xf), sinf (xf), p4, "%.8g");
+      CHECK_1 (f32, "coswc", xf, jbm_f32_coswc (xf), cosf (xf), p4, "%.8g");
+    }
+
+  // sin, cos, tan
+  for (i = -12; i <= 12; ++i)
+    {
+      xf = (float) i * M_PIf / 6.f;
+      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p4, "%.8g");
+      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p4, "%.8g");
+      if (i % 3 != 0 || i % 6 == 0)
+        CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p8, "%.8g");
+    }
+  for (i = 0; i < (int) (sizeof (trig_sp) / sizeof (float)); ++i)
+    {
+      xf = trig_sp[i];
+      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p4, "%.8g");
+      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p4, "%.8g");
+      CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p4, "%.8g");
+    }
+
+  // atan
+  for (i = 0; i < (int) (sizeof (atan_v) / sizeof (float)); ++i)
+    {
+      xf = atan_v[i];
+      CHECK_1 (f32, "atan", xf, jbm_f32_atan (xf), atanf (xf), p4, "%.8g");
+    }
+
+  // atan2
+  for (i = 0; i < (int) (sizeof (atan2_y) / sizeof (float)); ++i)
+    {
+      yf = atan2_y[i];
+      xf = atan2_x[i];
+      CHECK_1 (f32, "atan2", yf, jbm_f32_atan2 (yf, xf), atan2f (yf, xf), p4, "%.8g");
+    }
+
+  // asin & acos
+  for (i = 0; i < (int) (sizeof (arc_v) / sizeof (float)); ++i)
+    {
+      xf = arc_v[i];
+      CHECK_1 (f32, "asin", xf, jbm_f32_asin (xf), asinf (xf), p4, "%.8g");
+      CHECK_1 (f32, "acos", xf, jbm_f32_acos (xf), acosf (xf), p4, "%.8g");
+    }
+
+  // sinh, cosh, tanh
+  for (i = 0; i < (int) (sizeof (hyp_v) / sizeof (float)); ++i)
+    {
+      xf = hyp_v[i];
+      CHECK_1 (f32, "sinh", xf, jbm_f32_sinh (xf), sinhf (xf), p4, "%.8g");
+      CHECK_1 (f32, "cosh", xf, jbm_f32_cosh (xf), coshf (xf), p4, "%.8g");
+      CHECK_1 (f32, "tanh", xf, jbm_f32_tanh (xf), tanhf (xf), p4, "%.8g");
+    }
+
+  // erf & erfc
+  for (i = 0; i < (int) (sizeof (erf_v) / sizeof (float)); ++i)
+    {
+      xf = erf_v[i];
+      CHECK_1 (f32, "erf", xf, jbm_f32_erf (xf), erff (xf), p4, "%.8g");
+      CHECK_1 (f32, "erfc", xf, jbm_f32_erfc (xf), erfcf (xf), p8, "%.8g");
+    }
+  
   printf ("Checking 64 bits functions\n");
-  x = jbm_f64_mod (2., -2.);
-  printf ("mod(2,-2)=%lg\n", x);
-  x = jbm_f64_mod (-2., 2.);
-  printf ("mod(-2,2)=%lg\n", x);
-  x = jbm_f64_mod (87., 4.);
-  printf ("mod(87,4)=%lg\n", x);
-  x = jbm_f64_mod (-87., 4.);
-  printf ("mod(-87,4)=%lg\n", x);
-  x = jbm_f64_frexp (2., &i);
-  y = frexp (2., &is);
-  printf ("frexp(2)=%.17lg*2^(%d)=%.17lg*2^(%d)\n", x, i, y, is);
-  printf ("ldexp(%.17lg,%d)=%.17lg=%.17lg\n",
-          x, i, jbm_f64_ldexp (x, i), ldexp (y, is));
-  x = jbm_f64_frexp (2.5, &i);
-  y = frexp (2.5, &is);
-  printf ("frexp(2.5)=%.17lg*2^(%d)=%.17lg*2^(%d)\n", x, i, y, is);
-  printf ("ldexp(%.17lg,%d)=%.17lg=%.17lg\n",
-          x, i, jbm_f64_ldexp (x, i), ldexp (y, is));
-  x = jbm_f64_frexp (2501., &i);
-  y = frexp (2501., &is);
-  printf ("frexp(2501)=%.17lg*2^(%d)=%.17lg*2^(%d)\n", x, i, y, is);
-  printf ("ldexp(%.17lg,%d)=%.17lg=%.17lg\n",
-          x, i, jbm_f64_ldexp (x, i), ldexp (y, is));
-  x = jbm_f64_frexp (1e-16, &i);
-  y = frexp (1e-16, &is);
-  printf ("frexp(1e-16)=%.17lg*2^(%d)=%.17lg*2^(%d)\n", x, i, y, is);
-  printf ("ldexp(%.17lg,%d)=%.17lg=%.17lg\n",
-          x, i, jbm_f64_ldexp (x, i), ldexp (y, is));
-  x = jbm_f64_frexp (1e-320, &i);
-  y = frexp (1e-320, &is);
-  printf ("frexp(1e-320)=%.17lg*2^(%d)=%.17lg*2^(%d)\n", x, i, y, is);
-  printf ("ldexp(%.17lg,%d)=%.17lg=%.17lg\n",
-          x, i, jbm_f64_ldexp (x, i), ldexp (y, is));
-  x = jbm_f64_frexp (0., &i);
-  y = frexp (0., &is);
-  printf ("frexp(0)=%.17lg*2^(%d)=%.17lg*2^(%d)\n", x, i, y, is);
-  printf ("ldexp(%.17lg,%d)=%.17lg=%.17lg\n",
-          x, i, jbm_f64_ldexp (x, i), ldexp (y, is));
-  x = jbm_f64_frexp (-2., &i);
-  printf ("frexp(-2.)=%lg*2^(%d)\n", x, i);
-  printf ("ldexp(%lg,%d)=%lg\n", x, i, jbm_f64_ldexp (x, i));
-  x = jbm_f64_frexp (-2.5, &i);
-  printf ("frexp(-2.5)=%lg*2^(%d)\n", x, i);
-  printf ("ldexp(%lg,%d)=%lg\n", x, i, jbm_f64_ldexp (x, i));
-  x = jbm_f64_frexp (-2501., &i);
-  printf ("frexp(-2501)=%lg*2^(%d)\n", x, i);
-  printf ("ldexp(%lg,%d)=%lg\n", x, i, jbm_f64_ldexp (x, i));
-  x = jbm_f64_frexp (-1e-16, &i);
-  printf ("frexp(-1e-16)=%lg*2^(%d)\n", x, i);
-  printf ("ldexp(%lg,%d)=%lg\n", x, i, jbm_f64_ldexp (x, i));
-  x = jbm_f64_frexp (-1e-320, &i);
-  printf ("frexp(-1e-320)=%lg*2^(%d)\n", x, i);
-  printf ("ldexp(%lg,%d)=%lg\n", x, i, jbm_f64_ldexp (x, i));
-  x = jbm_f64_frexp (-0., &i);
-  printf ("frexp(-0)=%lg*2^(%d)\n", x, i);
-  printf ("ldexp(%lg,%d)=%lg\n", x, i, jbm_f64_ldexp (x, i));
-  printf ("exp2n(1025)=%lg\n", jbm_f64_exp2n (1025));
-  printf ("exp2n(-1075)=%lg\n", jbm_f64_exp2n (-1075));
-  printf ("exp2n(2)=%lg\n", jbm_f64_exp2n (2));
-  printf ("exp2n(-1024)=%lg\n", jbm_f64_exp2n (-1024));
-  printf ("exp2(-1100)=%.17lg\n", jbm_f64_exp2 (-1100.));
-  printf ("exp2(-1063)=%.17lg\n", jbm_f64_exp2 (-1063.));
-  printf ("exp2(-53)=%.17lg\n", jbm_f64_exp2 (-53.));
-  printf ("exp2(0)=%.17lg\n", jbm_f64_exp2 (0.));
-  printf ("exp2(53)=%.17lg\n", jbm_f64_exp2 (53.));
-  printf ("exp2(1023)=%.17lg\n", jbm_f64_exp2 (1023.));
-  printf ("exp2(1024)=%.17lg\n", jbm_f64_exp2 (1024.));
-  printf ("exp(-2)=%.17lg\n", jbm_f64_exp (-2.));
-  printf ("exp(0)=%.17lg\n", jbm_f64_exp (0.));
-  printf ("exp(2)=%.17lg\n", jbm_f64_exp (2.));
-  printf ("exp10(-320)=%.17lg\n", jbm_f64_exp10 (-320.));
-  printf ("exp10(-2)=%.17lg\n", jbm_f64_exp10 (-2.));
-  printf ("exp10(0)=%.17lg\n", jbm_f64_exp10 (0.));
-  printf ("exp10(2)=%.17lg\n", jbm_f64_exp10 (2.));
-  printf ("expm1(-2)=%.17lg\n", jbm_f64_expm1 (-2.));
-  printf ("expm1(-0.1)=%.17lg\n", jbm_f64_expm1 (-0.1));
-  printf ("expm1(0)=%.17lg\n", jbm_f64_expm1 (0.));
-  printf ("expm1(0.01)=%.17lg\n", jbm_f64_expm1 (0.01));
-  printf ("expm1(2)=%.17lg\n", jbm_f64_expm1 (2.));
-  printf ("log2(e)=%.17lg=%.17lg\n", jbm_f64_log2 (M_E), M_LOG2E);
-  printf ("log2(1)=%.17lg\n", jbm_f64_log2 (1.));
-  printf ("log2(1/e)=%.17lg=%.17lg\n", jbm_f64_log2 (1. / M_E), -M_LOG2E);
-  printf ("log2(1/10)=%.17lg=%.17lg\n", jbm_f64_log2 (0.1), -M_LN10 / M_LN2);
-  printf ("log2(1e-320)=%.17lg\n", jbm_f64_log2 (1e-320));
-  printf ("log2(0)=%.17lg\n", jbm_f64_log2 (0.));
-  printf ("log2(-1)=%.17lg\n", jbm_f64_log2 (-1.));
-  printf ("log(1)=%.17lg\n", jbm_f64_log (1.));
-  printf ("log(1/e)=%.17lg\n", jbm_f64_log (1. / M_E));
-  printf ("log10(1)=%.17lg\n", jbm_f64_log10 (1.));
-  printf ("log10(1/10)=%.17lg\n", jbm_f64_log10 (0.1));
-  printf ("log10(1e-320)=%.17lg\n", jbm_f64_log10 (1e-320));
-  printf ("pown(10,31)=%.17lg\n", jbm_f64_pown (10., 31));
-  printf ("pown(10,0)=%.17lg\n", jbm_f64_pown (10., 0));
-  printf ("pown(10,-31)=%.17lg\n", jbm_f64_pown (10., -31));
-  printf ("pown(10,-321)=%.17lg\n", jbm_f64_pown (10., -321));
-  printf ("pown(10,-400)=%.17lg\n", jbm_f64_pown (10., -400));
-  printf ("pow(10,321.5)=%.17lg\n", jbm_f64_pow (10., 321.5));
-  printf ("pow(10,31.5)=%.17lg\n", jbm_f64_pow (10., 31.5));
-  printf ("pow(10,31)=%.17lg\n", jbm_f64_pow (10., 31.));
-  printf ("pow(10,0)=%.17lg\n", jbm_f64_pow (10., 0.));
-  printf ("pow(10,-31)=%.17lg\n", jbm_f64_pow (10., -31.));
-  printf ("pow(10,-31.5)=%.17lg\n", jbm_f64_pow (10., -31.5));
-  printf ("pow(10,-321)=%.17lg\n", jbm_f64_pow (10., -321.));
-  printf ("pow(10,-321.5)=%.17lg\n", jbm_f64_pow (10., -321.5));
-  printf ("pow(10,-400.5)=%.17lg\n", jbm_f64_pow (10., -400.5));
-  x = 0.;
-  printf ("sinwc(0)=%.17lg=%.17lg\n", sin (x), jbm_f64_sinwc (x));
-  printf ("coswc(0)=%.17lg=%.17lg\n", cos (x), jbm_f64_coswc (x));
-  x = M_PI / 6.;
-  printf ("sinwc(pi/6)=%.17lg=%.17lg\n", sin (x), jbm_f64_sinwc (x));
-  printf ("coswc(pi/6)=%.17lg=%.17lg\n", cos (x), jbm_f64_coswc (x));
-  x = -M_PI / 6.;
-  printf ("sinwc(-pi/6)=%.17lg=%.17lg\n", sin (x), jbm_f64_sinwc (x));
-  printf ("coswc(-pi/6)=%.17lg=%.17lg\n", cos (x), jbm_f64_coswc (x));
-  for (i = 0; i < 13; ++i)
-    {
-      x = i * M_PI / 6.;
-      printf ("sin(%upi/6)=%.17lg=%.17lg\n", i, sin (x), jbm_f64_sin (x));
-      printf ("cos(%upi/6)=%.17lg=%.17lg\n", i, cos (x), jbm_f64_cos (x));
-      printf ("tan(%upi/6)=%.17lg=%.17lg\n", i, tan (x), jbm_f64_tan (x));
-    }
-  x = INFINITY;
-  printf ("sin(infinity)=%.17lg=%.17lg\n", sin (x), jbm_f64_sin (x));
-  printf ("cos(infinity)=%.17lg=%.17lg\n", cos (x), jbm_f64_cos (x));
-  printf ("tan(infinity)=%.17lg=%.17lg\n", tan (x), jbm_f64_tan (x));
-  printf ("atan(infinity)=%.17lg=%.17lg\n", jbm_f64_atan (INFINITY), M_PI_2);
-  printf ("atan(sqrt(3))=%.17lg=%.17lg\n", jbm_f64_atan (sqrt (3.)), M_PI / 3.);
-  printf ("atan(1)=%.17lg=%.17lg\n", jbm_f64_atan (1.), M_PI_4);
-  printf ("atan(sqrt(1/3))=%.17lg=%.17lg\n",
-          jbm_f64_atan (1. / sqrt (3.)), M_PI / 6.);
-  printf ("atan(0)=%.17lg=0\n", jbm_f64_atan (0.));
-  printf ("atan(-0)=%.17lg=-0\n", jbm_f64_atan (-0.));
-  printf ("atan(-sqrt(1/3))=%.17lg=%.17lg\n",
-          jbm_f64_atan (-1. / sqrt (3.)), -M_PI / 6.);
-  printf ("atan(-1)=%.17lg=%.17lg\n", jbm_f64_atan (-1.), -M_PI_4);
-  printf ("atan(-sqrt(3))=%.17lg=%.17lg\n",
-          jbm_f64_atan (-sqrt (3.)), -M_PI / 3.);
-  printf ("atan(-infinity)=%.17lg=%.17lg\n", jbm_f64_atan (-INFINITY), -M_PI_2);
-  printf ("atan2(1,1)=%.17lg=%.17lg\n", jbm_f64_atan2 (1., 1.), M_PI_4);
-  printf ("atan2(1,-1)=%.17lg=%.17lg\n", jbm_f64_atan2 (1., -1.), 3. * M_PI_4);
-  printf ("atan2(-1,1)=%.17lg=%.17lg\n", jbm_f64_atan2 (-1., 1.), -M_PI_4);
-  printf ("atan2(-1,-1)=%.17lg=%.17lg\n",
-          jbm_f64_atan2 (-1., -1.), -3. * M_PI_4);
-  printf ("asin(1)=%.17lg=%.17lg\n", jbm_f64_asin (1.), M_PI_2);
-  printf ("asin(1/2)=%.17lg=%.17lg\n", jbm_f64_asin (0.5), M_PI / 6.);
-  printf ("asin(0)=%.17lg=0\n", jbm_f64_asin (0.));
-  printf ("asin(-1/2)=%.17lg=%.17lg\n", jbm_f64_asin (-0.5), -M_PI / 6.);
-  printf ("asin(-1)=%.17lg=%.17lg\n", jbm_f64_asin (-1.), -M_PI_2);
-  printf ("acos(1)=%.17lg=0\n", jbm_f64_acos (1.));
-  printf ("acos(1/2)=%.17lg=%.17lg\n", jbm_f64_acos (0.5), M_PI / 3.);
-  printf ("acos(0)=%.17lg=%.17lg\n", jbm_f64_acos (0.), M_PI_2);
-  printf ("acos(-1/2)=%.17lg=%.17lg\n", jbm_f64_acos (-0.5), 2. * M_PI / 3.);
-  printf ("acos(-1)=%.17lg=%.17lg\n", jbm_f64_acos (-1.), M_PI);
-  printf ("sinh(-1)=%.17lg\n", jbm_f64_sinh (-1.));
-  printf ("sinh(0)=%.17lg\n", jbm_f64_sinh (0.));
-  printf ("sinh(1)=%.17lg\n", jbm_f64_sinh (1.));
-  printf ("cosh(-1)=%.17lg\n", jbm_f64_cosh (-1.));
-  printf ("cosh(0)=%.17lg\n", jbm_f64_cosh (0.));
-  printf ("cosh(1)=%.17lg\n", jbm_f64_cosh (1.));
-  printf ("tanh(-inf)=%.17lg\n", jbm_f64_tanh (-INFINITY));
-  printf ("tanh(-1)=%.17lg\n", jbm_f64_tanh (-1.));
-  printf ("tanh(0)=%.17lg\n", jbm_f64_tanh (0.));
-  printf ("tanh(1)=%.17lg\n", jbm_f64_tanh (1.));
-  printf ("tanh(inf)=%.17lg\n", jbm_f64_tanh (INFINITY));
-  printf ("erf(10)=%.17lg=%.17lg\n", jbm_f64_erf (10.), erf (10.));
-  printf ("erf(3/2)=%.17lg=%.17lg\n", jbm_f64_erf (1.5), erf (1.5));
-  printf ("erf(1/2)=%.17lg=%.17lg\n", jbm_f64_erf (0.5), erf (0.5));
-  printf ("erf(0)=%.17lg=%.17lg\n", jbm_f64_erf (0.), erf (0.));
-  printf ("erf(-1/2)=%.17lg=%.17lg\n", jbm_f64_erf (-0.5), erf (-0.5));
-  printf ("erf(-3/2)=%.17lg=%.17lg\n", jbm_f64_erf (-1.5), erf (-1.5));
-  printf ("erf(-10)=%.17lg=%.17lg\n", jbm_f64_erf (-10.), erf (-10.));
-  printf ("erfc(10)=%.17lg=%.17lg\n", jbm_f64_erfc (10.), erfc (10.));
-  printf ("erfc(3/2)=%.17lg=%.17lg\n", jbm_f64_erfc (1.5), erfc (1.5));
-  printf ("erfc(1/2)=%.17lg=%.17lg\n", jbm_f64_erfc (0.5), erfc (0.5));
-  printf ("erfc(0)=%.17lg=%.17lg\n", jbm_f64_erfc (0.), erfc (0.));
-  printf ("erfc(-1/2)=%.17lg=%.17lg\n", jbm_f64_erfc (-0.5), erfc (-0.5));
-  printf ("erfc(-3/2)=%.17lg=%.17lg\n", jbm_f64_erfc (-1.5), erfc (-1.5));
-  printf ("erfc(-10)=%.17lg=%.17lg\n", jbm_f64_erfc (-10.), erfc (-10.));
 
+  // mod
+  for (i = 0; i < (int) (sizeof (mod_dx) / sizeof (double)); ++i)
+    {
+      x = mod_dx[i];
+      y = mod_dy[i];
+      CHECK_1 (f64, "mod", x, jbm_f64_mod (x, y), fmod (x, y), pd4, "%.17lg");
+    }
+
+  // frexp & ldexp
+  for (i = 0; i < (int) (sizeof (frexp_dv) / sizeof (double)); ++i)
+    if (!check_frexp_ldexp_f64 (frexp_dv[i], pd4))
+      return 1;
+  
+  // exp2n
+  for (i = 0; i < (int) (sizeof (exp2n_dv) / sizeof (int)); ++i)
+    {
+      is = exp2n_dv[i];
+      CHECK_1 (f64, "exp2n", (double) is, jbm_f64_exp2n (is),
+               exp2 ((double) is), pd4, "%.17lg");
+    }
+
+  // exp2
+  for (i = 0; i < (int) (sizeof (exp2_dv) / sizeof (double)); ++i)
+    {
+      x = exp2_dv[i];
+      CHECK_1 (f64, "exp2", x, jbm_f64_exp2 (x), exp2 (x), pd4, "%.17lg");
+    }
+
+  // exp
+  for (i = 0; i < (int) (sizeof (exp_dv) / sizeof (double)); ++i)
+    {
+      x = exp_dv[i];
+      CHECK_1 (f64, "exp", x, jbm_f64_exp (x), exp (x), pd4, "%.17lg");
+    }
+
+  // exp10
+  for (i = 0; i < (int) (sizeof (exp10_dv) / sizeof (double)); ++i)
+    {
+      x = exp10_dv[i];
+      CHECK_1 (f64, "exp10", x, jbm_f64_exp10 (x), exp10 (x), pd8, "%.17lg");
+    }
+
+  // expm1
+  for (i = 0; i < (int) (sizeof (expm1_dv) / sizeof (double)); ++i)
+    {
+      x = expm1_dv[i];
+      CHECK_1 (f64, "expm1", x, jbm_f64_expm1 (x), expm1 (x), pd4, "%.17lg");
+    }
+
+  // log2, log, log10
+  for (i = 0; i < (int) (sizeof (log_dv) / sizeof (double)); ++i)
+    {
+      x = log_dv[i];
+      CHECK_1 (f64, "log2", x, jbm_f64_log2 (x), log2 (x), pd4, "%.17lg");
+      CHECK_1 (f64, "log", x, jbm_f64_log (x), log (x), pd4, "%.17lg");
+      CHECK_1 (f64, "log10", x, jbm_f64_log10 (x), log10 (x), pd4, "%.17lg");
+    }
+
+  // pown
+  for (i = 0; i < (int) (sizeof (pown_de) / sizeof (int)); ++i)
+    {
+      is = pown_de[i];
+      CHECK_1 (f64, "pown", (double) is, jbm_f64_pown (10., is),
+               pow (10., (double) is), pd8, "%.17lg");
+      CHECK_1 (f64, "pown", (double) is, jbm_f64_pown (-10., is),
+               pow (-10., (double) is), pd8, "%.17lg");
+    }
+
+  // pow
+  for (i = 0; i < (int) (sizeof (pow_dx) / sizeof (double)); ++i)
+    {
+      x = pow_dx[i];
+      y = pow_dy[i];
+      CHECK_1 (f64, "pow", x, jbm_f64_pow (x, y), pow (x, y), pd8, "%.17lg");
+    }
+
+  // sinwc & coswc
+  for (i = 0; i < (int) (sizeof (wc_dv) / sizeof (double)); ++i)
+    {
+      x = wc_dv[i];
+      CHECK_1 (f64, "sinwc", x, jbm_f64_sinwc (x), sin (x), pd4, "%.17lg");
+      CHECK_1 (f64, "coswc", x, jbm_f64_coswc (x), cos (x), pd4, "%.17lg");
+    }
+
+  // sin, cos, tan
+  for (i = -12; i <= 12; ++i)
+    {
+      x = (double) i * M_PI / 6.;
+      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd4, "%.17lg");
+      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd4, "%.17lg");
+      if (i % 3 != 0 || i % 6 == 0)
+        CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd8, "%.17lg");
+    }
+  for (i = 0; i < (int) (sizeof (trig_dsp) / sizeof (double)); ++i)
+    {
+      x = trig_dsp[i];
+      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd4, "%.17lg");
+      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd4, "%.17lg");
+      CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd4, "%.17lg");
+    }
+
+  // atan
+  for (i = 0; i < (int) (sizeof (atan_dv) / sizeof (double)); ++i)
+    {
+      x = atan_dv[i];
+      CHECK_1 (f64, "atan", x, jbm_f64_atan (x), atan (x), pd4, "%.17lg");
+    }
+
+  // atan2
+  for (i = 0; i < (int) (sizeof (atan2_dy) / sizeof (double)); ++i)
+    {
+      y = atan2_dy[i];
+      x = atan2_dx[i];
+      CHECK_1 (f64, "atan2", y, jbm_f64_atan2 (y, x), atan2 (y, x), pd4,
+               "%.17lg");
+    }
+
+  // asin & acos
+  for (i = 0; i < (int) (sizeof (arc_dv) / sizeof (double)); ++i)
+    {
+      x = arc_dv[i];
+      CHECK_1 (f64, "asin", x, jbm_f64_asin (x), asin (x), pd4, "%.17lg");
+      CHECK_1 (f64, "acos", x, jbm_f64_acos (x), acos (x), pd4, "%.17lg");
+    }
+
+  // sinh, cosh, tanh
+  for (i = 0; i < (int) (sizeof (hyp_dv) / sizeof (double)); ++i)
+    {
+      x = hyp_dv[i];
+      CHECK_1 (f64, "sinh", x, jbm_f64_sinh (x), sinh (x), pd4, "%.17lg");
+      CHECK_1 (f64, "cosh", x, jbm_f64_cosh (x), cosh (x), pd4, "%.17lg");
+      CHECK_1 (f64, "tanh", x, jbm_f64_tanh (x), tanh (x), pd4, "%.17lg");
+    }
+
+  // erf & erfc
+  for (i = 0; i < (int) (sizeof (erf_dv) / sizeof (double)); ++i)
+    {
+      x = erf_dv[i];
+      CHECK_1 (f64, "erf", x, jbm_f64_erf (x), erf (x), pd4, "%.17lg");
+      CHECK_1 (f64, "erfc", x, jbm_f64_erfc (x), erfc (x), pd8, "%.17lg");
+    }
+  
   for (i = 0; i < 3; ++i)
     cf[i].C = Cf[i], cf[i].E = Ef[i];
   for (i = 0; i < 4; ++i)
@@ -5358,6 +2729,7 @@ riscv_no:
   uL = 1L, uL2 = 2L;
   jbm_changeull (&uL, &uL2);
   printf ("changeull(1L,2L)=(%llu,%llu)\n", uL, uL2);
+
   printf ("small(0)=%d\n", jbm_small ((JBFLOAT) 0.));
   printf ("small(1)=%d\n", jbm_small ((JBFLOAT) 1.));
   SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
@@ -5580,6 +2952,7 @@ riscv_no:
   SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
             jbm_integral (fn14f, (JBFLOAT) 0., (JBFLOAT) 1.));
   printf ("integral(x^14,0,1)=%s\n", buffer);
+
   printf ("smalll(0)=%d\n", jbm_smalll ((JBDOUBLE) 0.));
   printf ("smalll(1)=%d\n", jbm_smalll ((JBDOUBLE) 1.));
   SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
@@ -5807,7 +3180,8 @@ riscv_no:
              jbm_integrall (fn14d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
   printf ("integrall(x^14,0,1)=%s\n", buffer);
 
-#if __SSE4_2__
+#ifdef __SSE4_2__
+
   printf ("check SSE 4.2 functions\n");
   d_1 = aligned_alloc (16, 2 * sizeof (double));
   L_1 = (uint64_t *) d_1;
@@ -6053,8 +3427,9 @@ riscv_no:
           d_1[1]);
   aligned_free (d_2);
   aligned_free (d_1);
-#endif
-#if __AVX2__
+
+#ifdef __AVX2__
+
   printf ("check AVX functions\n");
   d_1 = aligned_alloc (32, 4 * sizeof (double));
   L_1 = (uint64_t *) d_1;
@@ -6287,8 +3662,9 @@ riscv_no:
           "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
   aligned_free (d_2);
   aligned_free (d_1);
-#endif
+
 #if JBM_AVX512
+
   printf ("check AVX512 functions\n");
   d_1 = aligned_alloc (64, 8 * sizeof (double));
   d_2 = aligned_alloc (64, 8 * sizeof (double));
@@ -6538,8 +3914,13 @@ riscv_no:
 */
   aligned_free (d_2);
   aligned_free (d_1);
+
 #endif
-#ifdef __ARM_NEON
+
+#endif
+
+#elifdef __ARM_NEON
+
   printf ("check NEON functions\n");
   d_1 = aligned_alloc (16, 2 * sizeof (double));
   L_1 = (uint64_t *) d_1;
@@ -6795,6 +4176,7 @@ riscv_no:
           d_1[1]);
   aligned_free (d_2);
   aligned_free (d_1);
+
 #endif
 
   printf ("check farray functions\n");
