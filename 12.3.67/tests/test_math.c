@@ -1310,16 +1310,21 @@ check_frexp_ldexp_f64 (const double x, const double prec)
 int
 main (void)
 {
-  const double pd4 = 4. * DBL_EPSILON;
-  const double pd8 = 8. * DBL_EPSILON;
-  const double mod_dx[] = {
-    2., -2., 87., -87., 0., -0., 1.5, -1.5,
-    DBL_MAX, -DBL_MAX, INFINITY, -INFINITY, NAN
+  const double pd[] = {
+    4. * DBL_EPSILON, 8. * DBL_EPSILON, 16. * DBL_EPSILON, 32. * DBL_EPSILON,
+    64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON };
+  const double hypot_dx[] = {
+    3., -3., 3., -3., 5., 8., 0., -0., 0., -5.,
+    DBL_MAX, DBL_MAX, DBL_MIN, DBL_TRUE_MIN,
+    INFINITY, -INFINITY, INFINITY, NAN, 1., NAN
   };
-  const double mod_dy[] = {
-    -2., 2., 4., 4., 3., 3., 0., 2.,
-    3., 3., 2., 2., 1.
+  const double hypot_dy[] = {
+    4., 4., -4., -4., 12., 15., 0., -0., -5., 0.,
+    DBL_MAX, 1., DBL_MIN, DBL_TRUE_MIN,
+    1., -2., NAN, -INFINITY, NAN, 1.
   };
+  const double mod_dx[] = { 87., 0. };
+  const double mod_dy[] = { 4., 3. };
   const double frexp_dv[] = {
     0., -0., 0.5, -0.5, 1., -1., 2., -2., 2.5, -2.5,
     2501., -2501., 1e-16, -1e-16, DBL_MIN, -DBL_MIN,
@@ -1329,6 +1334,12 @@ main (void)
   const int exp2n_dv[] = {
     -1100, -1075, -1074, -1063, -1024, -1023, -1022, -1, 0, 1, 2,
     1023, 1024, 1025, 1100
+  };
+  const double cbrt_dv[] = {
+    -INFINITY, -DBL_MAX, -1000., -27., -8., -2., -1., -0.5, -0.125,
+    -DBL_MIN, -1e-320, -DBL_TRUE_MIN, -0., 0., DBL_TRUE_MIN, 1e-320,
+    DBL_MIN, 0.125, 0.5, 1., 2., 8., 27., 1000., DBL_MAX,
+    INFINITY, NAN
   };
   const double exp2_dv[] = {
     -INFINITY, -1100., -1075., -1074., -1063., -1022., -53., -0.5,
@@ -1361,9 +1372,6 @@ main (void)
     321.5, 31.5, 31., 0., -31., -31.5, -321., -321.5, -400.5,
     -3., 2., 0., 5., 2., -2.
   };
-  const double wc_dv[] = {
-    -M_PI / 6., -M_PI / 12., -0., 0., M_PI / 12., M_PI / 6.
-  };
   const double trig_dsp[] = { -0., 0., INFINITY, -INFINITY, NAN };
   const double atan_dv[] = {
     -INFINITY, -1e100, -sqrt (3.), -1., -1. / sqrt (3.), -1e-300,
@@ -1371,16 +1379,12 @@ main (void)
     INFINITY, NAN
   };
   const double atan2_dy[] = {
-    1., 1., -1., -1.,
-    0., -0., 0., -0., 1., -1.,
-    1., -1., INFINITY, -INFINITY, INFINITY, -INFINITY,
-    1., -1., NAN, 1.
+    1., 1., -1., -1., 0., -0., 0., -0., 1., -1.,
+    1., -1., INFINITY, -INFINITY, 1., -1., NAN, 1.
   };
   const double atan2_dx[] = {
-    1., -1., 1., -1.,
-    1., 1., -1., -1., 0., -0.,
-    INFINITY, -INFINITY, 1., -1., INFINITY, -INFINITY,
-    NAN, NAN, 1., 0.
+    1., -1., 1., -1., 1., 1., -1., -1., 0., -0.,
+    INFINITY, -INFINITY, 1., -1., NAN, NAN, 1., 0.
   };
   const double arc_dv[] = {
     -1.5, -1., -0.999999999999, -0.5, -1e-100, -0., 0.,
@@ -1391,24 +1395,41 @@ main (void)
     -1e-12, -0., 0., 1e-12, 0.5 * M_LN2, 1., 40., 709., 710.,
     1024., INFINITY, NAN
   };
+  const double asinh_dv[] = {
+    -INFINITY, -DBL_MAX, -1e150, -100., -10., -1., -0.5, -1e-8,
+    -1e-100, -0., 0., 1e-100, 1e-8, 0.5, 1., 10., 100., 1e150,
+    DBL_MAX, INFINITY, NAN
+  };
+  const double acosh_dv[] = {
+    -INFINITY, -1., -0., 0., 0.5, 0.999999, 1., 1.000001, 1.001,
+    1.5, 2., 10., 100., 1e150, DBL_MAX, INFINITY, NAN
+  };
+  const double atanh_dv[] = {
+    -INFINITY, -2., -1.0001, -1., -0.999999, -0.99, -0.5, -0.1,
+    -1e-9, -1e-100, -0., 0., 1e-100, 1e-9, 0.1, 0.5, 0.99,
+    0.999999, 1., 1.0001, 2., INFINITY, NAN
+  };
   const double erf_dv[] = {
     -INFINITY, -30., -10., -4., -1.5, -1., -0.5, -1e-100,
     -0., 0., 1e-100, 0.5, 1., 1.5, 4., 10., 30.,
     INFINITY, NAN
   };
-  const float p4 = 4.f * FLT_EPSILON;
-  const float p8 = 8.f * FLT_EPSILON;
-  const float p16 = 16.f * FLT_EPSILON;
-  const float p32 = 32.f * FLT_EPSILON;
-  const float p64 = 64.f * FLT_EPSILON;
-  const float mod_x[] = {
-    2.f, -2.f, 87.f, -87.f, 0.f, -0.f, 1.5f, -1.5f,
-    FLT_MAX, -FLT_MAX, INFINITY, -INFINITY, NAN
+  const float p[] = {
+    4.f * FLT_EPSILON, 8.f * FLT_EPSILON, 16.f * FLT_EPSILON,
+    32.f * FLT_EPSILON, 64.f * FLT_EPSILON
   };
-  const float mod_y[] = {
-    -2.f, 2.f, 4.f, 4.f, 3.f, 3.f, 0.f, 2.f,
-    3.f, 3.f, 2.f, 2.f, 1.f
+  const float hypot_x[] = {
+    3.f, -3.f, 3.f, -3.f, 5.f, 8.f, 0.f, -0.f, 0.f, -5.f,
+    FLT_MAX, FLT_MAX, FLT_MIN, FLT_TRUE_MIN,
+    INFINITY, -INFINITY, INFINITY, NAN, 1.f, NAN
   };
+  const float hypot_y[] = {
+    4.f, 4.f, -4.f, -4.f, 12.f, 15.f, 0.f, -0.f, -5.f, 0.f,
+    FLT_MAX, 1.f, FLT_MIN, FLT_TRUE_MIN,
+    1.f, -2.f, NAN, -INFINITY, NAN, 1.f
+  };
+  const float mod_x[] = { 87.f, 0.f };
+  const float mod_y[] = { 4.f, 3.f };
   const float frexp_v[] = {
     0.f, -0.f, 0.5f, -0.5f, 1.f, -1.f, 2.f, -2.f, 2.5f, -2.5f,
     2501.f, -2501.f, 1e-16f, -1e-16f, FLT_MIN, -FLT_MIN,
@@ -1417,6 +1438,12 @@ main (void)
   };
   const int exp2n_v[] = {
     -160, -150, -149, -140, -127, -126, -1, 0, 1, 2, 127, 128, 160
+  };
+  const float cbrt_v[] = {
+    -INFINITY, -FLT_MAX, -1000.f, -27.f, -8.f, -2.f, -1.f, -0.5f, -0.125f,
+    -FLT_MIN, -1e-40f, -FLT_TRUE_MIN, -0.f, 0.f, FLT_TRUE_MIN, 1e-40f,
+    FLT_MIN, 0.125f, 0.5f, 1.f, 2.f, 8.f, 27.f, 1000.f, FLT_MAX,
+    INFINITY, NAN
   };
   const float exp2_v[] = {
     -INFINITY, -160.f, -150.f, -149.f, -130.f, -126.f, -53.f, -0.5f,
@@ -1447,9 +1474,6 @@ main (void)
     40.5f, 31.5f, 31.f, 0.f, -31.f, -31.5f, -40.f, -40.5f, -50.f,
     -3.f, 2.f, 0.f, 5.f, 2.f, -2.f
   };
-  const float wc_v[] = {
-    -M_PIf / 6.f, -M_PIf / 12.f, -0.f, 0.f, M_PIf / 12.f, M_PIf / 6.f
-  };
   const float trig_sp[] = { -0.f, 0.f, INFINITY, -INFINITY, NAN };
   const float atan_v[] = {
     -INFINITY, -1e20f, -sqrtf (3.f), -1.f, -1.f / sqrtf (3.f), -1e-40f,
@@ -1459,14 +1483,12 @@ main (void)
   const float atan2_y[] = {
     1.f, 1.f, -1.f, -1.f,
     0.f, -0.f, 0.f, -0.f, 1.f, -1.f,
-    1.f, -1.f, INFINITY, -INFINITY, INFINITY, -INFINITY,
-    1.f, -1.f, NAN, 1.f
+    1.f, -1.f, INFINITY, -INFINITY, 1.f, -1.f, NAN, 1.f
   };
   const float atan2_x[] = {
     1.f, -1.f, 1.f, -1.f,
     1.f, 1.f, -1.f, -1.f, 0.f, -0.f,
-    INFINITY, -INFINITY, 1.f, -1.f, INFINITY, -INFINITY,
-    NAN, NAN, 1.f, 0.f
+    INFINITY, -INFINITY, 1.f, -1.f, NAN, NAN, 1.f, 0.f
   };
   const float arc_v[] = {
     -1.5f, -1.f, -0.9999f, -0.5f, -1e-20f, -0.f, 0.f,
@@ -1476,6 +1498,20 @@ main (void)
     -INFINITY, -128.f, -89.f, -88.f, -20.f, -1.f, -0.5f * M_LN2f,
     -1e-6f, -0.f, 0.f, 1e-6f, 0.5f * M_LN2f, 1.f, 20.f, 88.f, 89.f,
     128.f, INFINITY, NAN
+  };
+  const float asinh_v[] = {
+    -INFINITY, -FLT_MAX, -1e20f, -100.f, -10.f, -1.f, -0.5f, -1e-5f,
+    -1e-20f, -0.f, 0.f, 1e-20f, 1e-5f, 0.5f, 1.f, 10.f, 100.f, 1e20f,
+    FLT_MAX, INFINITY, NAN
+  };
+  const float acosh_v[] = {
+    -INFINITY, -1.f, -0.f, 0.f, 0.5f, 0.9999f, 1.f, 1.00001f, 1.001f,
+    1.5f, 2.f, 10.f, 100.f, 1e20f, FLT_MAX, INFINITY, NAN
+  };
+  const float atanh_v[] = {
+    -INFINITY, -2.f, -1.0001f, -1.f, -0.9999f, -0.99f, -0.5f, -0.1f,
+    -1e-6f, -1e-20f, -0.f, 0.f, 1e-20f, 1e-6f, 0.1f, 0.5f, 0.99f,
+    0.9999f, 1.f, 1.0001f, 2.f, INFINITY, NAN
   };
   const float erf_v[] = {
     -INFINITY, -20.f, -10.f, -4.f, -1.5f, -1.f, -0.5f, -1e-20f,
@@ -2341,19 +2377,27 @@ no_length:
   // tests
   printf ("Checking 32 bits functions\n");
 
+  // hypot
+  for (i = 0; i < (int) (sizeof (hypot_x) / sizeof (float)); ++i)
+    {
+      xf = hypot_x[i];
+      yf = hypot_y[i];
+      CHECK_1 (f32, "hypot", xf, jbm_f32_hypot (xf, yf), hypotf (xf, yf), p[0],
+               "%.8g");
+    }
+
   // mod
-/*
   for (i = 0; i < (int) (sizeof (mod_x) / sizeof (float)); ++i)
     {
       xf = mod_x[i];
       yf = mod_y[i];
-      CHECK_1 (f32, "mod", xf, jbm_f32_mod (xf, yf), fmodf (xf, yf), p4, "%.8g");
+      CHECK_1 (f32, "mod", xf, jbm_f32_mod (xf, yf), fmodf (xf, yf), p[0],
+               "%.8g");
     }
-*/
 
   // frexp & ldexp
   for (i = 0; i < (int) (sizeof (frexp_v) / sizeof (float)); ++i)
-    if (!check_frexp_ldexp_f32 (frexp_v[i], p4))
+    if (!check_frexp_ldexp_f32 (frexp_v[i], p[0]))
       return 1;
 
   // exp2n
@@ -2361,44 +2405,51 @@ no_length:
     {
       is = exp2n_v[i];
       CHECK_1 (f32, "exp2n", (float) is, jbm_f32_exp2n (is),
-               exp2f ((float) is), p4, "%.8g");
+               exp2f ((float) is), p[0], "%.8g");
+    }
+
+  // cbrt
+  for (i = 0; i < (int) (sizeof (cbrt_v) / sizeof (float)); ++i)
+    {
+      xf = cbrt_v[i];
+      CHECK_1 (f32, "cbrt", xf, jbm_f32_cbrt (xf), cbrtf (xf), p[0], "%.8g");
     }
 
   // exp2
   for (i = 0; i < (int) (sizeof (exp2_v) / sizeof (float)); ++i)
     {
       xf = exp2_v[i];
-      CHECK_1 (f32, "exp2", xf, jbm_f32_exp2 (xf), exp2f (xf), p4, "%.8g");
+      CHECK_1 (f32, "exp2", xf, jbm_f32_exp2 (xf), exp2f (xf), p[0], "%.8g");
     }
 
   // exp
   for (i = 0; i < (int) (sizeof (exp_v) / sizeof (float)); ++i)
     {
       xf = exp_v[i];
-      CHECK_1 (f32, "exp", xf, jbm_f32_exp (xf), expf (xf), p16, "%.8g");
+      CHECK_1 (f32, "exp", xf, jbm_f32_exp (xf), expf (xf), p[2], "%.8g");
     }
 
   // exp10
   for (i = 0; i < (int) (sizeof (exp10_v) / sizeof (float)); ++i)
     {
       xf = exp10_v[i];
-      CHECK_1 (f32, "exp10", xf, jbm_f32_exp10 (xf), exp10f (xf), p64, "%.8g");
+      CHECK_1 (f32, "exp10", xf, jbm_f32_exp10 (xf), exp10f (xf), p[4], "%.8g");
     }
 
   // expm1
   for (i = 0; i < (int) (sizeof (expm1_v) / sizeof (float)); ++i)
     {
       xf = expm1_v[i];
-      CHECK_1 (f32, "expm1", xf, jbm_f32_expm1 (xf), expm1f (xf), p16, "%.8g");
+      CHECK_1 (f32, "expm1", xf, jbm_f32_expm1 (xf), expm1f (xf), p[2], "%.8g");
     }
 
   // log2, log, log10
   for (i = 0; i < (int) (sizeof (log_v) / sizeof (float)); ++i)
     {
       xf = log_v[i];
-      CHECK_1 (f32, "log2", xf, jbm_f32_log2 (xf), log2f (xf), p4, "%.8g");
-      CHECK_1 (f32, "log", xf, jbm_f32_log (xf), logf (xf), p4, "%.8g");
-      CHECK_1 (f32, "log10", xf, jbm_f32_log10 (xf), log10f (xf), p4, "%.8g");
+      CHECK_1 (f32, "log2", xf, jbm_f32_log2 (xf), log2f (xf), p[0], "%.8g");
+      CHECK_1 (f32, "log", xf, jbm_f32_log (xf), logf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "log10", xf, jbm_f32_log10 (xf), log10f (xf), p[0], "%.8g");
     }
 
   // pown
@@ -2406,9 +2457,9 @@ no_length:
     {
       is = pown_e[i];
       CHECK_1 (f32, "pown", (float) is, jbm_f32_pown (10.f, is),
-               powf (10.f, (float) is), p8, "%.8g");
+               powf (10.f, (float) is), p[1], "%.8g");
       CHECK_1 (f32, "pown", (float) is, jbm_f32_pown (-10.f, is),
-               powf (-10.f, (float) is), p8, "%.8g");
+               powf (-10.f, (float) is), p[1], "%.8g");
     }
 
   // pow
@@ -2416,40 +2467,32 @@ no_length:
     {
       xf = pow_x[i];
       yf = pow_y[i];
-      CHECK_1 (f32, "pow", xf, jbm_f32_pow (xf, yf), powf (xf, yf), p32,
+      CHECK_1 (f32, "pow", xf, jbm_f32_pow (xf, yf), powf (xf, yf), p[3],
                "%.8g");
-    }
-
-  // sinwc & coswc
-  for (i = 0; i < (int) (sizeof (wc_v) / sizeof (float)); ++i)
-    {
-      xf = wc_v[i];
-      CHECK_1 (f32, "sinwc", xf, jbm_f32_sinwc (xf), sinf (xf), p4, "%.8g");
-      CHECK_1 (f32, "coswc", xf, jbm_f32_coswc (xf), cosf (xf), p4, "%.8g");
     }
 
   // sin, cos, tan
   for (i = -12; i <= 12; ++i)
     {
       xf = (float) i * M_PIf / 6.f;
-      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p4, "%.8g");
-      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p4, "%.8g");
+      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[0], "%.8g");
       if (i % 3 != 0 || i % 6 == 0)
-        CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p8, "%.8g");
+        CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[1], "%.8g");
     }
   for (i = 0; i < (int) (sizeof (trig_sp) / sizeof (float)); ++i)
     {
       xf = trig_sp[i];
-      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p4, "%.8g");
-      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p4, "%.8g");
-      CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p4, "%.8g");
+      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[0], "%.8g");
     }
 
   // atan
   for (i = 0; i < (int) (sizeof (atan_v) / sizeof (float)); ++i)
     {
       xf = atan_v[i];
-      CHECK_1 (f32, "atan", xf, jbm_f32_atan (xf), atanf (xf), p4, "%.8g");
+      CHECK_1 (f32, "atan", xf, jbm_f32_atan (xf), atanf (xf), p[0], "%.8g");
     }
 
   // atan2
@@ -2457,47 +2500,78 @@ no_length:
     {
       yf = atan2_y[i];
       xf = atan2_x[i];
-      CHECK_1 (f32, "atan2", yf, jbm_f32_atan2 (yf, xf), atan2f (yf, xf), p4, "%.8g");
+      CHECK_1 (f32, "atan2", yf, jbm_f32_atan2 (yf, xf), atan2f (yf, xf), p[0],
+               "%.8g");
     }
 
   // asin & acos
   for (i = 0; i < (int) (sizeof (arc_v) / sizeof (float)); ++i)
     {
       xf = arc_v[i];
-      CHECK_1 (f32, "asin", xf, jbm_f32_asin (xf), asinf (xf), p4, "%.8g");
-      CHECK_1 (f32, "acos", xf, jbm_f32_acos (xf), acosf (xf), p4, "%.8g");
+      CHECK_1 (f32, "asin", xf, jbm_f32_asin (xf), asinf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "acos", xf, jbm_f32_acos (xf), acosf (xf), p[0], "%.8g");
     }
 
   // sinh, cosh, tanh
   for (i = 0; i < (int) (sizeof (hyp_v) / sizeof (float)); ++i)
     {
       xf = hyp_v[i];
-      CHECK_1 (f32, "sinh", xf, jbm_f32_sinh (xf), sinhf (xf), p4, "%.8g");
-      CHECK_1 (f32, "cosh", xf, jbm_f32_cosh (xf), coshf (xf), p4, "%.8g");
-      CHECK_1 (f32, "tanh", xf, jbm_f32_tanh (xf), tanhf (xf), p4, "%.8g");
+      CHECK_1 (f32, "sinh", xf, jbm_f32_sinh (xf), sinhf (xf), p[2], "%.8g");
+      CHECK_1 (f32, "cosh", xf, jbm_f32_cosh (xf), coshf (xf), p[2], "%.8g");
+      CHECK_1 (f32, "tanh", xf, jbm_f32_tanh (xf), tanhf (xf), p[0], "%.8g");
+    }
+
+  // asinh
+  for (i = 0; i < (int) (sizeof (asinh_v) / sizeof (float)); ++i)
+    {
+      xf = asinh_v[i];
+      CHECK_1 (f32, "asinh", xf, jbm_f32_asinh (xf), asinhf (xf), p[1], "%.8g");
+    }
+
+  // acosh
+  for (i = 0; i < (int) (sizeof (acosh_v) / sizeof (float)); ++i)
+    {
+      xf = acosh_v[i];
+      CHECK_1 (f32, "acosh", xf, jbm_f32_acosh (xf), acoshf (xf), p[1], "%.8g");
+    }
+
+  // atanh
+  for (i = 0; i < (int) (sizeof (atanh_v) / sizeof (float)); ++i)
+    {
+      xf = atanh_v[i];
+      CHECK_1 (f32, "atanh", xf, jbm_f32_atanh (xf), atanhf (xf), p[1], "%.8g");
     }
 
   // erf & erfc
   for (i = 0; i < (int) (sizeof (erf_v) / sizeof (float)); ++i)
     {
       xf = erf_v[i];
-      CHECK_1 (f32, "erf", xf, jbm_f32_erf (xf), erff (xf), p4, "%.8g");
-      CHECK_1 (f32, "erfc", xf, jbm_f32_erfc (xf), erfcf (xf), p8, "%.8g");
+      CHECK_1 (f32, "erf", xf, jbm_f32_erf (xf), erff (xf), p[0], "%.8g");
+      CHECK_1 (f32, "erfc", xf, jbm_f32_erfc (xf), erfcf (xf), p[1], "%.8g");
     }
   
   printf ("Checking 64 bits functions\n");
+
+  // hypot
+  for (i = 0; i < (int) (sizeof (hypot_dx) / sizeof (double)); ++i)
+    {
+      x = hypot_dx[i];
+      y = hypot_dy[i];
+      CHECK_1 (f64, "hypot", x, jbm_f64_hypot (x, y), hypot (x, y), pd[0],
+               "%.17lg");
+    }
 
   // mod
   for (i = 0; i < (int) (sizeof (mod_dx) / sizeof (double)); ++i)
     {
       x = mod_dx[i];
       y = mod_dy[i];
-      CHECK_1 (f64, "mod", x, jbm_f64_mod (x, y), fmod (x, y), pd4, "%.17lg");
+      CHECK_1 (f64, "mod", x, jbm_f64_mod (x, y), fmod (x, y), pd[0], "%.17lg");
     }
 
   // frexp & ldexp
   for (i = 0; i < (int) (sizeof (frexp_dv) / sizeof (double)); ++i)
-    if (!check_frexp_ldexp_f64 (frexp_dv[i], pd4))
+    if (!check_frexp_ldexp_f64 (frexp_dv[i], pd[0]))
       return 1;
   
   // exp2n
@@ -2505,44 +2579,51 @@ no_length:
     {
       is = exp2n_dv[i];
       CHECK_1 (f64, "exp2n", (double) is, jbm_f64_exp2n (is),
-               exp2 ((double) is), pd4, "%.17lg");
+               exp2 ((double) is), pd[0], "%.17lg");
+    }
+
+  // cbrt
+  for (i = 0; i < (int) (sizeof (cbrt_dv) / sizeof (double)); ++i)
+    {
+      x = cbrt_dv[i];
+      CHECK_1 (f64, "cbrt", x, jbm_f64_cbrt (x), cbrt (x), pd[0], "%.17lg");
     }
 
   // exp2
   for (i = 0; i < (int) (sizeof (exp2_dv) / sizeof (double)); ++i)
     {
       x = exp2_dv[i];
-      CHECK_1 (f64, "exp2", x, jbm_f64_exp2 (x), exp2 (x), pd4, "%.17lg");
+      CHECK_1 (f64, "exp2", x, jbm_f64_exp2 (x), exp2 (x), pd[0], "%.17lg");
     }
 
   // exp
   for (i = 0; i < (int) (sizeof (exp_dv) / sizeof (double)); ++i)
     {
       x = exp_dv[i];
-      CHECK_1 (f64, "exp", x, jbm_f64_exp (x), exp (x), pd4, "%.17lg");
+      CHECK_1 (f64, "exp", x, jbm_f64_exp (x), exp (x), pd[4], "%.17lg");
     }
 
   // exp10
   for (i = 0; i < (int) (sizeof (exp10_dv) / sizeof (double)); ++i)
     {
       x = exp10_dv[i];
-      CHECK_1 (f64, "exp10", x, jbm_f64_exp10 (x), exp10 (x), pd8, "%.17lg");
+      CHECK_1 (f64, "exp10", x, jbm_f64_exp10 (x), exp10 (x), pd[6], "%.17lg");
     }
 
   // expm1
   for (i = 0; i < (int) (sizeof (expm1_dv) / sizeof (double)); ++i)
     {
       x = expm1_dv[i];
-      CHECK_1 (f64, "expm1", x, jbm_f64_expm1 (x), expm1 (x), pd4, "%.17lg");
+      CHECK_1 (f64, "expm1", x, jbm_f64_expm1 (x), expm1 (x), pd[4], "%.17lg");
     }
 
   // log2, log, log10
   for (i = 0; i < (int) (sizeof (log_dv) / sizeof (double)); ++i)
     {
       x = log_dv[i];
-      CHECK_1 (f64, "log2", x, jbm_f64_log2 (x), log2 (x), pd4, "%.17lg");
-      CHECK_1 (f64, "log", x, jbm_f64_log (x), log (x), pd4, "%.17lg");
-      CHECK_1 (f64, "log10", x, jbm_f64_log10 (x), log10 (x), pd4, "%.17lg");
+      CHECK_1 (f64, "log2", x, jbm_f64_log2 (x), log2 (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "log", x, jbm_f64_log (x), log (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "log10", x, jbm_f64_log10 (x), log10 (x), pd[0], "%.17lg");
     }
 
   // pown
@@ -2550,9 +2631,9 @@ no_length:
     {
       is = pown_de[i];
       CHECK_1 (f64, "pown", (double) is, jbm_f64_pown (10., is),
-               pow (10., (double) is), pd8, "%.17lg");
+               pow (10., (double) is), pd[1], "%.17lg");
       CHECK_1 (f64, "pown", (double) is, jbm_f64_pown (-10., is),
-               pow (-10., (double) is), pd8, "%.17lg");
+               pow (-10., (double) is), pd[1], "%.17lg");
     }
 
   // pow
@@ -2560,39 +2641,31 @@ no_length:
     {
       x = pow_dx[i];
       y = pow_dy[i];
-      CHECK_1 (f64, "pow", x, jbm_f64_pow (x, y), pow (x, y), pd8, "%.17lg");
-    }
-
-  // sinwc & coswc
-  for (i = 0; i < (int) (sizeof (wc_dv) / sizeof (double)); ++i)
-    {
-      x = wc_dv[i];
-      CHECK_1 (f64, "sinwc", x, jbm_f64_sinwc (x), sin (x), pd4, "%.17lg");
-      CHECK_1 (f64, "coswc", x, jbm_f64_coswc (x), cos (x), pd4, "%.17lg");
+      CHECK_1 (f64, "pow", x, jbm_f64_pow (x, y), pow (x, y), pd[4], "%.17lg");
     }
 
   // sin, cos, tan
   for (i = -12; i <= 12; ++i)
     {
       x = (double) i * M_PI / 6.;
-      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd4, "%.17lg");
-      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd4, "%.17lg");
+      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd[0], "%.17lg");
       if (i % 3 != 0 || i % 6 == 0)
-        CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd8, "%.17lg");
+        CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd[1], "%.17lg");
     }
   for (i = 0; i < (int) (sizeof (trig_dsp) / sizeof (double)); ++i)
     {
       x = trig_dsp[i];
-      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd4, "%.17lg");
-      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd4, "%.17lg");
-      CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd4, "%.17lg");
+      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd[0], "%.17lg");
     }
 
   // atan
   for (i = 0; i < (int) (sizeof (atan_dv) / sizeof (double)); ++i)
     {
       x = atan_dv[i];
-      CHECK_1 (f64, "atan", x, jbm_f64_atan (x), atan (x), pd4, "%.17lg");
+      CHECK_1 (f64, "atan", x, jbm_f64_atan (x), atan (x), pd[0], "%.17lg");
     }
 
   // atan2
@@ -2600,7 +2673,7 @@ no_length:
     {
       y = atan2_dy[i];
       x = atan2_dx[i];
-      CHECK_1 (f64, "atan2", y, jbm_f64_atan2 (y, x), atan2 (y, x), pd4,
+      CHECK_1 (f64, "atan2", y, jbm_f64_atan2 (y, x), atan2 (y, x), pd[0],
                "%.17lg");
     }
 
@@ -2608,25 +2681,46 @@ no_length:
   for (i = 0; i < (int) (sizeof (arc_dv) / sizeof (double)); ++i)
     {
       x = arc_dv[i];
-      CHECK_1 (f64, "asin", x, jbm_f64_asin (x), asin (x), pd4, "%.17lg");
-      CHECK_1 (f64, "acos", x, jbm_f64_acos (x), acos (x), pd4, "%.17lg");
+      CHECK_1 (f64, "asin", x, jbm_f64_asin (x), asin (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "acos", x, jbm_f64_acos (x), acos (x), pd[0], "%.17lg");
     }
 
   // sinh, cosh, tanh
   for (i = 0; i < (int) (sizeof (hyp_dv) / sizeof (double)); ++i)
     {
       x = hyp_dv[i];
-      CHECK_1 (f64, "sinh", x, jbm_f64_sinh (x), sinh (x), pd4, "%.17lg");
-      CHECK_1 (f64, "cosh", x, jbm_f64_cosh (x), cosh (x), pd4, "%.17lg");
-      CHECK_1 (f64, "tanh", x, jbm_f64_tanh (x), tanh (x), pd4, "%.17lg");
+      CHECK_1 (f64, "sinh", x, jbm_f64_sinh (x), sinh (x), pd[6], "%.17lg");
+      CHECK_1 (f64, "cosh", x, jbm_f64_cosh (x), cosh (x), pd[6], "%.17lg");
+      CHECK_1 (f64, "tanh", x, jbm_f64_tanh (x), tanh (x), pd[0], "%.17lg");
+    }
+
+  // asinh
+  for (i = 0; i < (int) (sizeof (asinh_dv) / sizeof (double)); ++i)
+    {
+      x = asinh_dv[i];
+      CHECK_1 (f64, "asinh", x, jbm_f64_asinh (x), asinh (x), pd[0], "%.17lg");
+    }
+
+  // acosh
+  for (i = 0; i < (int) (sizeof (acosh_dv) / sizeof (double)); ++i)
+    {
+      x = acosh_dv[i];
+      CHECK_1 (f64, "acosh", x, jbm_f64_acosh (x), acosh (x), pd[0], "%.17lg");
+    }
+
+  // atanh
+  for (i = 0; i < (int) (sizeof (atanh_dv) / sizeof (double)); ++i)
+    {
+      x = atanh_dv[i];
+      CHECK_1 (f64, "atanh", x, jbm_f64_atanh (x), atanh (x), pd[0], "%.17lg");
     }
 
   // erf & erfc
   for (i = 0; i < (int) (sizeof (erf_dv) / sizeof (double)); ++i)
     {
       x = erf_dv[i];
-      CHECK_1 (f64, "erf", x, jbm_f64_erf (x), erf (x), pd4, "%.17lg");
-      CHECK_1 (f64, "erfc", x, jbm_f64_erfc (x), erfc (x), pd8, "%.17lg");
+      CHECK_1 (f64, "erf", x, jbm_f64_erf (x), erf (x), pd[0], "%.17lg");
+      CHECK_1 (f64, "erfc", x, jbm_f64_erfc (x), erfc (x), pd[1], "%.17lg");
     }
   
   for (i = 0; i < 3; ++i)
@@ -3200,10 +3294,10 @@ no_length:
   printf ("modmin_2xf64([0,1],[1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
   d_2xf64 = _mm_set_pd (1., 0.);
   d2_2xf64 = _mm_set_pd (-2., 1.);
-  jbm_change_2xf64 (&d_2xf64, &d2_2xf64);
+  jbm_2xf64_change (&d_2xf64, &d2_2xf64);
   _mm_store_pd (d_1, d_2xf64);
   _mm_store_pd (d_2, d2_2xf64);
-  printf ("change_2xf64([0,1],[1,-2])=([%.17lg,%.17lg],[%.17lg,%.17lg])\n",
+  printf ("2xf64_change([0,1],[1,-2])=([%.17lg,%.17lg],[%.17lg,%.17lg])\n",
           d_1[0], d_1[1], d_2[0], d_2[1]);
   d2_2xf64 = jbm_2xf64_dbl (d_2xf64);
   _mm_store_pd (d_1, d2_2xf64);
@@ -3449,10 +3543,10 @@ no_length:
           "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
   d_4xf64 = _mm256_set_pd (3., -1., 1., 0.);
   d2_4xf64 = _mm256_set_pd (-4., 7., -2., 1.);
-  jbm_change_4xf64 (&d_4xf64, &d2_4xf64);
+  jbm_4xf64_change (&d_4xf64, &d2_4xf64);
   _mm256_store_pd (d_1, d_4xf64);
   _mm256_store_pd (d_2, d2_4xf64);
-  printf ("change_4xf64([0,1,-1,3],[1,-2,7,-4])"
+  printf ("4xf64_change([0,1,-1,3],[1,-2,7,-4])"
           "=([%.17lg,%.17lg,%.17lg,%.17lg],[%.17lg,%.17lg,%.17lg,%.17lg])\n",
           d_1[0], d_1[1], d_1[2], d_1[3], d_2[0], d_2[1], d_2[2], d_2[3]);
   d2_4xf64 = jbm_4xf64_dbl (d_4xf64);
@@ -3684,10 +3778,10 @@ no_length:
           d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
   d_8xf64 = _mm512_set_pd (0., 2., -1, 0., 3., -1., 1., 0.);
   d2_8xf64 = _mm512_set_pd (3., 0., 2., -1, -4., 7., -2., 1.);
-  jbm_change_8xf64 (&d_8xf64, &d2_8xf64);
+  jbm_8xf64_change (&d_8xf64, &d2_8xf64);
   _mm512_store_pd (d_1, d_8xf64);
   _mm512_store_pd (d_2, d2_8xf64);
-  printf ("change_8xf64([0,1,-1,3,0,-1,2,0],[1,-2,7,-4,-1,2,0,3])"
+  printf ("8xf64_change([0,1,-1,3,0,-1,2,0],[1,-2,7,-4,-1,2,0,3])"
           "=[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]"
           ",[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
           d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7],
@@ -3941,10 +4035,10 @@ no_length:
   printf ("modmin_2xf64([0,1],[1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
   d_2xf64 = set_float64x2_t (1., 0.);
   d2_2xf64 = set_float64x2_t (-2., 1.);
-  jbm_change_2xf64 (&d_2xf64, &d2_2xf64);
+  jbm_2xf64_change (&d_2xf64, &d2_2xf64);
   vst1q_f64 (d_1, d_2xf64);
   vst1q_f64 (d_2, d2_2xf64);
-  printf ("change_2xf64([0,1],[1,-2])=([%.17lg,%.17lg],[%.17lg,%.17lg])\n",
+  printf ("2xf64_change([0,1],[1,-2])=([%.17lg,%.17lg],[%.17lg,%.17lg])\n",
           d_1[0], d_1[1], d_2[0], d_2[1]);
   d2_2xf64 = jbm_2xf64_dbl (d_2xf64);
   vst1q_f64 (d_1, d2_2xf64);

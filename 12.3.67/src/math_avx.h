@@ -260,6 +260,28 @@ jbm_8xf32_reciprocal (const __m256 x)   ///< __m256 vector.
 }
 
 /**
+ * Function to calculate the double of a __m256 vector.
+ *
+ * \return __m256 double.
+ */
+static inline __m256
+jbm_8xf32_dbl (const __m256 x)  ///< __m256d vector.
+{
+  return _mm256_add_ps (x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a __m256 vector.
+ *
+ * \return __m256 vector square.
+ */
+static inline __m256
+jbm_8xf32_sqr (const __m256 x)  ///< __m256 vector.
+{
+  return _mm256_mul_ps (x, x);
+}
+
+/**
  * Function to calculate the sign of a __m256 vector.
  *
  * \return sign vector (__m256).
@@ -307,7 +329,23 @@ static inline __m256
 jbm_8xf32_hypot (const __m256 x,        ///< 1st __m256 vector.
                  const __m256 y)        ///< 2nd __m256 vector.
 {
-  return _mm256_sqrt_ps (_mm256_fmadd_ps (x, x, _mm256_mul_ps (y, y)));
+  const __m256 vinf = _mm256_set1_ps (INFINITY);
+  const __m256 ax = jbm_8xf32_abs (x);
+  const __m256 ay = jbm_8xf32_abs (y);
+  const __m256 a = _mm256_max_ps (ax, ay);
+  const __m256 b = _mm256_min_ps (ax, ay);
+  const __m256 t
+    = _mm256_andnot_ps (_mm256_cmp_ps (a, _mm256_setzero_ps (), _CMP_EQ_OQ),
+                        _mm256_div_ps (b, a));
+  return
+    _mm256_blendv_ps
+    (_mm256_blendv_ps
+     (_mm256_mul_ps (a,
+                     _mm256_sqrt_ps (_mm256_fmadd_ps (t, t,
+                                                      _mm256_set1_ps (1.f)))),
+      _mm256_add_ps (ax, ay), _mm256_cmp_ps (ax, ay, _CMP_UNORD_Q)), vinf,
+     _mm256_or_ps (_mm256_cmp_ps (ax, vinf, _CMP_EQ_OQ),
+                   _mm256_cmp_ps (ay, vinf, _CMP_EQ_OQ)));
 }
 
 /**
@@ -363,7 +401,7 @@ jbm_8xf32_frexp (const __m256 x,        ///< __m256 vector.
   is_sub = _mm256_and_si256 (is_finite, _mm256_cmpeq_epi32 (exp, zi));
   y.x = _mm256_blendv_ps (y.x,
                           _mm256_mul_ps (y.x, _mm256_set1_ps (0x1p23f)),
-                          _mm256_castsi256_ps (is_sub));
+                          (__m256) is_sub);
   exp = _mm256_blendv_epi8 (exp,
                             _mm256_sub_epi32 (_mm256_srli_epi32 (y.i, 23),
                                               _mm256_set1_epi32 (23)), is_sub);
@@ -373,7 +411,7 @@ jbm_8xf32_frexp (const __m256 x,        ///< __m256 vector.
   y.i
     = _mm256_or_si256 (vbias, _mm256_and_si256 (y.i, JBM_8xF32_BITS_MANTISSA));
   y.x = jbm_8xf32_copysign (y.x, x);
-  return _mm256_blendv_ps (x, y.x, _mm256_castsi256_ps (is_finite));
+  return _mm256_blendv_ps (x, y.x, (__m256) is_finite);
 #endif
 }
 
@@ -432,165 +470,6 @@ jbm_8xf32_ldexp (const __m256 x,        ///< __m256 vector.
   s2.i = _mm256_slli_epi32 (_mm256_add_epi32 (e2, v127), 23);
   return _mm256_mul_ps (_mm256_mul_ps (x, s1.x), s2.x);
 #endif
-}
-
-/**
- * Function to check small __m256 vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline __m256
-jbm_8xf32_small (const __m256 x)        ///< __m256 vector.
-{
-  return _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (FLT_EPSILON),
-                        _CMP_LT_OS);
-}
-
-/**
- * Function to calculate the __m256 vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin __m256 vector.
- */
-static inline __m256
-jbm_8xf32_modmin (const __m256 a,       ///< 1st __m256d vector.
-                  const __m256 b)       ///< 2nd __m256d vector.
-{
-  const __m256 z = _mm256_setzero_ps ();
-  const __m256 aa = jbm_8xf32_abs (a);
-  const __m256 ab = jbm_8xf32_abs (b);
-  __m256 y = _mm256_blendv_ps (b, a, _mm256_cmp_ps (aa, ab, _CMP_LT_OQ));
-  return _mm256_blendv_ps (y, z, _mm256_xor_ps (a, b));
-}
-
-/**
- * Function to interchange 2 __m256 vectors.
- */
-static inline void
-jbm_change_8xf32 (__m256 *restrict a,   ///< 1st __m256 vector pointer.
-                  __m256 *restrict b)   ///< 2nd __m256 vector pointer.
-{
-  __m256 c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a __m256 vector.
- *
- * \return __m256 double.
- */
-static inline __m256
-jbm_8xf32_dbl (const __m256 x)  ///< __m256d vector.
-{
-  return _mm256_add_ps (x, x);
-}
-
-/**
- * Function to calculate the square of the components of a __m256 vector.
- *
- * \return __m256 vector square.
- */
-static inline __m256
-jbm_8xf32_sqr (const __m256 x)  ///< __m256 vector.
-{
-  return _mm256_mul_ps (x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 __m256 vectors of 2D points.
- *
- * \return __m256 vector of y-coordinates of the extrapolated points.
- */
-static inline __m256
-jbm_8xf32_extrapolate (const __m256 x,
-                       ///< __m256 vector of x-coordinates of the extrapolated
-                       ///< points.
-                       const __m256 x1,
-                       ///< __m256 vector of x-coordinates of the 1st points.
-                       const __m256 x2,
-                       ///< __m256 vector of x-coordinates of the 2nd points.
-                       const __m256 y1,
-                       ///< __m256 vector of y-coordinates of the 1st points.
-                       const __m256 y2)
-                     ///< __m256 vector of y-coordinates of the 2nd points.
-{
-  return _mm256_fmadd_ps (_mm256_sub_ps (x, x1),
-                          _mm256_div_ps (_mm256_sub_ps (y2, y1),
-                                         _mm256_sub_ps (x2, x1)), y1);
-}
-
-/**
- * Function to perform an interpolation between 2 __m256 vectors of 2D points.
- *
- * \return __m256 vector of y-coordinates of the interpolated points.
- */
-static inline __m256
-jbm_8xf32_interpolate (const __m256 x,
-                       ///< __m256 vector of x-coordinates of the interpolated
-                       ///< points.
-                       const __m256 x1,
-                       ///< __m256 vector of x-coordinates of the 1st points.
-                       const __m256 x2,
-                       ///< __m256 vector of x-coordinates of the 2nd points.
-                       const __m256 y1,
-                       ///< __m256 vector of y-coordinates of the 1st points.
-                       const __m256 y2)
-                     ///< __m256 vector of y-coordinates of the 2nd points.
-{
-  __m256 k;
-  k = jbm_8xf32_extrapolate (x, x1, x2, y1, y2);
-  k = _mm256_blendv_ps (y1, k, _mm256_cmp_ps (x, x1, _CMP_GT_OS));
-  return _mm256_blendv_ps (y2, k, _mm256_cmp_ps (x, x2, _CMP_LT_OS));
-}
-
-/**
- * Function to calculate the length of a __m256 vector of 2D segments.
- *
- * \return __m256 vector of segment lengths.
- */
-static inline __m256
-jbm_8xf32_v2_length (const __m256 x1,
-///< __m256 vector of x-coordinates of the 1st points defining the segment.
-                     const __m256 y1,
-///< __m256 vector of y-coordinates of the 1st points defining the segment.
-                     const __m256 x2,
-///< __m256 vector of x-coordinates of the 2nd points defining the segment.
-                     const __m256 y2)
-///< __m256 vector of y-coordinates of the 2nd points defining the segment.
-{
-  return jbm_8xf32_hypot (_mm256_sub_ps (x2, x1), _mm256_sub_ps (y2, y1));
-}
-
-/**
- * Function to calculate the length of a __m256 vector of 3D segments.
- *
- * \return __m256 vector of segment lengths.
- */
-static inline __m256
-jbm_8xf32_v3_length (const __m256 x1,
-///< __m256 vector of x-coordinates of the 1st points defining the segments.
-                     const __m256 y1,
-///< __m256 vector of y-coordinates of the 1st points defining the segments.
-                     const __m256 z1,
-///< __m256 vector of z-coordinates of the 1st points defining the segments.
-                     const __m256 x2,
-///< __m256 vector of x-coordinates of the 2nd points defining the segments.
-                     const __m256 y2,
-///< __m256 vector of y-coordinates of the 2nd points defining the segments.
-                     const __m256 z2)
-///< __m256 vector of z-coordinates of the 2nd points defining the segments.
-{
-  __m256 dx, dy, dz;
-  dx = jbm_8xf32_sqr (_mm256_sub_ps (x2, x1));
-  dy = _mm256_sub_ps (y2, y1);
-  dy = _mm256_fmadd_ps (dy, dy, dx);
-  dz = _mm256_sub_ps (z2, z1);
-  return _mm256_sqrt_ps (_mm256_fmadd_ps (dz, dz, dy));
 }
 
 /**
@@ -7099,13 +6978,10 @@ jbm_8xf32_cbrt (const __m256 x) ///< __m256 vector.
                             s, JBM_8xF32_CBRT4);
 #else
   s = _mm256_blendv_ps (s, JBM_8xF32_CBRT2,
-                        _mm256_castsi256_ps (_mm256_cmpeq_epi32 (r,
-                                                                 _mm256_set1_epi32
-                                                                 (1))));
+                        (__m256) _mm256_cmpeq_epi32 (r, _mm256_set1_epi32 (1)));
   s =
     _mm256_blendv_ps (s, JBM_8xF32_CBRT4,
-                      _mm256_castsi256_ps (_mm256_cmpeq_epi32
-                                           (r, _mm256_set1_epi32 (2))));
+                      (__m256) _mm256_cmpeq_epi32 (r, _mm256_set1_epi32 (2)));
 #endif
   return
     _mm256_blendv_ps
@@ -7255,7 +7131,7 @@ jbm_8xf32_log2 (const __m256 x) ///< __m256 vector.
   y = jbm_8xf32_frexp (x, &e);
   m = _mm256_cmp_ps (y, _mm256_set1_ps (M_SQRT1_2f), _CMP_LT_OQ);
   y = _mm256_add_ps (y, _mm256_and_ps (m, y));
-  e = _mm256_sub_epi32 (e, _mm256_and_si256 (_mm256_castps_si256 (m),
+  e = _mm256_sub_epi32 (e, _mm256_and_si256 ((__m256i) m,
                                              _mm256_set1_epi32 (1)));
   y = _mm256_add_ps (jbm_8xf32_log2wc (_mm256_sub_ps (y,
                                                       _mm256_set1_ps (1.f))),
@@ -7328,33 +7204,6 @@ jbm_8xf32_pow (const __m256 x,  ///< __m256 vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (__m256)
- *
- * \return function value (__m256).
- */
-static inline __m256
-jbm_8xf32_sinwc (const __m256 x)
-                 ///< __m256 vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return
-    _mm256_mul_ps (x, jbm_8xf32_polynomial_3 (jbm_8xf32_sqr (x), K_SINWC_F32));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (__m256):
- *
- * \return function value (__m256).
- */
-static inline __m256
-jbm_8xf32_coswc (const __m256 x)
-                 ///< __m256 vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_8xf32_polynomial_3 (jbm_8xf32_sqr (x), K_COSWC_F32);
-}
-
-/**
  * Function to calculate the well-conditioned function tan(x) for x in
  * [-pi/4,pi/4].
  *
@@ -7370,7 +7219,7 @@ jbm_8xf32_tanwc (const __m256 x)
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_8xf32_sinwc approximation (__m256).
+ * x in [-pi/4,pi/4] (__m256).
  */
 static inline void
 jbm_8xf32_sincoswc (const __m256 x,
@@ -7401,55 +7250,51 @@ jbm_8xf32_trig (const __m256 x, ///< __m256 vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_8xf32_sinwc and
- * jbm_8xf32_coswc approximations (__m256).
+ * Function to calculate the function sin(x) from jbm_8xf32_sincoswc
+ * approximations (__m256).
  *
  * \return function value (__m256).
  */
 static inline __m256
 jbm_8xf32_sin (const __m256 x)  ///< __m256 vector.
 {
-  __m256 y, s, c;
+  __m256 s, c;
   __m256i q;
-  y = jbm_8xf32_trig (x, &q);
-  jbm_8xf32_sincoswc (y, &s, &c);
-  y = _mm256_blendv_ps
-    (s, c,
-     _mm256_castsi256_ps
-     (_mm256_slli_epi32 (_mm256_and_si256 (q, _mm256_set1_epi32 (1)), 31)));
+  jbm_8xf32_sincoswc (jbm_8xf32_trig (x, &q), &s, &c);
   return
-    _mm256_xor_ps
-    (y, _mm256_castsi256_ps
-     (_mm256_slli_epi32 (_mm256_and_si256 (q, _mm256_set1_epi32 (2)), 30)));
+  _mm256_blendv_ps
+  (_mm256_xor_ps (_mm256_blendv_ps (s, c, (__m256) _mm256_slli_epi32 (q, 31)),
+                  _mm256_and_ps ((__m256) _mm256_slli_epi32 (q, 30),
+                                 _mm256_set1_ps (-0.f))), _mm256_sub_ps (x, x),
+   _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (INFINITY), _CMP_EQ_OQ));
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf32_sinwc and
- * jbm_8xf32_coswc approximations (__m256).
+ * Function to calculate the function cos(x) from jbm_8xf32_sincoswc
+ * approximations (__m256).
  *
  * \return function value (__m256).
  */
 static inline __m256
 jbm_8xf32_cos (const __m256 x)  ///< __m256 vector.
 {
-  const __m256i v1 = _mm256_set1_epi32 (1);
-  __m256 y, s, c;
+  __m256 s, c;
   __m256i q;
-  y = jbm_8xf32_trig (x, &q);
-  jbm_8xf32_sincoswc (y, &s, &c);
-  y = _mm256_blendv_ps
-    (c, s, _mm256_castsi256_ps (_mm256_slli_epi32 (_mm256_and_si256 (q, v1),
-                                                   31)));
+  jbm_8xf32_sincoswc (jbm_8xf32_trig (x, &q), &s, &c);
   return
-    _mm256_xor_ps
-    (y, _mm256_castsi256_ps
-     (_mm256_slli_epi32 (_mm256_and_si256 (_mm256_add_epi32 (q, v1),
-                                           _mm256_set1_epi32 (2)), 30)));
+    _mm256_blendv_ps
+    (_mm256_xor_ps
+     (_mm256_blendv_ps (c, s, (__m256) _mm256_slli_epi32 (q, 31)),
+      _mm256_and_ps
+      ((__m256)
+       _mm256_slli_epi32 (_mm256_add_epi32 (q, _mm256_set1_epi32 (1)), 30),
+       _mm256_set1_ps (-0.f))), _mm256_sub_ps (x, x),
+     _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (INFINITY), _CMP_EQ_OQ));
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_8xf32_sinwc and jbm_8xf32_coswc approximations (__m256).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_8xf32_sincoswc
+ * approximations (__m256).
  */
 static inline void
 jbm_8xf32_sincos (const __m256 x,
@@ -7457,22 +7302,25 @@ jbm_8xf32_sincos (const __m256 x,
                   __m256 *s,    ///< pointer to the sin function value (__m256).
                   __m256 *c)    ///< pointer to the cos function value (__m256).
 {
-  const __m256i v1 = _mm256_set1_epi32 (1);
-  const __m256i v2 = _mm256_set1_epi32 (2);
-  __m256 y, s1, c1, s2, c2, m;
+  const __m256 vn0 = _mm256_set1_ps (-0.f);
+  const __m256 vnan = _mm256_sub_ps (x, x);
+  const __m256 is_inf
+    = _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (INFINITY), _CMP_EQ_OQ);
+  __m256 sr, cr, m;
   __m256i q;
-  y = jbm_8xf32_trig (x, &q);
-  jbm_8xf32_sincoswc (y, &s1, &c1);
-  m = _mm256_castsi256_ps (_mm256_slli_epi32 (_mm256_and_si256 (q, v1), 31));
-  s2 = _mm256_blendv_ps (s1, c1, m);
-  c2 = _mm256_blendv_ps (c1, s1, m);
-  *s = _mm256_xor_ps
-    (s2,
-     _mm256_castsi256_ps (_mm256_slli_epi32 (_mm256_and_si256 (q, v2), 30)));
-  *c = _mm256_xor_ps
-    (c2,
-     _mm256_castsi256_ps
-     (_mm256_slli_epi32 (_mm256_and_si256 (_mm256_add_epi32 (q, v1), v2), 30)));
+  jbm_8xf32_sincoswc (jbm_8xf32_trig (x, &q), &sr, &cr);
+  m = (__m256) _mm256_slli_epi32 (q, 31);
+  *s = _mm256_blendv_ps
+    (_mm256_xor_ps (_mm256_blendv_ps (sr, cr, m),
+                    _mm256_and_ps ((__m256) _mm256_slli_epi32 (q, 30), vn0)),
+     vnan, is_inf);
+  *c = _mm256_blendv_ps
+    (_mm256_xor_ps
+     (_mm256_blendv_ps (cr, sr, m),
+     _mm256_and_ps ((__m256)
+                    _mm256_slli_epi32 (_mm256_add_epi32 (q,
+                                                         _mm256_set1_epi32 (1)),
+                                       30), vn0)), vnan, is_inf);
 }
 
 /**
@@ -7490,8 +7338,8 @@ jbm_8xf32_tan (const __m256 x)  ///< __m256 vector.
   return
     _mm256_blendv_ps
     (y, _mm256_div_ps (_mm256_set1_ps (-1.f), y),
-     _mm256_castsi256_ps
-     (_mm256_slli_epi32 (_mm256_and_si256 (q, _mm256_set1_epi32 (1)), 31)));
+     (__m256)
+     _mm256_slli_epi32 (_mm256_and_si256 (q, _mm256_set1_epi32 (1)), 31));
 }
 
 /**
@@ -7542,8 +7390,7 @@ jbm_8xf32_atan2 (const __m256 y,        ///< __m256 y component.
   return
     _mm256_blendv_ps
     (f, g,
-     _mm256_and_ps
-     (x, _mm256_castsi256_ps (_mm256_set1_epi32 ((int) JBM_F32_BITS_SIGN))));
+     _mm256_and_ps (x, (__m256) _mm256_set1_epi32 ((int) JBM_F32_BITS_SIGN)));
 }
 
 /**
@@ -7609,10 +7456,10 @@ jbm_8xf32_sinh (const __m256 x) ///< __m256 vector.
 static inline __m256
 jbm_8xf32_cosh (const __m256 x) ///< __m256 vector.
 {
-  __m256 f;
-  f = jbm_8xf32_exp (x);
-  return _mm256_mul_ps (_mm256_set1_ps (0.5f),
-                        _mm256_add_ps (f, jbm_8xf32_reciprocal (f)));
+  const __m256 h
+    = jbm_8xf32_exp (_mm256_sub_ps (jbm_8xf32_abs (x),
+                                    _mm256_set1_ps (M_LN2f)));
+  return _mm256_add_ps (h, _mm256_div_ps (_mm256_set1_ps (0.25f), h));
 }
 
 /**
@@ -7754,6 +7601,143 @@ jbm_8xf32_erfc (const __m256 x) ///< __m256 vector.
     (_mm256_blendv_ps
      (wc, _mm256_sub_ps (u2, cwc), _mm256_cmp_ps (ax, u, _CMP_GT_OS)), cwc,
      _mm256_cmp_ps (x, u, _CMP_GT_OS));
+}
+
+/**
+ * Function to check small __m256 vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline __m256
+jbm_8xf32_small (const __m256 x)        ///< __m256 vector.
+{
+  return _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (FLT_EPSILON),
+                        _CMP_LT_OS);
+}
+
+/**
+ * Function to calculate the __m256 vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin __m256 vector.
+ */
+static inline __m256
+jbm_8xf32_modmin (const __m256 a,       ///< 1st __m256d vector.
+                  const __m256 b)       ///< 2nd __m256d vector.
+{
+  const __m256 z = _mm256_setzero_ps ();
+  const __m256 aa = jbm_8xf32_abs (a);
+  const __m256 ab = jbm_8xf32_abs (b);
+  __m256 y = _mm256_blendv_ps (b, a, _mm256_cmp_ps (aa, ab, _CMP_LT_OQ));
+  return _mm256_blendv_ps (y, z, _mm256_xor_ps (a, b));
+}
+
+/**
+ * Function to interchange 2 __m256 vectors.
+ */
+static inline void
+jbm_8xf32_change (__m256 *restrict a,   ///< 1st __m256 vector pointer.
+                  __m256 *restrict b)   ///< 2nd __m256 vector pointer.
+{
+  __m256 c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 __m256 vectors of 2D points.
+ *
+ * \return __m256 vector of y-coordinates of the extrapolated points.
+ */
+static inline __m256
+jbm_8xf32_extrapolate (const __m256 x,
+                       ///< __m256 vector of x-coordinates of the extrapolated
+                       ///< points.
+                       const __m256 x1,
+                       ///< __m256 vector of x-coordinates of the 1st points.
+                       const __m256 x2,
+                       ///< __m256 vector of x-coordinates of the 2nd points.
+                       const __m256 y1,
+                       ///< __m256 vector of y-coordinates of the 1st points.
+                       const __m256 y2)
+                     ///< __m256 vector of y-coordinates of the 2nd points.
+{
+  return _mm256_fmadd_ps (_mm256_sub_ps (x, x1),
+                          _mm256_div_ps (_mm256_sub_ps (y2, y1),
+                                         _mm256_sub_ps (x2, x1)), y1);
+}
+
+/**
+ * Function to perform an interpolation between 2 __m256 vectors of 2D points.
+ *
+ * \return __m256 vector of y-coordinates of the interpolated points.
+ */
+static inline __m256
+jbm_8xf32_interpolate (const __m256 x,
+                       ///< __m256 vector of x-coordinates of the interpolated
+                       ///< points.
+                       const __m256 x1,
+                       ///< __m256 vector of x-coordinates of the 1st points.
+                       const __m256 x2,
+                       ///< __m256 vector of x-coordinates of the 2nd points.
+                       const __m256 y1,
+                       ///< __m256 vector of y-coordinates of the 1st points.
+                       const __m256 y2)
+                     ///< __m256 vector of y-coordinates of the 2nd points.
+{
+  __m256 k;
+  k = jbm_8xf32_extrapolate (x, x1, x2, y1, y2);
+  k = _mm256_blendv_ps (y1, k, _mm256_cmp_ps (x, x1, _CMP_GT_OS));
+  return _mm256_blendv_ps (y2, k, _mm256_cmp_ps (x, x2, _CMP_LT_OS));
+}
+
+/**
+ * Function to calculate the length of a __m256 vector of 2D segments.
+ *
+ * \return __m256 vector of segment lengths.
+ */
+static inline __m256
+jbm_8xf32_v2_length (const __m256 x1,
+///< __m256 vector of x-coordinates of the 1st points defining the segment.
+                     const __m256 y1,
+///< __m256 vector of y-coordinates of the 1st points defining the segment.
+                     const __m256 x2,
+///< __m256 vector of x-coordinates of the 2nd points defining the segment.
+                     const __m256 y2)
+///< __m256 vector of y-coordinates of the 2nd points defining the segment.
+{
+  return jbm_8xf32_hypot (_mm256_sub_ps (x2, x1), _mm256_sub_ps (y2, y1));
+}
+
+/**
+ * Function to calculate the length of a __m256 vector of 3D segments.
+ *
+ * \return __m256 vector of segment lengths.
+ */
+static inline __m256
+jbm_8xf32_v3_length (const __m256 x1,
+///< __m256 vector of x-coordinates of the 1st points defining the segments.
+                     const __m256 y1,
+///< __m256 vector of y-coordinates of the 1st points defining the segments.
+                     const __m256 z1,
+///< __m256 vector of z-coordinates of the 1st points defining the segments.
+                     const __m256 x2,
+///< __m256 vector of x-coordinates of the 2nd points defining the segments.
+                     const __m256 y2,
+///< __m256 vector of y-coordinates of the 2nd points defining the segments.
+                     const __m256 z2)
+///< __m256 vector of z-coordinates of the 2nd points defining the segments.
+{
+  __m256 dx, dy, dz;
+  dx = jbm_8xf32_sqr (_mm256_sub_ps (x2, x1));
+  dy = _mm256_sub_ps (y2, y1);
+  dy = _mm256_fmadd_ps (dy, dy, dx);
+  dz = _mm256_sub_ps (z2, z1);
+  return _mm256_sqrt_ps (_mm256_fmadd_ps (dz, dz, dy));
 }
 
 /**
@@ -8283,6 +8267,28 @@ jbm_4xf64_reciprocal (const __m256d x)  ///< __m256d vector.
 }
 
 /**
+ * Function to calculate the double of a __m256d vector.
+ *
+ * \return __m256d double.
+ */
+static inline __m256d
+jbm_4xf64_dbl (const __m256d x) ///< __m256d vector.
+{
+  return _mm256_add_pd (x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a __m256d vector.
+ *
+ * \return __m256d vector square.
+ */
+static inline __m256d
+jbm_4xf64_sqr (const __m256d x) ///< __m256d vector.
+{
+  return _mm256_mul_pd (x, x);
+}
+
+/**
  * Function to calculate the sign of a __m256d vector.
  *
  * \return sign vector (__m256d).
@@ -8330,7 +8336,23 @@ static inline __m256d
 jbm_4xf64_hypot (const __m256d x,       ///< 1st __m256d vector.
                  const __m256d y)       ///< 2nd __m256d vector.
 {
-  return _mm256_sqrt_pd (_mm256_fmadd_pd (x, x, _mm256_mul_pd (y, y)));
+  const __m256d vinf = _mm256_set1_pd (INFINITY);
+  const __m256d ax = jbm_4xf64_abs (x);
+  const __m256d ay = jbm_4xf64_abs (y);
+  const __m256d a = _mm256_max_pd (ax, ay);
+  const __m256d b = _mm256_min_pd (ax, ay);
+  const __m256d t
+    = _mm256_andnot_pd (_mm256_cmp_pd (a, _mm256_setzero_pd (), _CMP_EQ_OQ),
+                        _mm256_div_pd (b, a));
+  return
+    _mm256_blendv_pd
+    (_mm256_blendv_pd
+     (_mm256_mul_pd (a,
+                     _mm256_sqrt_pd (_mm256_fmadd_pd (t, t,
+                                                      _mm256_set1_pd (1.)))),
+      _mm256_add_pd (ax, ay), _mm256_cmp_pd (ax, ay, _CMP_UNORD_Q)), vinf,
+     _mm256_or_pd (_mm256_cmp_pd (ax, vinf, _CMP_EQ_OQ),
+                   _mm256_cmp_pd (ay, vinf, _CMP_EQ_OQ)));
 }
 
 /**
@@ -8387,7 +8409,7 @@ jbm_4xf64_frexp (const __m256d x,       ///< __m256d vector.
   is_sub = _mm256_and_si256 (is_finite, _mm256_cmpeq_epi64 (exp, zi));
   y.x = _mm256_blendv_pd (y.x,
                           _mm256_mul_pd (y.x, _mm256_set1_pd (0x1p52)),
-                          _mm256_castsi256_pd (is_sub));
+                          (__m256d) is_sub);
   exp = _mm256_blendv_epi8 (exp,
                             _mm256_sub_epi64 (_mm256_srli_epi64 (y.i, 52),
                                               _mm256_set1_epi64x (52ll)),
@@ -8398,7 +8420,7 @@ jbm_4xf64_frexp (const __m256d x,       ///< __m256d vector.
   y.i
     = _mm256_or_si256 (vbias, _mm256_and_si256 (y.i, JBM_4xF64_BITS_MANTISSA));
   y.x = jbm_4xf64_copysign (y.x, x);
-  return _mm256_blendv_pd (x, y.x, _mm256_castsi256_pd (is_finite));
+  return _mm256_blendv_pd (x, y.x, (__m256d) is_finite);
 #endif
 }
 
@@ -8466,166 +8488,6 @@ jbm_4xf64_ldexp (const __m256d x,       ///< __m256d vector.
                          v1023), 52);
   return _mm256_mul_pd (_mm256_mul_pd (x, s1.x), s2.x);
 #endif
-}
-
-/**
- * Function to check small __m256d vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline __m256d
-jbm_4xf64_small (const __m256d x)       ///< __m256d vector.
-{
-  return _mm256_cmp_pd (jbm_4xf64_abs (x), _mm256_set1_pd (DBL_EPSILON),
-                        _CMP_LT_OS);
-}
-
-/**
- * Function to calculate the __m256d vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin __m256d vector.
- */
-static inline __m256d
-jbm_4xf64_modmin (const __m256d a,      ///< 1st __m256d vector.
-                  const __m256d b)      ///< 2nd __m256d vector.
-{
-  const __m256d z = _mm256_setzero_pd ();
-  const __m256d aa = jbm_4xf64_abs (a);
-  const __m256d ab = jbm_4xf64_abs (b);
-  __m256d y = _mm256_blendv_pd (b, a, _mm256_cmp_pd (aa, ab, _CMP_LT_OQ));
-  return _mm256_blendv_pd (y, z, _mm256_xor_pd (a, b));
-}
-
-/**
- * Function to interchange 2 __m256d vectors.
- */
-static inline void
-jbm_change_4xf64 (__m256d *restrict a,  ///< 1st __m256d vector pointer.
-                  __m256d *restrict b)  ///< 2nd __m256d vector pointer.
-{
-  __m256d c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a __m256d vector.
- *
- * \return __m256d double.
- */
-static inline __m256d
-jbm_4xf64_dbl (const __m256d x) ///< __m256d vector.
-{
-  return _mm256_add_pd (x, x);
-}
-
-/**
- * Function to calculate the square of the components of a __m256d vector.
- *
- * \return __m256d vector square.
- */
-static inline __m256d
-jbm_4xf64_sqr (const __m256d x) ///< __m256d vector.
-{
-  return _mm256_mul_pd (x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 __m256d vectors of 2D points.
- *
- * \return __m256d vector of y-coordinates of the extrapolated points.
- */
-static inline __m256d
-jbm_4xf64_extrapolate (const __m256d x,
-                       ///< __m256d vector of x-coordinates of the extrapolated
-                       ///< points.
-                       const __m256d x1,
-                       ///< __m256d vector of x-coordinates of the 1st points.
-                       const __m256d x2,
-                       ///< __m256d vector of x-coordinates of the 2nd points.
-                       const __m256d y1,
-                       ///< __m256d vector of y-coordinates of the 1st points.
-                       const __m256d y2)
-    ///< __m256d vector of y-coordinates of the 2nd points.
-{
-  __m256d d;
-  d = _mm256_sub_pd (x, x1);
-  return _mm256_fmadd_pd (d, _mm256_div_pd (_mm256_sub_pd (y2, y1),
-                                            _mm256_sub_pd (x2, x1)), y1);
-}
-
-/**
- * Function to perform an interpolation between 2 __m256d vectors of 2D points.
- *
- * \return __m256d vector of y-coordinates of the interpolated points.
- */
-static inline __m256d
-jbm_4xf64_interpolate (const __m256d x,
-                       ///< __m256d vector of x-coordinates of the interpolated
-                       ///< points.
-                       const __m256d x1,
-                       ///< __m256d vector of x-coordinates of the 1st points.
-                       const __m256d x2,
-                       ///< __m256d vector of x-coordinates of the 2nd points.
-                       const __m256d y1,
-                       ///< __m256d vector of y-coordinates of the 1st points.
-                       const __m256d y2)
-    ///< __m256d vector of y-coordinates of the 2nd points.
-{
-  __m256d k;
-  k = jbm_4xf64_extrapolate (x, x1, x2, y1, y2);
-  k = _mm256_blendv_pd (y1, k, _mm256_cmp_pd (x, x1, _CMP_GT_OQ));
-  return _mm256_blendv_pd (y2, k, _mm256_cmp_pd (x, x2, _CMP_LT_OQ));
-}
-
-/**
- * Function to calculate the length of a __m256d vector of 2D segments.
- *
- * \return __m256d vector of segment lengths.
- */
-static inline __m256d
-jbm_4xf64_v2_length (const __m256d x1,
-///< __m256d vector of x-coordinates of the 1st points defining the segment.
-                     const __m256d y1,
-///< __m256d vector of y-coordinates of the 1st points defining the segment.
-                     const __m256d x2,
-///< __m256d vector of x-coordinates of the 2nd points defining the segment.
-                     const __m256d y2)
-///< __m256d vector of y-coordinates of the 2nd points defining the segment.
-{
-  return jbm_4xf64_hypot (_mm256_sub_pd (x2, x1), _mm256_sub_pd (y2, y1));
-}
-
-/**
- * Function to calculate the length of a __m256d vector of 3D segments.
- *
- * \return __m256d vector of segment lengths.
- */
-static inline __m256d
-jbm_4xf64_v3_length (const __m256d x1,
-///< __m256d vector of x-coordinates of the 1st points defining the segments.
-                     const __m256d y1,
-///< __m256d vector of y-coordinates of the 1st points defining the segments.
-                     const __m256d z1,
-///< __m256d vector of z-coordinates of the 1st points defining the segments.
-                     const __m256d x2,
-///< __m256d vector of x-coordinates of the 2nd points defining the segments.
-                     const __m256d y2,
-///< __m256d vector of y-coordinates of the 2nd points defining the segments.
-                     const __m256d z2)
-///< __m256d vector of z-coordinates of the 2nd points defining the segments.
-{
-  __m256d dx, dy, dz;
-  dx = jbm_4xf64_sqr (_mm256_sub_pd (x2, x1));
-  dy = _mm256_sub_pd (y2, y1);
-  dy = _mm256_fmadd_pd (dy, dy, dx);
-  dz = _mm256_sub_pd (z2, z1);
-  return _mm256_sqrt_pd (_mm256_fmadd_pd (dz, dz, dy));
 }
 
 /**
@@ -15139,10 +15001,10 @@ jbm_4xf64_cbrt (const __m256d x)        ///< __m256d vector.
 #else
   s = _mm256_blendv_pd
     (s, JBM_4xF64_CBRT2,
-     _mm256_castsi256_pd (_mm256_cmpeq_epi64 (r, _mm256_set1_epi64x (1))));
+     (__m256d) _mm256_cmpeq_epi64 (r, _mm256_set1_epi64x (1)));
   s = _mm256_blendv_pd
     (s, JBM_4xF64_CBRT4,
-     _mm256_castsi256_pd (_mm256_cmpeq_epi64 (r, _mm256_set1_epi64x (2))));
+     (__m256d) _mm256_cmpeq_epi64 (r, _mm256_set1_epi64x (2)));
 #endif
   return
     _mm256_blendv_pd
@@ -15280,7 +15142,7 @@ jbm_4xf64_log2 (const __m256d x)        ///< __m256d vector.
   y = jbm_4xf64_frexp (x, &e);
   m = _mm256_cmp_pd (y, _mm256_set1_pd (M_SQRT1_2), _CMP_LT_OQ);
   y = _mm256_add_pd (y, _mm256_and_pd (m, y));
-  e = _mm256_sub_epi64 (e, _mm256_and_si256 (_mm256_castpd_si256 (m),
+  e = _mm256_sub_epi64 (e, _mm256_and_si256 ((__m256i) m,
                                              _mm256_set1_epi64x (1ll)));
   y = _mm256_add_pd (jbm_4xf64_log2wc (_mm256_sub_pd (y, _mm256_set1_pd (1.))),
                      _mm256_cvtepi64_pd (e));
@@ -15352,33 +15214,6 @@ jbm_4xf64_pow (const __m256d x, ///< __m256d vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (__m256d)
- *
- * \return function value (__m256d).
- */
-static inline __m256d
-jbm_4xf64_sinwc (const __m256d x)
-    ///< __m256d vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return
-    _mm256_mul_pd (x, jbm_4xf64_polynomial_6 (jbm_4xf64_sqr (x), K_SINWC_F64));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (__m256d).
- *
- * \return function value (__m256d).
- */
-static inline __m256d
-jbm_4xf64_coswc (const __m256d x)
-    ///< __m256d vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_4xf64_polynomial_6 (jbm_4xf64_sqr (x), K_COSWC_F64);
-}
-
-/**
  * Function to calculate the well-conditioned function tann(x) for x in
  * [-pi/4,pi/4] (__m256d)
  *
@@ -15394,7 +15229,7 @@ jbm_4xf64_tanwc (const __m256d x)
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_4xf64_sinwc approximation (__m256d).
+ * x in [-pi/4,pi/4] (__m256d).
  */
 static inline void
 jbm_4xf64_sincoswc (const __m256d x,
@@ -15427,55 +15262,52 @@ jbm_4xf64_trig (const __m256d x,        ///< __m256d vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_4xf64_sinwc and
- * jbm_4xf64_coswc approximations.
+ * Function to calculate the function sin(x) from jbm_4xf64_sincoswc
+ * approximations (__m256d).
  *
  * \return function value (__m256d).
  */
 static inline __m256d
 jbm_4xf64_sin (const __m256d x) ///< __m256d vector.
 {
-  __m256d y, s, c;
+  __m256d s, c;
   __m256i q;
-  y = jbm_4xf64_trig (x, &q);
-  jbm_4xf64_sincoswc (y, &s, &c);
-  y = _mm256_blendv_pd
-    (s, c,
-     _mm256_castsi256_pd
-     (_mm256_slli_epi64 (_mm256_and_si256 (q, _mm256_set1_epi64x (1)), 63)));
+  jbm_4xf64_sincoswc (jbm_4xf64_trig (x, &q), &s, &c);
   return
-    _mm256_xor_pd
-    (y, _mm256_castsi256_pd
-     (_mm256_slli_epi64 (_mm256_and_si256 (q, _mm256_set1_epi64x (2)), 62)));
+    _mm256_blendv_pd
+    (_mm256_xor_pd (_mm256_blendv_pd (s, c,
+                                      (__m256d) _mm256_slli_epi64 (q, 63)),
+                    _mm256_and_pd ((__m256d) _mm256_slli_epi64 (q, 62),
+                                   _mm256_set1_pd (-0.))), _mm256_sub_pd (x, x),
+     _mm256_cmp_pd (jbm_4xf64_abs (x), _mm256_set1_pd (INFINITY), _CMP_EQ_OQ));
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf64_sinwc and
- * jbm_4xf64_coswc approximations (__m256).
+ * Function to calculate the function cos(x) from jbm_4xf64_sincoswc
+ * approximations (__m256).
  *
  * \return function value (__m256d).
  */
 static inline __m256d
 jbm_4xf64_cos (const __m256d x) ///< __m256d vector.
 {
-  const __m256i v1 = _mm256_set1_epi64x (1);
-  __m256d y, s, c;
   __m256i q;
-  y = jbm_4xf64_trig (x, &q);
-  jbm_4xf64_sincoswc (y, &s, &c);
-  y = _mm256_blendv_pd
-    (c, s, _mm256_castsi256_pd (_mm256_slli_epi64 (_mm256_and_si256 (q, v1),
-                                                   63)));
+  __m256d s, c;
+  jbm_4xf64_sincoswc (jbm_4xf64_trig (x, &q), &s, &c);
   return
-    _mm256_xor_pd
-    (y, _mm256_castsi256_pd
-     (_mm256_slli_epi64 (_mm256_and_si256 (_mm256_add_epi64 (q, v1),
-                                           _mm256_set1_epi64x (2)), 62)));
+    _mm256_blendv_pd
+    (_mm256_xor_pd
+     (_mm256_blendv_pd (c, s, (__m256d) _mm256_slli_epi64 (q, 63)),
+      _mm256_and_pd
+      ((__m256d)
+       _mm256_slli_epi64 (_mm256_add_epi64 (q, _mm256_set1_epi64x (1ll)), 62),
+       _mm256_set1_pd (-0.))), _mm256_sub_pd (x, x),
+     _mm256_cmp_pd (jbm_4xf64_abs (x), _mm256_set1_pd (INFINITY), _CMP_EQ_OQ));
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_4xf64_sinwc
- * and jbm_4xf64_coswc approximations (__m256d).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_4xf64_sincoswc
+ * approximations (__m256d).
  */
 static inline void
 jbm_4xf64_sincos (const __m256d x,
@@ -15483,27 +15315,30 @@ jbm_4xf64_sincos (const __m256d x,
                   __m256d *s,   ///< pointer to the f32 function value (__m256d).
                   __m256d *c)   ///< pointer to the f32 function value (__m256d).
 {
-  const __m256i v1 = _mm256_set1_epi64x (1);
-  const __m256i v2 = _mm256_set1_epi64x (2);
-  __m256d y, s1, c1, s2, c2, m;
+  const __m256d vn0 = _mm256_set1_pd (-0.);
+  const __m256d vnan = _mm256_sub_pd (x, x);
+  const __m256d is_inf
+    = _mm256_cmp_pd (jbm_4xf64_abs (x), _mm256_set1_pd (INFINITY), _CMP_EQ_OQ);
+  __m256d sr, cr, m;
   __m256i q;
-  y = jbm_4xf64_trig (x, &q);
-  jbm_4xf64_sincoswc (y, &s1, &c1);
-  m = _mm256_castsi256_pd (_mm256_slli_epi64 (_mm256_and_si256 (q, v1), 63));
-  s2 = _mm256_blendv_pd (s1, c1, m);
-  c2 = _mm256_blendv_pd (c1, s1, m);
-  *s = _mm256_xor_pd
-    (s2,
-     _mm256_castsi256_pd (_mm256_slli_epi64 (_mm256_and_si256 (q, v2), 62)));
-  *c = _mm256_xor_pd
-    (c2,
-     _mm256_castsi256_pd
-     (_mm256_slli_epi64 (_mm256_and_si256 (_mm256_add_epi64 (q, v1), v2), 62)));
+  jbm_4xf64_sincoswc (jbm_4xf64_trig (x, &q), &sr, &cr);
+  m = (__m256d) _mm256_slli_epi64 (q, 63);
+  *s = _mm256_blendv_pd
+    (_mm256_xor_pd (_mm256_blendv_pd (sr, cr, m),
+                    _mm256_and_pd ((__m256d) _mm256_slli_epi64 (q, 62), vn0)),
+     vnan, is_inf);
+  *c = _mm256_blendv_pd
+    (_mm256_xor_pd
+     (_mm256_blendv_pd (cr, sr, m),
+      _mm256_and_pd
+      ((__m256d)
+       _mm256_slli_epi64 (_mm256_add_epi64 (q, _mm256_set1_epi64x (1ll)), 62),
+       vn0)), vnan, is_inf);
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_4xf64_sinwc and
- * jbm_4xf64_coswc approximations.
+ * Function to calculate the function tan(x) from jbm_4xf64_tanwc approximation
+ * (__m256d).
  *
  * \return function value (__m256d).
  */
@@ -15516,8 +15351,8 @@ jbm_4xf64_tan (const __m256d x) ///< __m256d vector.
   return
     _mm256_blendv_pd
     (y, _mm256_div_pd (_mm256_set1_pd (-1.), y),
-     _mm256_castsi256_pd
-     (_mm256_slli_epi64 (_mm256_and_si256 (q, _mm256_set1_epi64x (1)), 63)));
+     (__m256d)
+     _mm256_slli_epi64 (_mm256_and_si256 (q, _mm256_set1_epi64x (1)), 63));
 }
 
 /**
@@ -15570,8 +15405,7 @@ jbm_4xf64_atan2 (const __m256d y,       ///< __m256d y component.
     _mm256_blendv_pd
     (f, g,
      _mm256_and_pd
-     (x, _mm256_castsi256_pd (_mm256_set1_epi64x ((long long int)
-                                                  JBM_F64_BITS_SIGN))));
+     (x, (__m256d) _mm256_set1_epi64x ((long long int) JBM_F64_BITS_SIGN)));
 }
 
 /**
@@ -15638,10 +15472,9 @@ jbm_4xf64_sinh (const __m256d x)        ///< __m256d vector.
 static inline __m256d
 jbm_4xf64_cosh (const __m256d x)        ///< __m256d vector.
 {
-  __m256d f;
-  f = jbm_4xf64_exp (x);
-  return _mm256_mul_pd (_mm256_set1_pd (0.5),
-                        _mm256_add_pd (f, jbm_4xf64_reciprocal (f)));
+  const __m256d h
+    = jbm_4xf64_exp (_mm256_sub_pd (jbm_4xf64_abs (x), _mm256_set1_pd (M_LN2)));
+  return _mm256_add_pd (h, _mm256_div_pd (_mm256_set1_pd (0.25), h));
 }
 
 /**
@@ -15784,6 +15617,144 @@ jbm_4xf64_erfc (const __m256d x)        ///< __m256d vector.
     (_mm256_blendv_pd
      (wc, _mm256_sub_pd (u2, cwc), _mm256_cmp_pd (ax, u, _CMP_GT_OS)), cwc,
      _mm256_cmp_pd (x, u, _CMP_GT_OS));
+}
+
+/**
+ * Function to check small __m256d vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline __m256d
+jbm_4xf64_small (const __m256d x)       ///< __m256d vector.
+{
+  return _mm256_cmp_pd (jbm_4xf64_abs (x), _mm256_set1_pd (DBL_EPSILON),
+                        _CMP_LT_OS);
+}
+
+/**
+ * Function to calculate the __m256d vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin __m256d vector.
+ */
+static inline __m256d
+jbm_4xf64_modmin (const __m256d a,      ///< 1st __m256d vector.
+                  const __m256d b)      ///< 2nd __m256d vector.
+{
+  const __m256d z = _mm256_setzero_pd ();
+  const __m256d aa = jbm_4xf64_abs (a);
+  const __m256d ab = jbm_4xf64_abs (b);
+  __m256d y = _mm256_blendv_pd (b, a, _mm256_cmp_pd (aa, ab, _CMP_LT_OQ));
+  return _mm256_blendv_pd (y, z, _mm256_xor_pd (a, b));
+}
+
+/**
+ * Function to interchange 2 __m256d vectors.
+ */
+static inline void
+jbm_4xf64_change (__m256d *restrict a,  ///< 1st __m256d vector pointer.
+                  __m256d *restrict b)  ///< 2nd __m256d vector pointer.
+{
+  __m256d c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 __m256d vectors of 2D points.
+ *
+ * \return __m256d vector of y-coordinates of the extrapolated points.
+ */
+static inline __m256d
+jbm_4xf64_extrapolate (const __m256d x,
+                       ///< __m256d vector of x-coordinates of the extrapolated
+                       ///< points.
+                       const __m256d x1,
+                       ///< __m256d vector of x-coordinates of the 1st points.
+                       const __m256d x2,
+                       ///< __m256d vector of x-coordinates of the 2nd points.
+                       const __m256d y1,
+                       ///< __m256d vector of y-coordinates of the 1st points.
+                       const __m256d y2)
+    ///< __m256d vector of y-coordinates of the 2nd points.
+{
+  __m256d d;
+  d = _mm256_sub_pd (x, x1);
+  return _mm256_fmadd_pd (d, _mm256_div_pd (_mm256_sub_pd (y2, y1),
+                                            _mm256_sub_pd (x2, x1)), y1);
+}
+
+/**
+ * Function to perform an interpolation between 2 __m256d vectors of 2D points.
+ *
+ * \return __m256d vector of y-coordinates of the interpolated points.
+ */
+static inline __m256d
+jbm_4xf64_interpolate (const __m256d x,
+                       ///< __m256d vector of x-coordinates of the interpolated
+                       ///< points.
+                       const __m256d x1,
+                       ///< __m256d vector of x-coordinates of the 1st points.
+                       const __m256d x2,
+                       ///< __m256d vector of x-coordinates of the 2nd points.
+                       const __m256d y1,
+                       ///< __m256d vector of y-coordinates of the 1st points.
+                       const __m256d y2)
+    ///< __m256d vector of y-coordinates of the 2nd points.
+{
+  __m256d k;
+  k = jbm_4xf64_extrapolate (x, x1, x2, y1, y2);
+  k = _mm256_blendv_pd (y1, k, _mm256_cmp_pd (x, x1, _CMP_GT_OQ));
+  return _mm256_blendv_pd (y2, k, _mm256_cmp_pd (x, x2, _CMP_LT_OQ));
+}
+
+/**
+ * Function to calculate the length of a __m256d vector of 2D segments.
+ *
+ * \return __m256d vector of segment lengths.
+ */
+static inline __m256d
+jbm_4xf64_v2_length (const __m256d x1,
+///< __m256d vector of x-coordinates of the 1st points defining the segment.
+                     const __m256d y1,
+///< __m256d vector of y-coordinates of the 1st points defining the segment.
+                     const __m256d x2,
+///< __m256d vector of x-coordinates of the 2nd points defining the segment.
+                     const __m256d y2)
+///< __m256d vector of y-coordinates of the 2nd points defining the segment.
+{
+  return jbm_4xf64_hypot (_mm256_sub_pd (x2, x1), _mm256_sub_pd (y2, y1));
+}
+
+/**
+ * Function to calculate the length of a __m256d vector of 3D segments.
+ *
+ * \return __m256d vector of segment lengths.
+ */
+static inline __m256d
+jbm_4xf64_v3_length (const __m256d x1,
+///< __m256d vector of x-coordinates of the 1st points defining the segments.
+                     const __m256d y1,
+///< __m256d vector of y-coordinates of the 1st points defining the segments.
+                     const __m256d z1,
+///< __m256d vector of z-coordinates of the 1st points defining the segments.
+                     const __m256d x2,
+///< __m256d vector of x-coordinates of the 2nd points defining the segments.
+                     const __m256d y2,
+///< __m256d vector of y-coordinates of the 2nd points defining the segments.
+                     const __m256d z2)
+///< __m256d vector of z-coordinates of the 2nd points defining the segments.
+{
+  __m256d dx, dy, dz;
+  dx = jbm_4xf64_sqr (_mm256_sub_pd (x2, x1));
+  dy = _mm256_sub_pd (y2, y1);
+  dy = _mm256_fmadd_pd (dy, dy, dx);
+  dz = _mm256_sub_pd (z2, z1);
+  return _mm256_sqrt_pd (_mm256_fmadd_pd (dz, dz, dy));
 }
 
 /**
@@ -16701,32 +16672,6 @@ jbm_array_f32_sqrt (float *xr,  ///< result float array.
 }
 
 /**
- * Function to calculate the double of a float array.
- */
-static inline void
-jbm_array_f32_dbl (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, _mm256_loadu_ps, _mm_loadu_ps,
-                _mm256_storeu_ps, _mm_storeu_ps, jbm_8xf32_dbl, jbm_4xf32_dbl,
-                jbm_f32_dbl);
-}
-
-/**
- * Function to calculate the square of a float array.
- */
-static inline void
-jbm_array_f32_sqr (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, _mm256_loadu_ps, _mm_loadu_ps,
-                _mm256_storeu_ps, _mm_storeu_ps, jbm_8xf32_sqr, jbm_4xf32_sqr,
-                jbm_f32_sqr);
-}
-
-/**
  * Function to calculate the square of a float array.
  */
 static inline void
@@ -16750,6 +16695,32 @@ jbm_array_f32_reciprocal (float *xr,    ///< result float array.
   JBM_ARRAY_OP (xr, xd, n, float, _mm256_loadu_ps, _mm_loadu_ps,
                 _mm256_storeu_ps, _mm_storeu_ps, jbm_8xf32_reciprocal,
                 jbm_4xf32_reciprocal, jbm_f32_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a float array.
+ */
+static inline void
+jbm_array_f32_dbl (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, _mm256_loadu_ps, _mm_loadu_ps,
+                _mm256_storeu_ps, _mm_storeu_ps, jbm_8xf32_dbl, jbm_4xf32_dbl,
+                jbm_f32_dbl);
+}
+
+/**
+ * Function to calculate the square of a float array.
+ */
+static inline void
+jbm_array_f32_sqr (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, _mm256_loadu_ps, _mm_loadu_ps,
+                _mm256_storeu_ps, _mm_storeu_ps, jbm_8xf32_sqr, jbm_4xf32_sqr,
+                jbm_f32_sqr);
 }
 
 /**
@@ -17563,32 +17534,6 @@ jbm_array_f64_sqrt (double *xr, ///< result double array.
 }
 
 /**
- * Function to calculate the double of a double array.
- */
-static inline void
-jbm_array_f64_dbl (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, _mm256_loadu_pd, _mm_loadu_pd,
-                _mm256_storeu_pd, _mm_storeu_pd, jbm_4xf64_dbl, jbm_2xf64_dbl,
-                jbm_f64_dbl);
-}
-
-/**
- * Function to calculate the square of a double array.
- */
-static inline void
-jbm_array_f64_sqr (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, _mm256_loadu_pd, _mm_loadu_pd,
-                _mm256_storeu_pd, _mm_storeu_pd, jbm_4xf64_sqr, jbm_2xf64_sqr,
-                jbm_f64_sqr);
-}
-
-/**
  * Function to calculate the opposite of a double array.
  */
 static inline void
@@ -17612,6 +17557,32 @@ jbm_array_f64_reciprocal (double *xr,   ///< result double array.
   JBM_ARRAY_OP (xr, xd, n, double, _mm256_loadu_pd, _mm_loadu_pd,
                 _mm256_storeu_pd, _mm_storeu_pd, jbm_4xf64_reciprocal,
                 jbm_2xf64_reciprocal, jbm_f64_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a double array.
+ */
+static inline void
+jbm_array_f64_dbl (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, _mm256_loadu_pd, _mm_loadu_pd,
+                _mm256_storeu_pd, _mm_storeu_pd, jbm_4xf64_dbl, jbm_2xf64_dbl,
+                jbm_f64_dbl);
+}
+
+/**
+ * Function to calculate the square of a double array.
+ */
+static inline void
+jbm_array_f64_sqr (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, _mm256_loadu_pd, _mm_loadu_pd,
+                _mm256_storeu_pd, _mm_storeu_pd, jbm_4xf64_sqr, jbm_2xf64_sqr,
+                jbm_f64_sqr);
 }
 
 /**

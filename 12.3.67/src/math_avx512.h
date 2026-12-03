@@ -762,6 +762,28 @@ jbm_16xf32_reciprocal (const __m512 x)  ///< __m512 vector.
 }
 
 /**
+ * Function to calculate the double of a __m512 vector.
+ *
+ * \return __m512 double.
+ */
+static inline __m512
+jbm_16xf32_dbl (const __m512 x) ///< __m512d vector.
+{
+  return _mm512_add_ps (x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a __m512 vector.
+ *
+ * \return __m512 vector square.
+ */
+static inline __m512
+jbm_16xf32_sqr (const __m512 x) ///< __m512 vector.
+{
+  return _mm512_mul_ps (x, x);
+}
+
+/**
  * Function to calculate the sign of a __m512 vector.
  *
  * \return sign vector (__m512).
@@ -807,7 +829,23 @@ static inline __m512
 jbm_16xf32_hypot (const __m512 x,       ///< 1st __m512 vector.
                   const __m512 y)       ///< 2nd __m512 vector.
 {
-  return _mm512_sqrt_ps (_mm512_fmadd_ps (x, x, _mm512_mul_ps (y, y)));
+  const __m512 vinf = _mm512_set1_ps (INFINITY);
+  const __m512 ax = jbm_16xf32_abs (x);
+  const __m512 ay = jbm_16xf32_abs (y);
+  const __m512 a = _mm512_max_ps (ax, ay);
+  const __m512 b = _mm512_min_ps (ax, ay);
+  const __m512 t
+    = _mm512_maskz_div_ps (_mm512_cmp_ps_mask (a, _mm512_setzero_ps (),
+                                               _CMP_NEQ_OQ), b, a);
+  return
+    _mm512_mask_mov_ps
+    (_mm512_mask_add_ps
+     (_mm512_mul_ps (a,
+                     _mm512_sqrt_ps (_mm512_fmadd_ps (t, t,
+                                                      _mm512_set1_ps (1.f)))),
+      _mm512_cmp_ps_mask (ax, ay, _CMP_UNORD_Q), ax, ay),
+     _mm512_cmp_ps_mask (ax, vinf, _CMP_EQ_OQ)
+     | _mm512_cmp_ps_mask (ay, vinf, _CMP_EQ_OQ), vinf);
 }
 
 /**
@@ -866,167 +904,6 @@ jbm_16xf32_ldexp (const __m512 x,       ///< __m512 vector.
                   __m512i e)    ///< exponent vector (__m512i).
 {
   return _mm512_scalef_ps (x, _mm512_cvtepi32_ps (e));
-}
-
-/**
- * Function to check small __m512 vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline __mmask16
-jbm_16xf32_small (const __m512 x)       ///< __m512 vector.
-{
-  return _mm512_cmp_ps_mask (jbm_16xf32_abs (x), _mm512_set1_ps (FLT_EPSILON),
-                             _CMP_LT_OS);
-}
-
-/**
- * Function to calculate the __m512 vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin __m512 vector.
- */
-static inline __m512
-jbm_16xf32_modmin (const __m512 a,      ///< 1st __m512d vector.
-                   const __m512 b)      ///< 2nd __m512d vector.
-{
-  const __m512 z = _mm512_setzero_ps ();
-  __m512 aa, ab, y;
-  ab = _mm512_mul_ps (a, b);
-  y = _mm512_mask_mov_ps (z, _mm512_cmp_ps_mask (ab, z, _CMP_GT_OS), a);
-  aa = jbm_16xf32_abs (y);
-  ab = jbm_16xf32_abs (b);
-  return _mm512_mask_mov_ps (y, _mm512_cmp_ps_mask (aa, ab, _CMP_GT_OS), b);
-}
-
-/**
- * Function to interchange 2 __m512 vectors.
- */
-static inline void
-jbm_change_16xf32 (__m512 *restrict a,  ///< 1st __m512 vector pointer.
-                   __m512 *restrict b)  ///< 2nd __m512 vector pointer.
-{
-  __m512 c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a __m512 vector.
- *
- * \return __m512 double.
- */
-static inline __m512
-jbm_16xf32_dbl (const __m512 x) ///< __m512d vector.
-{
-  return _mm512_add_ps (x, x);
-}
-
-/**
- * Function to calculate the square of the components of a __m512 vector.
- *
- * \return __m512 vector square.
- */
-static inline __m512
-jbm_16xf32_sqr (const __m512 x) ///< __m512 vector.
-{
-  return _mm512_mul_ps (x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 __m512 vectors of 2D points.
- *
- * \return __m512 vector of y-coordinates of the extrapolated points.
- */
-static inline __m512
-jbm_16xf32_extrapolate (const __m512 x,
-                        ///< __m512 vector of x-coordinates of the extrapolated
-                        ///< points.
-                        const __m512 x1,
-                        ///< __m512 vector of x-coordinates of the 1st points.
-                        const __m512 x2,
-                        ///< __m512 vector of x-coordinates of the 2nd points.
-                        const __m512 y1,
-                        ///< __m512 vector of y-coordinates of the 1st points.
-                        const __m512 y2)
-                     ///< __m512 vector of y-coordinates of the 2nd points.
-{
-  return _mm512_fmadd_ps (_mm512_sub_ps (x, x1),
-                          _mm512_div_ps (_mm512_sub_ps (y2, y1),
-                                         _mm512_sub_ps (x2, x1)), y1);
-}
-
-/**
- * Function to perform an interpolation between 2 __m512 vectors of 2D points.
- *
- * \return __m512 vector of y-coordinates of the interpolated points.
- */
-static inline __m512
-jbm_16xf32_interpolate (const __m512 x,
-                        ///< __m512 vector of x-coordinates of the interpolated
-                        ///< points.
-                        const __m512 x1,
-                        ///< __m512 vector of x-coordinates of the 1st points.
-                        const __m512 x2,
-                        ///< __m512 vector of x-coordinates of the 2nd points.
-                        const __m512 y1,
-                        ///< __m512 vector of y-coordinates of the 1st points.
-                        const __m512 y2)
-                     ///< __m512 vector of y-coordinates of the 2nd points.
-{
-  __m512 k;
-  k = jbm_16xf32_extrapolate (x, x1, x2, y1, y2);
-  k = _mm512_mask_mov_ps (y1, _mm512_cmp_ps_mask (x, x1, _CMP_GT_OS), k);
-  return _mm512_mask_mov_ps (y2, _mm512_cmp_ps_mask (x, x2, _CMP_LT_OS), k);
-}
-
-/**
- * Function to calculate the length of a __m512 vector of 2D segments.
- *
- * \return __m512 vector of segment lengths.
- */
-static inline __m512
-jbm_16xf32_v2_length (const __m512 x1,
-///< __m512 vector of x-coordinates of the 1st points defining the segment.
-                      const __m512 y1,
-///< __m512 vector of y-coordinates of the 1st points defining the segment.
-                      const __m512 x2,
-///< __m512 vector of x-coordinates of the 2nd points defining the segment.
-                      const __m512 y2)
-///< __m512 vector of y-coordinates of the 2nd points defining the segment.
-{
-  return jbm_16xf32_hypot (_mm512_sub_ps (x2, x1), _mm512_sub_ps (y2, y1));
-}
-
-/**
- * Function to calculate the length of a __m512 vector of 3D segments.
- *
- * \return __m512 vector of segment lengths.
- */
-static inline __m512
-jbm_16xf32_v3_length (const __m512 x1,
-///< __m512 vector of x-coordinates of the 1st points defining the segments.
-                      const __m512 y1,
-///< __m512 vector of y-coordinates of the 1st points defining the segments.
-                      const __m512 z1,
-///< __m512 vector of z-coordinates of the 1st points defining the segments.
-                      const __m512 x2,
-///< __m512 vector of x-coordinates of the 2nd points defining the segments.
-                      const __m512 y2,
-///< __m512 vector of y-coordinates of the 2nd points defining the segments.
-                      const __m512 z2)
-///< __m512 vector of z-coordinates of the 2nd points defining the segments.
-{
-  __m512 dx, dy, dz;
-  dx = jbm_16xf32_sqr (_mm512_sub_ps (x2, x1));
-  dy = _mm512_sub_ps (y2, y1);
-  dy = _mm512_fmadd_ps (dy, dy, dx);
-  dz = _mm512_sub_ps (z2, z1);
-  return _mm512_sqrt_ps (_mm512_fmadd_ps (dz, dz, dy));
 }
 
 /**
@@ -7789,34 +7666,6 @@ jbm_16xf32_pow (const __m512 x, ///< __m512 vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (__m512)
- *
- * \return function value (__m512).
- */
-static inline __m512
-jbm_16xf32_sinwc (const __m512 x)
-                 ///< __m512 vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return
-    _mm512_mul_ps (x,
-                   jbm_16xf32_polynomial_3 (jbm_16xf32_sqr (x), K_SINWC_F32));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (__m512):
- *
- * \return function value (__m512).
- */
-static inline __m512
-jbm_16xf32_coswc (const __m512 x)
-                 ///< __m512 vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_16xf32_polynomial_3 (jbm_16xf32_sqr (x), K_COSWC_F32);
-}
-
-/**
  * Function to calculate the well-conditioned function tan(x) for x in
  * [-pi/4,pi/4].
  *
@@ -7832,7 +7681,7 @@ jbm_16xf32_tanwc (const __m512 x)
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_16xf32_sinwc approximation (__m512).
+ * x in [-pi/4,pi/4] (__m512).
  */
 static inline void
 jbm_16xf32_sincoswc (const __m512 x,
@@ -7863,49 +7712,61 @@ jbm_16xf32_trig (const __m512 x,        ///< __m512 vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_16xf32_sinwc and
- * jbm_16xf32_coswc approximations (__m512).
+ * Function to calculate the function sin(x) from jbm_16xf32_sincoswc
+ * approximations (__m512).
  *
  * \return function value (__m512).
  */
 static inline __m512
 jbm_16xf32_sin (const __m512 x) ///< __m512 vector.
 {
-  __m512 y, s, c;
+  __m512 s, c, y;
   __m512i q;
-  y = jbm_16xf32_trig (x, &q);
-  jbm_16xf32_sincoswc (y, &s, &c);
+  jbm_16xf32_sincoswc (jbm_16xf32_trig (x, &q), &s, &c);
   y = _mm512_mask_blend_ps (_mm512_test_epi32_mask (q, _mm512_set1_epi32 (1)),
                             s, c);
+  y = (__m512)
+    _mm512_mask_xor_epi32 ((__m512i) y,
+                           _mm512_test_epi32_mask (q, _mm512_set1_epi32 (2)),
+                           (__m512i) y,
+                           _mm512_set1_epi32 ((int32_t) 0x80000000u));
   return
-    _mm512_mask_mov_ps (y, _mm512_test_epi32_mask (q, _mm512_set1_epi32 (2)),
-                        jbm_16xf32_opposite (y));
+    _mm512_mask_sub_ps (y,
+                        _mm512_cmp_ps_mask (jbm_16xf32_abs (x),
+                                            _mm512_set1_ps (INFINITY),
+                                            _CMP_EQ_OQ), x, x);
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_16xf32_sinwc and
- * jbm_16xf32_coswc approximations (__m512).
+ * Function to calculate the function cos(x) from jbm_16xf32_sincoswc
+ * approximations (__m512).
  *
  * \return function value (__m512).
  */
 static inline __m512
 jbm_16xf32_cos (const __m512 x) ///< __m512 vector.
 {
-  const __m512i v1 = _mm512_set1_epi32 (1);
-  __m512 y, s, c;
+  __m512 s, c, y;
   __m512i q;
-  y = jbm_16xf32_trig (x, &q);
-  jbm_16xf32_sincoswc (y, &s, &c);
-  y = _mm512_mask_blend_ps (_mm512_test_epi32_mask (q, v1), c, s);
+  jbm_16xf32_sincoswc (jbm_16xf32_trig (x, &q), &s, &c);
+  y = _mm512_mask_blend_ps (_mm512_test_epi32_mask (q, _mm512_set1_epi32 (1)),
+                            c, s);
+  y = (__m512)
+    _mm512_mask_xor_epi32
+    ((__m512i) y,
+     _mm512_test_epi32_mask (_mm512_add_epi32 (q, _mm512_set1_epi32 (1)),
+                             _mm512_set1_epi32 (2)),
+     (__m512i) y, _mm512_set1_epi32 ((int32_t) 0x80000000u));
   return
-    _mm512_mask_mov_ps (y, _mm512_test_epi32_mask (_mm512_add_epi32 (q, v1),
-                                                   _mm512_set1_epi32 (2)),
-                        jbm_16xf32_opposite (y));
+    _mm512_mask_sub_ps (y,
+                        _mm512_cmp_ps_mask (jbm_16xf32_abs (x),
+                                            _mm512_set1_ps (INFINITY),
+                                            _CMP_EQ_OQ), x, x);
 }
 
 /**
  * Function to calculate the functions sin(x) and cos(x) from
- * jbm_16xf32_sinwc and jbm_16xf32_coswc approximations (__m512).
+ * jbm_16xf32_sincoswc approximations (__m512).
  */
 static inline void
 jbm_16xf32_sincos (const __m512 x,
@@ -7914,20 +7775,28 @@ jbm_16xf32_sincos (const __m512 x,
                    __m512 *c)   ///< pointer to the cos function value (__m512).
 {
   const __m512i v1 = _mm512_set1_epi32 (1);
-  const __m512i v2 = _mm512_set1_epi32 (2);
-  __m512 y, s1, c1, s2, c2;
+  const __m512i vs = _mm512_set1_epi32 ((int32_t) 0x80000000u);
+  const __mmask16 is_inf
+    = _mm512_cmp_ps_mask (jbm_16xf32_abs (x), _mm512_set1_ps (INFINITY),
+                          _CMP_EQ_OQ);
+  __m512 sr, cr, ys, yc;
   __m512i q;
-  __mmask16 m;
-  y = jbm_16xf32_trig (x, &q);
-  jbm_16xf32_sincoswc (y, &s1, &c1);
-  m = _mm512_test_epi32_mask (q, v1);
-  s2 = _mm512_mask_blend_ps (m, s1, c1);
-  c2 = _mm512_mask_blend_ps (m, c1, s1);
-  *s = _mm512_mask_mov_ps (s2, _mm512_test_epi32_mask (q, v2),
-                           jbm_16xf32_opposite (s2));
-  *c = _mm512_mask_mov_ps (c2, _mm512_test_epi32_mask (_mm512_add_epi32 (q, v1),
-                                                       v2),
-                           jbm_16xf32_opposite (c2));
+  __mmask16 mo;
+  jbm_16xf32_sincoswc (jbm_16xf32_trig (x, &q), &sr, &cr);
+  mo = _mm512_test_epi32_mask (q, v1);
+  ys = _mm512_mask_blend_ps (mo, sr, cr);
+  yc = _mm512_mask_blend_ps (mo, cr, sr);
+  ys = (__m512)
+    _mm512_mask_xor_epi32 ((__m512i) ys,
+                           _mm512_test_epi32_mask (q, _mm512_set1_epi32 (2)),
+                           (__m512i) ys, vs);
+  yc = (__m512)
+    _mm512_mask_xor_epi32 ((__m512i) yc,
+                            _mm512_test_epi32_mask (_mm512_add_epi32 (q, v1),
+                                                    _mm512_set1_epi32 (2)),
+                           (__m512i) yc, vs);
+  *s = _mm512_mask_sub_ps (ys, is_inf, x, x);
+  *c = _mm512_mask_sub_ps (yc, is_inf, x, x);
 }
 
 /**
@@ -7994,8 +7863,7 @@ jbm_16xf32_atan2 (const __m512 y,       ///< __m512 y component.
   __m512 f, g;
   f = jbm_16xf32_atan (_mm512_div_ps (y, x));
   g = _mm512_add_ps (f, jbm_16xf32_copysign (_mm512_set1_ps (M_PIf), y));
-  return
-    _mm512_mask_mov_ps (f, _mm512_movepi32_mask (_mm512_castps_si512 (x)), g);
+  return _mm512_mask_mov_ps (f, _mm512_movepi32_mask ((__m512i) x), g);
 }
 
 /**
@@ -8062,10 +7930,10 @@ jbm_16xf32_sinh (const __m512 x)        ///< __m512 vector.
 static inline __m512
 jbm_16xf32_cosh (const __m512 x)        ///< __m512 vector.
 {
-  __m512 f;
-  f = jbm_16xf32_exp (x);
-  return _mm512_mul_ps (_mm512_set1_ps (0.5f),
-                        _mm512_add_ps (f, jbm_16xf32_reciprocal (f)));
+  const __m512 h
+    = jbm_16xf32_exp (_mm512_sub_ps (jbm_16xf32_abs (x),
+                                    _mm512_set1_ps (M_LN2f)));
+  return _mm512_add_ps (h, _mm512_div_ps (_mm512_set1_ps (0.25f), h));
 }
 
 /**
@@ -8208,6 +8076,145 @@ jbm_16xf32_erfc (const __m512 x)        ///< __m512 vector.
     (_mm512_mask_mov_ps
      (wc, _mm512_cmp_ps_mask (ax, u, _CMP_GT_OS), _mm512_sub_ps (u2, cwc)),
      _mm512_cmp_ps_mask (x, u, _CMP_GT_OS), cwc);
+}
+
+/**
+ * Function to check small __m512 vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline __mmask16
+jbm_16xf32_small (const __m512 x)       ///< __m512 vector.
+{
+  return _mm512_cmp_ps_mask (jbm_16xf32_abs (x), _mm512_set1_ps (FLT_EPSILON),
+                             _CMP_LT_OS);
+}
+
+/**
+ * Function to calculate the __m512 vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin __m512 vector.
+ */
+static inline __m512
+jbm_16xf32_modmin (const __m512 a,      ///< 1st __m512d vector.
+                   const __m512 b)      ///< 2nd __m512d vector.
+{
+  const __m512 z = _mm512_setzero_ps ();
+  __m512 aa, ab, y;
+  ab = _mm512_mul_ps (a, b);
+  y = _mm512_mask_mov_ps (z, _mm512_cmp_ps_mask (ab, z, _CMP_GT_OS), a);
+  aa = jbm_16xf32_abs (y);
+  ab = jbm_16xf32_abs (b);
+  return _mm512_mask_mov_ps (y, _mm512_cmp_ps_mask (aa, ab, _CMP_GT_OS), b);
+}
+
+/**
+ * Function to interchange 2 __m512 vectors.
+ */
+static inline void
+jbm_16xf32_change (__m512 *restrict a,  ///< 1st __m512 vector pointer.
+                   __m512 *restrict b)  ///< 2nd __m512 vector pointer.
+{
+  __m512 c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 __m512 vectors of 2D points.
+ *
+ * \return __m512 vector of y-coordinates of the extrapolated points.
+ */
+static inline __m512
+jbm_16xf32_extrapolate (const __m512 x,
+                        ///< __m512 vector of x-coordinates of the extrapolated
+                        ///< points.
+                        const __m512 x1,
+                        ///< __m512 vector of x-coordinates of the 1st points.
+                        const __m512 x2,
+                        ///< __m512 vector of x-coordinates of the 2nd points.
+                        const __m512 y1,
+                        ///< __m512 vector of y-coordinates of the 1st points.
+                        const __m512 y2)
+                     ///< __m512 vector of y-coordinates of the 2nd points.
+{
+  return _mm512_fmadd_ps (_mm512_sub_ps (x, x1),
+                          _mm512_div_ps (_mm512_sub_ps (y2, y1),
+                                         _mm512_sub_ps (x2, x1)), y1);
+}
+
+/**
+ * Function to perform an interpolation between 2 __m512 vectors of 2D points.
+ *
+ * \return __m512 vector of y-coordinates of the interpolated points.
+ */
+static inline __m512
+jbm_16xf32_interpolate (const __m512 x,
+                        ///< __m512 vector of x-coordinates of the interpolated
+                        ///< points.
+                        const __m512 x1,
+                        ///< __m512 vector of x-coordinates of the 1st points.
+                        const __m512 x2,
+                        ///< __m512 vector of x-coordinates of the 2nd points.
+                        const __m512 y1,
+                        ///< __m512 vector of y-coordinates of the 1st points.
+                        const __m512 y2)
+                     ///< __m512 vector of y-coordinates of the 2nd points.
+{
+  __m512 k;
+  k = jbm_16xf32_extrapolate (x, x1, x2, y1, y2);
+  k = _mm512_mask_mov_ps (y1, _mm512_cmp_ps_mask (x, x1, _CMP_GT_OS), k);
+  return _mm512_mask_mov_ps (y2, _mm512_cmp_ps_mask (x, x2, _CMP_LT_OS), k);
+}
+
+/**
+ * Function to calculate the length of a __m512 vector of 2D segments.
+ *
+ * \return __m512 vector of segment lengths.
+ */
+static inline __m512
+jbm_16xf32_v2_length (const __m512 x1,
+///< __m512 vector of x-coordinates of the 1st points defining the segment.
+                      const __m512 y1,
+///< __m512 vector of y-coordinates of the 1st points defining the segment.
+                      const __m512 x2,
+///< __m512 vector of x-coordinates of the 2nd points defining the segment.
+                      const __m512 y2)
+///< __m512 vector of y-coordinates of the 2nd points defining the segment.
+{
+  return jbm_16xf32_hypot (_mm512_sub_ps (x2, x1), _mm512_sub_ps (y2, y1));
+}
+
+/**
+ * Function to calculate the length of a __m512 vector of 3D segments.
+ *
+ * \return __m512 vector of segment lengths.
+ */
+static inline __m512
+jbm_16xf32_v3_length (const __m512 x1,
+///< __m512 vector of x-coordinates of the 1st points defining the segments.
+                      const __m512 y1,
+///< __m512 vector of y-coordinates of the 1st points defining the segments.
+                      const __m512 z1,
+///< __m512 vector of z-coordinates of the 1st points defining the segments.
+                      const __m512 x2,
+///< __m512 vector of x-coordinates of the 2nd points defining the segments.
+                      const __m512 y2,
+///< __m512 vector of y-coordinates of the 2nd points defining the segments.
+                      const __m512 z2)
+///< __m512 vector of z-coordinates of the 2nd points defining the segments.
+{
+  __m512 dx, dy, dz;
+  dx = jbm_16xf32_sqr (_mm512_sub_ps (x2, x1));
+  dy = _mm512_sub_ps (y2, y1);
+  dy = _mm512_fmadd_ps (dy, dy, dx);
+  dz = _mm512_sub_ps (z2, z1);
+  return _mm512_sqrt_ps (_mm512_fmadd_ps (dz, dz, dy));
 }
 
 /**
@@ -8716,6 +8723,28 @@ jbm_8xf64_reciprocal (const __m512d x)  ///< __m512d vector.
 }
 
 /**
+ * Function to calculate the double of a __m512d vector.
+ *
+ * \return __m512d double.
+ */
+static inline __m512d
+jbm_8xf64_dbl (const __m512d x) ///< __m512d vector.
+{
+  return _mm512_add_pd (x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a __m512d vector.
+ *
+ * \return __m512d vector square.
+ */
+static inline __m512d
+jbm_8xf64_sqr (const __m512d x) ///< __m512d vector.
+{
+  return _mm512_mul_pd (x, x);
+}
+
+/**
  * Function to calculate the sign of a __m512d vector.
  *
  * \return sign vector (__m512d).
@@ -8761,7 +8790,22 @@ static inline __m512d
 jbm_8xf64_hypot (const __m512d x,       ///< 1st __m512d vector.
                  const __m512d y)       ///< 2nd __m512d vector.
 {
-  return _mm512_sqrt_pd (_mm512_fmadd_pd (x, x, _mm512_mul_pd (y, y)));
+  const __m512d vinf = _mm512_set1_pd (INFINITY);
+  const __m512d ax = jbm_8xf64_abs (x);
+  const __m512d ay = jbm_8xf64_abs (y);
+  const __m512d a = _mm512_max_pd (ax, ay);
+  const __m512d b = _mm512_min_pd (ax, ay);
+  const __m512d t
+    = _mm512_maskz_div_pd (_mm512_cmp_pd_mask (a, _mm512_setzero_pd (),
+                                               _CMP_NEQ_OQ), b, a);
+  return
+    _mm512_mask_mov_pd
+    (_mm512_mask_add_pd
+     (_mm512_mul_pd (a, _mm512_sqrt_pd (_mm512_fmadd_pd (t, t,
+                                                         _mm512_set1_pd (1.)))),
+      _mm512_cmp_pd_mask (ax, ay, _CMP_UNORD_Q), ax, ay),
+     _mm512_cmp_pd_mask (ax, vinf, _CMP_EQ_OQ)
+     | _mm512_cmp_pd_mask (ay, vinf, _CMP_EQ_OQ), vinf);
 }
 
 /**
@@ -8821,168 +8865,6 @@ jbm_8xf64_ldexp (const __m512d x,       ///< __m512d vector.
                  __m512i e)     ///< exponent vector (__m512i).
 {
   return _mm512_scalef_pd (x, _mm512_cvtepi64_pd (e));
-}
-
-/**
- * Function to check small __m512d vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline __mmask8
-jbm_8xf64_small (const __m512d x)       ///< __m512d vector.
-{
-  return _mm512_cmp_pd_mask (jbm_8xf64_abs (x), _mm512_set1_pd (DBL_EPSILON),
-                             _CMP_LT_OS);
-}
-
-/**
- * Function to calculate the __m512d vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin __m512d vector.
- */
-static inline __m512d
-jbm_8xf64_modmin (const __m512d a,      ///< 1st __m512d vector.
-                  const __m512d b)      ///< 2nd __m512d vector.
-{
-  __m512d aa, ab, y, z;
-  z = _mm512_setzero_pd ();
-  ab = _mm512_mul_pd (a, b);
-  y = _mm512_mask_mov_pd (a, _mm512_cmp_pd_mask (z, ab, _CMP_GT_OS), z);
-  aa = jbm_8xf64_abs (y);
-  ab = jbm_8xf64_abs (b);
-  return _mm512_mask_mov_pd (y, _mm512_cmp_pd_mask (aa, ab, _CMP_GT_OS), b);
-}
-
-/**
- * Function to interchange 2 __m512d vectors.
- */
-static inline void
-jbm_change_8xf64 (__m512d *restrict a,  ///< 1st __m512d vector pointer.
-                  __m512d *restrict b)  ///< 2nd __m512d vector pointer.
-{
-  __m512d c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a __m512d vector.
- *
- * \return __m512d double.
- */
-static inline __m512d
-jbm_8xf64_dbl (const __m512d x) ///< __m512d vector.
-{
-  return _mm512_add_pd (x, x);
-}
-
-/**
- * Function to calculate the square of the components of a __m512d vector.
- *
- * \return __m512d vector square.
- */
-static inline __m512d
-jbm_8xf64_sqr (const __m512d x) ///< __m512d vector.
-{
-  return _mm512_mul_pd (x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 __m512d vectors of 2D points.
- *
- * \return __m512d vector of y-coordinates of the extrapolated points.
- */
-static inline __m512d
-jbm_8xf64_extrapolate (const __m512d x,
-                       ///< __m512d vector of x-coordinates of the extrapolated
-                       ///< points.
-                       const __m512d x1,
-                       ///< __m512d vector of x-coordinates of the 1st points.
-                       const __m512d x2,
-                       ///< __m512d vector of x-coordinates of the 2nd points.
-                       const __m512d y1,
-                       ///< __m512d vector of y-coordinates of the 1st points.
-                       const __m512d y2)
-    ///< __m512d vector of y-coordinates of the 2nd points.
-{
-  __m512d d;
-  d = _mm512_sub_pd (x, x1);
-  return _mm512_fmadd_pd (d, _mm512_div_pd (_mm512_sub_pd (y2, y1),
-                                            _mm512_sub_pd (x2, x1)), y1);
-}
-
-/**
- * Function to perform an interpolation between 2 __m512d vectors of 2D points.
- *
- * \return __m512d vector of y-coordinates of the interpolated points.
- */
-static inline __m512d
-jbm_8xf64_interpolate (const __m512d x,
-                       ///< __m512d vector of x-coordinates of the interpolated
-                       ///< points.
-                       const __m512d x1,
-                       ///< __m512d vector of x-coordinates of the 1st points.
-                       const __m512d x2,
-                       ///< __m512d vector of x-coordinates of the 2nd points.
-                       const __m512d y1,
-                       ///< __m512d vector of y-coordinates of the 1st points.
-                       const __m512d y2)
-    ///< __m512d vector of y-coordinates of the 2nd points.
-{
-  __m512d k;
-  k = jbm_8xf64_extrapolate (x, x1, x2, y1, y2);
-  k = _mm512_mask_mov_pd (y1, _mm512_cmp_pd_mask (x, x1, _CMP_GT_OS), k);
-  return _mm512_mask_mov_pd (y2, _mm512_cmp_pd_mask (x, x2, _CMP_LT_OS), k);
-}
-
-/**
- * Function to calculate the length of a __m512d vector of 2D segments.
- *
- * \return __m512d vector of segment lengths.
- */
-static inline __m512d
-jbm_8xf64_v2_length (const __m512d x1,
-///< __m512d vector of x-coordinates of the 1st points defining the segment.
-                     const __m512d y1,
-///< __m512d vector of y-coordinates of the 1st points defining the segment.
-                     const __m512d x2,
-///< __m512d vector of x-coordinates of the 2nd points defining the segment.
-                     const __m512d y2)
-///< __m512d vector of y-coordinates of the 2nd points defining the segment.
-{
-  return jbm_8xf64_hypot (_mm512_sub_pd (x2, x1), _mm512_sub_pd (y2, y1));
-}
-
-/**
- * Function to calculate the length of a __m512d vector of 3D segments.
- *
- * \return __m512d vector of segment lengths.
- */
-static inline __m512d
-jbm_8xf64_v3_length (const __m512d x1,
-///< __m512d vector of x-coordinates of the 1st points defining the segments.
-                     const __m512d y1,
-///< __m512d vector of y-coordinates of the 1st points defining the segments.
-                     const __m512d z1,
-///< __m512d vector of z-coordinates of the 1st points defining the segments.
-                     const __m512d x2,
-///< __m512d vector of x-coordinates of the 2nd points defining the segments.
-                     const __m512d y2,
-///< __m512d vector of y-coordinates of the 2nd points defining the segments.
-                     const __m512d z2)
-///< __m512d vector of z-coordinates of the 2nd points defining the segments.
-{
-  __m512d dx, dy, dz;
-  dx = jbm_8xf64_sqr (_mm512_sub_pd (x2, x1));
-  dy = _mm512_sub_pd (y2, y1);
-  dy = _mm512_fmadd_pd (dy, dy, dx);
-  dz = _mm512_sub_pd (z2, z1);
-  return _mm512_sqrt_pd (_mm512_fmadd_pd (dz, dz, dy));
 }
 
 /**
@@ -15672,33 +15554,6 @@ jbm_8xf64_pow (const __m512d x, ///< __m512d vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (__m512d)
- *
- * \return function value (__m512d).
- */
-static inline __m512d
-jbm_8xf64_sinwc (const __m512d x)
-    ///< __m512d vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return
-    _mm512_mul_pd (x, jbm_8xf64_polynomial_6 (jbm_8xf64_sqr (x), K_SINWC_F64));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (__m512d).
- *
- * \return function value (__m512d).
- */
-static inline __m512d
-jbm_8xf64_coswc (const __m512d x)
-    ///< __m512d vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_8xf64_polynomial_6 (jbm_8xf64_sqr (x), K_COSWC_F64);
-}
-
-/**
  * Function to calculate the well-conditioned function tann(x) for x in
  * [-pi/4,pi/4] (__m512d)
  *
@@ -15714,7 +15569,7 @@ jbm_8xf64_tanwc (const __m512d x)
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_8xf64_sinwc approximation (__m512d).
+ * x in [-pi/4,pi/4] (__m512d).
  */
 static inline void
 jbm_8xf64_sincoswc (const __m512d x,
@@ -15747,49 +15602,60 @@ jbm_8xf64_trig (const __m512d x,        ///< __m512d vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_8xf64_sinwc and
- * jbm_8xf64_coswc approximations.
+ * Function to calculate the function sin(x) from jbm_8xf64_sincoswc
+ * approximations (__m512d).
  *
  * \return function value (__m512d).
  */
 static inline __m512d
 jbm_8xf64_sin (const __m512d x) ///< __m512d vector.
 {
-  __m512d y, s, c;
+  __m512d s, c, y;
   __m512i q;
-  y = jbm_8xf64_trig (x, &q);
-  jbm_8xf64_sincoswc (y, &s, &c);
-  y = _mm512_mask_blend_pd (_mm512_test_epi64_mask (q, _mm512_set1_epi64 (1)),
+  jbm_8xf64_sincoswc (jbm_8xf64_trig (x, &q), &s, &c);
+  y = _mm512_mask_blend_pd (_mm512_test_epi64_mask (q, _mm512_set1_epi64 (1ll)),
                             s, c);
+  y = (__m512d)
+    _mm512_mask_xor_epi64
+    ((__m512i) y, _mm512_test_epi64_mask (q, _mm512_set1_epi64 (2ll)),
+     (__m512i) y, _mm512_set1_epi64 ((int64_t) 0x8000000000000000ull));
   return
-    _mm512_mask_mov_pd (y, _mm512_test_epi64_mask (q, _mm512_set1_epi64 (2)),
-                        jbm_8xf64_opposite (y));
+    _mm512_mask_sub_pd (y, 
+                        _mm512_cmp_pd_mask (jbm_8xf64_abs (x),
+                                            _mm512_set1_pd (INFINITY),
+                                            _CMP_EQ_OQ), x, x);
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf64_sinwc and
- * jbm_8xf64_coswc approximations (__m512).
+ * Function to calculate the function cos(x) from jbm_8xf64_sincoswc
+ * approximations (__m512).
  *
  * \return function value (__m512d).
  */
 static inline __m512d
 jbm_8xf64_cos (const __m512d x) ///< __m512d vector.
 {
-  const __m512i v1 = _mm512_set1_epi64 (1);
-  __m512d y, s, c;
+  __m512d s, c, y;
   __m512i q;
-  y = jbm_8xf64_trig (x, &q);
-  jbm_8xf64_sincoswc (y, &s, &c);
-  y = _mm512_mask_blend_pd (_mm512_test_epi64_mask (q, v1), c, s);
+  jbm_8xf64_sincoswc (jbm_8xf64_trig (x, &q), &s, &c);
+  y = _mm512_mask_blend_pd (_mm512_test_epi64_mask (q, _mm512_set1_epi64 (1ll)),
+                            c, s);
+  y = (__m512d)
+    _mm512_mask_xor_epi64
+    ((__m512i) y,
+     _mm512_test_epi64_mask (_mm512_add_epi64 (q, _mm512_set1_epi64 (1ll)),
+                             _mm512_set1_epi64 (2ll)),
+     (__m512i) y, _mm512_set1_epi64 ((int64_t) 0x8000000000000000ull));
   return
-    _mm512_mask_mov_pd (y, _mm512_test_epi64_mask (_mm512_add_epi64 (q, v1),
-                                                   _mm512_set1_epi64 (2)),
-                        jbm_8xf64_opposite (y));
+    _mm512_mask_sub_pd (y, 
+                        _mm512_cmp_pd_mask (jbm_8xf64_abs (x),
+                                            _mm512_set1_pd (INFINITY),
+                                            _CMP_EQ_OQ), x, x);
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_8xf64_sinwc
- * and jbm_8xf64_coswc approximations (__m512d).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_8xf64_sincoswc
+ * approximations (__m512d).
  */
 static inline void
 jbm_8xf64_sincos (const __m512d x,
@@ -15799,26 +15665,34 @@ jbm_8xf64_sincos (const __m512d x,
                   __m512d *c)
                   ///< pointer to the cos function value (__m512d).
 {
-  const __m512i v1 = _mm512_set1_epi64 (1);
-  const __m512i v2 = _mm512_set1_epi64 (2);
-  __m512d y, s1, c1, s2, c2;
+  const __m512i v1 = _mm512_set1_epi64 (1ll);
+  const __m512i vs = _mm512_set1_epi64 ((int64_t) 0x8000000000000000ull);
+  const __mmask8 is_inf
+    = _mm512_cmp_pd_mask (jbm_8xf64_abs (x), _mm512_set1_pd (INFINITY),
+                          _CMP_EQ_OQ);
+  __m512d sr, cr, ys, yc;
   __m512i q;
-  __mmask8 m;
-  y = jbm_8xf64_trig (x, &q);
-  jbm_8xf64_sincoswc (y, &s1, &c1);
-  m = _mm512_test_epi64_mask (q, v1);
-  s2 = _mm512_mask_blend_pd (m, s1, c1);
-  c2 = _mm512_mask_blend_pd (m, c1, s1);
-  *s = _mm512_mask_mov_pd (s2, _mm512_test_epi64_mask (q, v2),
-                           jbm_8xf64_opposite (s2));
-  *c = _mm512_mask_mov_pd (c2, _mm512_test_epi64_mask (_mm512_add_epi64 (q, v1),
-                                                       v2),
-                           jbm_8xf64_opposite (c2));
+  __mmask8 mo;
+  jbm_8xf64_sincoswc (jbm_8xf64_trig (x, &q), &sr, &cr);
+  mo = _mm512_test_epi64_mask (q, v1);
+  ys = _mm512_mask_blend_pd (mo, sr, cr);
+  yc = _mm512_mask_blend_pd (mo, cr, sr);
+  ys = (__m512d)
+    _mm512_mask_xor_epi64 ((__m512i) ys,
+                           _mm512_test_epi64_mask (q, _mm512_set1_epi64 (2ll)),
+                           (__m512i) ys, vs);
+  yc = (__m512d) 
+    _mm512_mask_xor_epi64 ((__m512i) yc,
+                           _mm512_test_epi64_mask (_mm512_add_epi64 (q, v1),
+                                                   _mm512_set1_epi64 (2ll)),
+                           (__m512i) yc, vs);
+  *s = _mm512_mask_sub_pd (ys, is_inf, x, x);
+  *c = _mm512_mask_sub_pd (yc, is_inf, x, x);
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_8xf64_sinwc and
- * jbm_8xf64_coswc approximations.
+ * Function to calculate the function tan(x) from jbm_8xf64_tanwc approximation
+ * (__m512d).
  *
  * \return function value (__m512d).
  */
@@ -15881,8 +15755,7 @@ jbm_8xf64_atan2 (const __m512d y,       ///< __m512d y component.
   __m512d f, g;
   f = jbm_8xf64_atan (_mm512_div_pd (y, x));
   g = _mm512_add_pd (f, jbm_8xf64_copysign (_mm512_set1_pd (M_PI), y));
-  return
-    _mm512_mask_mov_pd (f, _mm512_movepi64_mask (_mm512_castpd_si512 (x)), g);
+  return _mm512_mask_mov_pd (f, _mm512_movepi64_mask ((__m512i) x), g);
 }
 
 /**
@@ -15949,10 +15822,9 @@ jbm_8xf64_sinh (const __m512d x)        ///< __m512d vector.
 static inline __m512d
 jbm_8xf64_cosh (const __m512d x)        ///< __m512d vector.
 {
-  __m512d f;
-  f = jbm_8xf64_exp (x);
-  return _mm512_mul_pd (_mm512_set1_pd (0.5),
-                        _mm512_add_pd (f, jbm_8xf64_reciprocal (f)));
+  const __m512d h
+    = jbm_8xf64_exp (_mm512_sub_pd (jbm_8xf64_abs (x), _mm512_set1_pd (M_LN2)));
+  return _mm512_add_pd (h, _mm512_div_pd (_mm512_set1_pd (0.25), h));
 }
 
 /**
@@ -16096,6 +15968,146 @@ jbm_8xf64_erfc (const __m512d x)        ///< __m512d vector.
     (_mm512_mask_mov_pd
      (wc, _mm512_cmp_pd_mask (ax, u, _CMP_GT_OS), _mm512_sub_pd (u2, cwc)),
      _mm512_cmp_pd_mask (x, u, _CMP_GT_OS), cwc);
+}
+
+/**
+ * Function to check small __m512d vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline __mmask8
+jbm_8xf64_small (const __m512d x)       ///< __m512d vector.
+{
+  return _mm512_cmp_pd_mask (jbm_8xf64_abs (x), _mm512_set1_pd (DBL_EPSILON),
+                             _CMP_LT_OS);
+}
+
+/**
+ * Function to calculate the __m512d vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin __m512d vector.
+ */
+static inline __m512d
+jbm_8xf64_modmin (const __m512d a,      ///< 1st __m512d vector.
+                  const __m512d b)      ///< 2nd __m512d vector.
+{
+  __m512d aa, ab, y, z;
+  z = _mm512_setzero_pd ();
+  ab = _mm512_mul_pd (a, b);
+  y = _mm512_mask_mov_pd (a, _mm512_cmp_pd_mask (z, ab, _CMP_GT_OS), z);
+  aa = jbm_8xf64_abs (y);
+  ab = jbm_8xf64_abs (b);
+  return _mm512_mask_mov_pd (y, _mm512_cmp_pd_mask (aa, ab, _CMP_GT_OS), b);
+}
+
+/**
+ * Function to interchange 2 __m512d vectors.
+ */
+static inline void
+jbm_8xf64_change (__m512d *restrict a,  ///< 1st __m512d vector pointer.
+                  __m512d *restrict b)  ///< 2nd __m512d vector pointer.
+{
+  __m512d c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 __m512d vectors of 2D points.
+ *
+ * \return __m512d vector of y-coordinates of the extrapolated points.
+ */
+static inline __m512d
+jbm_8xf64_extrapolate (const __m512d x,
+                       ///< __m512d vector of x-coordinates of the extrapolated
+                       ///< points.
+                       const __m512d x1,
+                       ///< __m512d vector of x-coordinates of the 1st points.
+                       const __m512d x2,
+                       ///< __m512d vector of x-coordinates of the 2nd points.
+                       const __m512d y1,
+                       ///< __m512d vector of y-coordinates of the 1st points.
+                       const __m512d y2)
+    ///< __m512d vector of y-coordinates of the 2nd points.
+{
+  __m512d d;
+  d = _mm512_sub_pd (x, x1);
+  return _mm512_fmadd_pd (d, _mm512_div_pd (_mm512_sub_pd (y2, y1),
+                                            _mm512_sub_pd (x2, x1)), y1);
+}
+
+/**
+ * Function to perform an interpolation between 2 __m512d vectors of 2D points.
+ *
+ * \return __m512d vector of y-coordinates of the interpolated points.
+ */
+static inline __m512d
+jbm_8xf64_interpolate (const __m512d x,
+                       ///< __m512d vector of x-coordinates of the interpolated
+                       ///< points.
+                       const __m512d x1,
+                       ///< __m512d vector of x-coordinates of the 1st points.
+                       const __m512d x2,
+                       ///< __m512d vector of x-coordinates of the 2nd points.
+                       const __m512d y1,
+                       ///< __m512d vector of y-coordinates of the 1st points.
+                       const __m512d y2)
+    ///< __m512d vector of y-coordinates of the 2nd points.
+{
+  __m512d k;
+  k = jbm_8xf64_extrapolate (x, x1, x2, y1, y2);
+  k = _mm512_mask_mov_pd (y1, _mm512_cmp_pd_mask (x, x1, _CMP_GT_OS), k);
+  return _mm512_mask_mov_pd (y2, _mm512_cmp_pd_mask (x, x2, _CMP_LT_OS), k);
+}
+
+/**
+ * Function to calculate the length of a __m512d vector of 2D segments.
+ *
+ * \return __m512d vector of segment lengths.
+ */
+static inline __m512d
+jbm_8xf64_v2_length (const __m512d x1,
+///< __m512d vector of x-coordinates of the 1st points defining the segment.
+                     const __m512d y1,
+///< __m512d vector of y-coordinates of the 1st points defining the segment.
+                     const __m512d x2,
+///< __m512d vector of x-coordinates of the 2nd points defining the segment.
+                     const __m512d y2)
+///< __m512d vector of y-coordinates of the 2nd points defining the segment.
+{
+  return jbm_8xf64_hypot (_mm512_sub_pd (x2, x1), _mm512_sub_pd (y2, y1));
+}
+
+/**
+ * Function to calculate the length of a __m512d vector of 3D segments.
+ *
+ * \return __m512d vector of segment lengths.
+ */
+static inline __m512d
+jbm_8xf64_v3_length (const __m512d x1,
+///< __m512d vector of x-coordinates of the 1st points defining the segments.
+                     const __m512d y1,
+///< __m512d vector of y-coordinates of the 1st points defining the segments.
+                     const __m512d z1,
+///< __m512d vector of z-coordinates of the 1st points defining the segments.
+                     const __m512d x2,
+///< __m512d vector of x-coordinates of the 2nd points defining the segments.
+                     const __m512d y2,
+///< __m512d vector of y-coordinates of the 2nd points defining the segments.
+                     const __m512d z2)
+///< __m512d vector of z-coordinates of the 2nd points defining the segments.
+{
+  __m512d dx, dy, dz;
+  dx = jbm_8xf64_sqr (_mm512_sub_pd (x2, x1));
+  dy = _mm512_sub_pd (y2, y1);
+  dy = _mm512_fmadd_pd (dy, dy, dx);
+  dz = _mm512_sub_pd (z2, z1);
+  return _mm512_sqrt_pd (_mm512_fmadd_pd (dz, dz, dy));
 }
 
 /**
@@ -16551,32 +16563,6 @@ jbm_array_f32_sqrt (float *xr,  ///< result float array.
 }
 
 /**
- * Function to calculate the double of a float array.
- */
-static inline void
-jbm_array_f32_dbl (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, _mm512_loadu_ps, _mm256_loadu_ps,
-                _mm_loadu_ps, _mm512_storeu_ps, _mm256_storeu_ps, _mm_storeu_ps,
-                jbm_16xf32_dbl, jbm_8xf32_dbl, jbm_4xf32_dbl, jbm_f32_dbl);
-}
-
-/**
- * Function to calculate the square of a float array.
- */
-static inline void
-jbm_array_f32_sqr (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, _mm512_loadu_ps, _mm256_loadu_ps,
-                _mm_loadu_ps, _mm512_storeu_ps, _mm256_storeu_ps, _mm_storeu_ps,
-                jbm_16xf32_sqr, jbm_8xf32_sqr, jbm_4xf32_sqr, jbm_f32_sqr);
-}
-
-/**
  * Function to calculate the additive inverse of a float array.
  */
 static inline void
@@ -16602,6 +16588,32 @@ jbm_array_f32_reciprocal (float *xr,    ///< result float array.
                 _mm_loadu_ps, _mm512_storeu_ps, _mm256_storeu_ps, _mm_storeu_ps,
                 jbm_16xf32_reciprocal, jbm_8xf32_reciprocal,
                 jbm_4xf32_reciprocal, jbm_f32_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a float array.
+ */
+static inline void
+jbm_array_f32_dbl (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, _mm512_loadu_ps, _mm256_loadu_ps,
+                _mm_loadu_ps, _mm512_storeu_ps, _mm256_storeu_ps, _mm_storeu_ps,
+                jbm_16xf32_dbl, jbm_8xf32_dbl, jbm_4xf32_dbl, jbm_f32_dbl);
+}
+
+/**
+ * Function to calculate the square of a float array.
+ */
+static inline void
+jbm_array_f32_sqr (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, _mm512_loadu_ps, _mm256_loadu_ps,
+                _mm_loadu_ps, _mm512_storeu_ps, _mm256_storeu_ps, _mm_storeu_ps,
+                jbm_16xf32_sqr, jbm_8xf32_sqr, jbm_4xf32_sqr, jbm_f32_sqr);
 }
 
 /**
@@ -17544,32 +17556,6 @@ jbm_array_f64_sqrt (double *xr, ///< result double array.
 }
 
 /**
- * Function to calculate the double of a double array.
- */
-static inline void
-jbm_array_f64_dbl (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, _mm512_loadu_pd, _mm256_loadu_pd,
-                _mm_loadu_pd, _mm512_storeu_pd, _mm256_storeu_pd, _mm_storeu_pd,
-                jbm_8xf64_dbl, jbm_4xf64_dbl, jbm_2xf64_dbl, jbm_f64_dbl);
-}
-
-/**
- * Function to calculate the square of a double array.
- */
-static inline void
-jbm_array_f64_sqr (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, _mm512_loadu_pd, _mm256_loadu_pd,
-                _mm_loadu_pd, _mm512_storeu_pd, _mm256_storeu_pd, _mm_storeu_pd,
-                jbm_8xf64_sqr, jbm_4xf64_sqr, jbm_2xf64_sqr, jbm_f64_sqr);
-}
-
-/**
  * Function to calculate the opposite of a double array.
  */
 static inline void
@@ -17595,6 +17581,32 @@ jbm_array_f64_reciprocal (double *xr,   ///< result double array.
                 _mm_loadu_pd, _mm512_storeu_pd, _mm256_storeu_pd, _mm_storeu_pd,
                 jbm_8xf64_reciprocal, jbm_4xf64_reciprocal,
                 jbm_2xf64_reciprocal, jbm_f64_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a double array.
+ */
+static inline void
+jbm_array_f64_dbl (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, _mm512_loadu_pd, _mm256_loadu_pd,
+                _mm_loadu_pd, _mm512_storeu_pd, _mm256_storeu_pd, _mm_storeu_pd,
+                jbm_8xf64_dbl, jbm_4xf64_dbl, jbm_2xf64_dbl, jbm_f64_dbl);
+}
+
+/**
+ * Function to calculate the square of a double array.
+ */
+static inline void
+jbm_array_f64_sqr (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, _mm512_loadu_pd, _mm256_loadu_pd,
+                _mm_loadu_pd, _mm512_storeu_pd, _mm256_storeu_pd, _mm_storeu_pd,
+                jbm_8xf64_sqr, jbm_4xf64_sqr, jbm_2xf64_sqr, jbm_f64_sqr);
 }
 
 /**

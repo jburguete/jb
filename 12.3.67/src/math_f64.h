@@ -218,28 +218,6 @@ static const double JBM_INTEGRAL_GAUSS_B_F64[JBM_INTEGRAL_GAUSS_N]
   = { JBM_INTEGRAL_GAUSS_B (double) };
 
 /**
- * Function to calculate the double of a double number.
- *
- * \return double double.
- */
-static inline double
-jbm_f64_dbl (const double x)    ///< double number.
-{
-  return JBM_DBL (x);
-}
-
-/**
- * Function to calculate the square of a double number.
- *
- * \return double square.
- */
-static inline double
-jbm_f64_sqr (const double x)    ///< double number.
-{
-  return JBM_SQR (x);
-}
-
-/**
  * Function to calculate the opposite of a double number.
  *
  * \return double opposite.
@@ -259,6 +237,28 @@ static inline double
 jbm_f64_reciprocal (const double x)     ///< float number.
 {
   return 1. / x;
+}
+
+/**
+ * Function to calculate the double of a double number.
+ *
+ * \return double double.
+ */
+static inline double
+jbm_f64_dbl (const double x)    ///< double number.
+{
+  return JBM_DBL (x);
+}
+
+/**
+ * Function to calculate the square of a double number.
+ *
+ * \return double square.
+ */
+static inline double
+jbm_f64_sqr (const double x)    ///< double number.
+{
+  return JBM_SQR (x);
 }
 
 /**
@@ -355,7 +355,21 @@ static inline double
 jbm_f64_hypot (const double x,  ///< 1st double number.
                const double y)  ///< 2nd double number.
 {
-  return sqrt (x * x + y * y);
+  const double ax = jbm_f64_abs (x);
+  const double ay = jbm_f64_abs (y);
+  const double a = (ax > ay) ? ax : ay;
+  const double b = (ax > ay) ? ay : ax;
+  double t;
+  if (__builtin_expect (a == 0. || !isfinite (ax) || !isfinite (ay), 0))
+    {
+      if (isinf (ax) || isinf (ay))
+        return INFINITY;
+      if (a == 0.)
+        return 0.;
+      return ax + ay;
+    }
+  t = b / a;
+  return a * sqrt (1. + t * t);
 }
 
 /**
@@ -397,7 +411,7 @@ jbm_f64_frexp (const double x,  ///< double number.
   if (!exp)
     {
       y.x *= 0x1p52;
-      exp = ((y.i >> 52ull & JBM_F64_BITS_ABS)) - 52ull;
+      exp = ((y.i & JBM_F64_BITS_ABS) >> 52ull) - 52ull;
     }
   // exponent
   *e = (int) exp - JBM_F64_BIAS;
@@ -3801,6 +3815,8 @@ jbm_f64_cbrt (const double x)   ///< double number.
 {
   double m;
   int e, e3, r;
+  if (__builtin_expect (x == 0. || !isfinite (x), 0))
+    return x;
   m = jbm_f64_frexp (jbm_f64_abs (x), &e);
   e3 = e / 3;
   r = e - 3 * e3;
@@ -4202,7 +4218,7 @@ jbm_f64_atan2 (const double y,  ///< double y component.
 {
   double f;
   f = jbm_f64_atan (y / x);
-  if (x < 0.)
+  if (signbit (x))
     f += jbm_f64_copysign (M_PI, y);
   return f;
 }
@@ -4244,13 +4260,11 @@ jbm_f64_sinh (const double x)   ///< double number.
       r = jbm_f64_expm1wc (ax);
       r = 0.5 * (r + r / (1. + r));
     }
-  else if (ax < 32. * M_LN2)
-    {
-      r = jbm_f64_exp (ax);
-      r = 0.5 * (r - 1. / r);
-    }
   else
-    r = jbm_f64_exp (ax - M_LN2);
+    {
+      r = jbm_f64_exp (ax - M_LN2);
+      r = r - 0.25 / r;
+    }
   return jbm_f64_copysign (r, x);
 }
 
@@ -4262,9 +4276,8 @@ jbm_f64_sinh (const double x)   ///< double number.
 static inline double
 jbm_f64_cosh (const double x)   ///< double number.
 {
-  double f;
-  f = jbm_f64_exp (x);
-  return 0.5 * (f + 1. / f);
+  const double r = jbm_f64_exp (jbm_f64_abs (x) - M_LN2);
+  return r + 0.25 / r;
 }
 
 /**

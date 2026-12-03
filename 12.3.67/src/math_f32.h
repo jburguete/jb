@@ -174,28 +174,6 @@ static const float JBM_INTEGRAL_GAUSS_B_F32[JBM_INTEGRAL_GAUSS_N]
   = { JBM_INTEGRAL_GAUSS_B (float) };
 
 /**
- * Function to calculate the double of a float number.
- *
- * \return float double.
- */
-static inline float
-jbm_f32_dbl (const float x)     ///< float number.
-{
-  return JBM_DBL (x);
-}
-
-/**
- * Function to calculate the square of a float number.
- *
- * \return float square.
- */
-static inline float
-jbm_f32_sqr (const float x)     ///< float number.
-{
-  return JBM_SQR (x);
-}
-
-/**
  * Function to calculate the opposite of a float number.
  *
  * \return float opposite.
@@ -215,6 +193,28 @@ static inline float
 jbm_f32_reciprocal (const float x)      ///< float number.
 {
   return 1.f / x;
+}
+
+/**
+ * Function to calculate the double of a float number.
+ *
+ * \return float double.
+ */
+static inline float
+jbm_f32_dbl (const float x)     ///< float number.
+{
+  return JBM_DBL (x);
+}
+
+/**
+ * Function to calculate the square of a float number.
+ *
+ * \return float square.
+ */
+static inline float
+jbm_f32_sqr (const float x)     ///< float number.
+{
+  return JBM_SQR (x);
 }
 
 /**
@@ -310,7 +310,21 @@ static inline float
 jbm_f32_hypot (const float x,   ///< 1st float number.
                const float y)   ///< 2nd float number.
 {
-  return sqrtf (x * x + y * y);
+  const float ax = jbm_f32_abs (x);
+  const float ay = jbm_f32_abs (y);
+  const float a = (ax > ay) ? ax : ay;
+  const float b = (ax > ay) ? ay : ax;
+  float t;
+  if (__builtin_expect (a == 0.f || !isfinite (ax) || !isfinite (ay), 0))
+    {
+      if (isinf (ax) || isinf (ay))
+        return INFINITY;
+      if (a == 0.f)
+        return 0.f;
+      return ax + ay;
+    }
+  t = b / a;
+  return a * sqrtf (1.f + t * t);
 }
 
 /**
@@ -3757,6 +3771,8 @@ jbm_f32_cbrt (const float x)    ///< float number.
 {
   float m;
   int e, e3, r;
+  if (__builtin_expect (x == 0.f || !isfinite (x), 0))
+    return x;
   m = jbm_f32_frexp (jbm_f32_abs (x), &e);
   e3 = e / 3;
   r = e - 3 * e3;
@@ -4161,7 +4177,7 @@ jbm_f32_atan2 (const float y,   ///< float y component.
 {
   float f;
   f = jbm_f32_atan (y / x);
-  if (x < 0.f)
+  if (signbit (x))
     f += jbm_f32_copysign (M_PIf, y);
   return f;
 }
@@ -4205,13 +4221,11 @@ jbm_f32_sinh (const float x)    ///< float number.
       r = jbm_f32_expm1wc (ax);
       r = 0.5f * (r + r / (1.f + r));
     }
-  else if (ax < 16.f * M_LN2f)
-    {
-      r = jbm_f32_exp (ax);
-      r = 0.5f * (r - 1.f / r);
-    }
   else
-    r = jbm_f32_exp (ax - M_LN2f);
+    {
+      r = jbm_f32_exp (ax - M_LN2f);
+      r = r - 0.25f / r;
+    }
   return jbm_f32_copysign (r, x);
 }
 
@@ -4223,8 +4237,8 @@ jbm_f32_sinh (const float x)    ///< float number.
 static inline float
 jbm_f32_cosh (const float x)    ///< float number.
 {
-  const float f = jbm_f32_exp (x);
-  return 0.5f * (f + 1.f / f);
+  const float r = jbm_f32_exp (jbm_f32_abs (x) - M_LN2f);
+  return r + 0.25f / r;
 }
 
 /**

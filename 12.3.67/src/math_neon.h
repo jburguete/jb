@@ -576,6 +576,28 @@ jbm_4xf32_reciprocal (const float32x4_t x)      ///< float32x4_t vector.
 }
 
 /**
+ * Function to calculate the double of a float32x4_t vector.
+ *
+ * \return float32x4_t double.
+ */
+static inline float32x4_t
+jbm_4xf32_dbl (const float32x4_t x)     ///< float64x2_t vector.
+{
+  return vaddq_f32 (x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a float32x4_t vector.
+ *
+ * \return float32x4_t vector square.
+ */
+static inline float32x4_t
+jbm_4xf32_sqr (const float32x4_t x)     ///< float32x4_t vector.
+{
+  return vmulq_f32 (x, x);
+}
+
+/**
  * Function to calculate the sign of a float32x4_t vector.
  *
  * \return sign vector (float32x4_t).
@@ -657,7 +679,26 @@ static inline float32x4_t
 jbm_4xf32_hypot (const float32x4_t x,   ///< 1st float32x4_t vector.
                  const float32x4_t y)   ///< 2nd float32x4_t vector.
 {
-  return vsqrtq_f32 (vmlaq_f32 (vmulq_f32 (x, x), y, y));
+  const float32x4_t vinf = vdupq_n_f32 (INFINITY);
+  const float32x4_t vnan = vaddq_f32 (ax, ay);
+  const float32x4_t ax = jbm_4xf32_abs (x);
+  const float32x4_t ay = jbm_4xf32_abs (y);
+  const float32x4_t a = vmaxq_f32 (ax, ay);
+  const float32x4_t b = vminq_f32 (ax, ay);
+  const float32x4_t t
+    = vreinterpretq_f32_u32 (vbicq_u32 (vreinterpretq_u32_f32 (vdivq_f32 (b,
+                                                                           a)),
+                                        vceqq_f32 (a, vdupq_n_f32 (0.f))));
+  
+  return
+    vbslq_f32
+    (vorrq_u32 (vceqq_f32 (ax, vinf), vceqq_f32 (ay, vinf)), vinf,
+     vbslq_f32 (vceqq_f32 (ay, ay),
+                vbslq_f32 (vceqq_f32 (ax, ax),
+                           vmulq_f32 (a,
+                                      vsqrtq_f32 (vfmaq_f32 (vdupq_n_f32 (1.f),
+                                                             t, t))), vnan),
+                vnan));
 }
 
 /**
@@ -751,172 +792,6 @@ jbm_4xf32_ldexp (const float32x4_t x,   ///< float32x4_t vector.
                                                                          v127),
                                                               23))),
 		vreinterpretq_f32_s32 (vshlq_n_s32 (vaddq_s32 (e2, v127), 23)));
-}
-
-/**
- * Function to check small float32x4_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline uint32x4_t
-jbm_4xf32_small (const float32x4_t x)   ///< float32x4_t vector.
-{
-  return vcltq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (FLT_EPSILON));
-}
-
-/**
- * Function to calculate the float32x4_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin float32x4_t vector.
- */
-static inline float32x4_t
-jbm_4xf32_modmin (const float32x4_t a,  ///< 1st float64x2_t vector.
-                  const float32x4_t b)  ///< 2nd float64x2_t vector.
-{
-  float32x4_t aa, ab, y, z;
-  z = vdupq_n_f32 (0.f);
-  ab = vmulq_f32 (a, b);
-  y = vbslq_f32 (vclezq_f32 (ab), z, a);
-  aa = jbm_4xf32_abs (y);
-  ab = jbm_4xf32_abs (b);
-  return vbslq_f32 (vcgtq_f32 (aa, ab), b, y);
-}
-
-/**
- * Function to interchange 2 float32x4_t vectors.
- */
-static inline void
-jbm_change_4xf32 (float32x4_t *restrict a,
-///< 1st float32x4_t vector pointer.
-                  float32x4_t *restrict b)
-///< 2nd float32x4_t vector pointer.
-{
-  float32x4_t c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a float32x4_t vector.
- *
- * \return float32x4_t double.
- */
-static inline float32x4_t
-jbm_4xf32_dbl (const float32x4_t x)     ///< float64x2_t vector.
-{
-  return vaddq_f32 (x, x);
-}
-
-/**
- * Function to calculate the square of the components of a float32x4_t vector.
- *
- * \return float32x4_t vector square.
- */
-static inline float32x4_t
-jbm_4xf32_sqr (const float32x4_t x)     ///< float32x4_t vector.
-{
-  return vmulq_f32 (x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 float32x4_t vectors of 2D points.
- *
- * \return float32x4_t vector of y-coordinates of the extrapolated points.
- */
-static inline float32x4_t
-jbm_4xf32_extrapolate (const float32x4_t x,
-///< float32x4_t vector of x-coordinates of the extrapolated points.
-                       const float32x4_t x1,
-///< float32x4_t vector of x-coordinates of the 1st points.
-                       const float32x4_t x2,
-///< float32x4_t vector of x-coordinates of the 2nd points.
-                       const float32x4_t y1,
-///< float32x4_t vector of y-coordinates of the 1st points.
-                       const float32x4_t y2)
-///< float32x4_t vector of y-coordinates of the 2nd points.
-{
-  return vmlaq_f32 (y1, vsubq_f32 (x, x1), vdivq_f32 (vsubq_f32 (y2, y1),
-                                                      vsubq_f32 (x2, x1)));
-}
-
-/**
- * Function to perform an interpolation between 2 float32x4_t vectors of 2D
- * points.
- *
- * \return float32x4_t vector of y-coordinates of the interpolated points.
- */
-static inline float32x4_t
-jbm_4xf32_interpolate (const float32x4_t x,
-///< float32x4_t vector of x-coordinates of the interpolated points.
-                       const float32x4_t x1,
-///< float32x4_t vector of x-coordinates of the 1st points.
-                       const float32x4_t x2,
-///< float32x4_t vector of x-coordinates of the 2nd points.
-                       const float32x4_t y1,
-///< float32x4_t vector of y-coordinates of the 1st points.
-                       const float32x4_t y2)
-///< float32x4_t vector of y-coordinates of the 2nd points.
-{
-  float32x4_t k;
-  k = jbm_4xf32_extrapolate (x, x1, x2, y1, y2);
-  k = vbslq_f32 (vcgtq_f32 (x, x1), k, y1);
-  return vbslq_f32 (vcltq_f32 (x, x2), k, y2);
-}
-
-/**
- * Function to calculate the length of a float32x4_t vector of 2D segments.
- *
- * \return float32x4_t vector of segment lengths.
- */
-static inline float32x4_t
-jbm_4xf32_v2_length (const float32x4_t x1,
-///< float32x4_t vector of x-coordinates of the 1st points defining the segment.
-                     const float32x4_t y1,
-///< float32x4_t vector of y-coordinates of the 1st points defining the segment.
-                     const float32x4_t x2,
-///< float32x4_t vector of x-coordinates of the 2nd points defining the segment.
-                     const float32x4_t y2)
-///< float32x4_t vector of y-coordinates of the 2nd points defining the segment.
-{
-  return jbm_4xf32_hypot (vsubq_f32 (x2, x1), vsubq_f32 (y2, y1));
-}
-
-/**
- * Function to calculate the length of a float32x4_t vector of 3D segments.
- *
- * \return float32x4_t vector of segment lengths.
- */
-static inline float32x4_t
-jbm_4xf32_v3_length (const float32x4_t x1,
-///< float32x4_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const float32x4_t y1,
-///< float32x4_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const float32x4_t z1,
-///< float32x4_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const float32x4_t x2,
-///< float32x4_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const float32x4_t y2,
-///< float32x4_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const float32x4_t z2)
-///< float32x4_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  float32x4_t dx, dy, dz;
-  dx = jbm_4xf32_sqr (vsubq_f32 (x2, x1));
-  dy = vsubq_f32 (y2, y1);
-  dy = vmlaq_f32 (dx, dy, dy);
-  dz = vsubq_f32 (z2, z1);
-  return vsqrtq_f32 (vmlaq_f32 (dy, dz, dz));
 }
 
 /**
@@ -7562,32 +7437,6 @@ jbm_4xf32_pow (const float32x4_t x,     ///< float32x4_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (float32x4_t)
- *
- * \return function value (float32x4_t).
- */
-static inline float32x4_t
-jbm_4xf32_sinwc (const float32x4_t x)
-                 ///< float32x4_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return vmulq_f32 (x, jbm_4xf32_polynomial_3 (jbm_4xf32_sqr (x), K_SINWC_F32));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (float32x4_t):
- *
- * \return function value (float32x4_t).
- */
-static inline float32x4_t
-jbm_4xf32_coswc (const float32x4_t x)
-                 ///< float32x4_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_4xf32_polynomial_3 (jbm_4xf32_sqr (x), K_COSWC_F32);
-}
-
-/**
  * Function to calculate the well-conditioned function tan(x) for x in
  * [-pi/4,pi/4].
  *
@@ -7602,7 +7451,7 @@ jbm_4xf32_tanwc (const float32x4_t x)
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_4xf32_sinwc approximation (float32x4_t).
+ * x in [-pi/4,pi/4] (float32x4_t).
  */
 static inline void
 jbm_4xf32_sincoswc (const float32x4_t x,
@@ -7634,48 +7483,57 @@ jbm_4xf32_trig (const float32x4_t x,    ///< float32x4_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_4xf32_sinwc and
- * jbm_4xf32_coswc approximations (float32x4_t).
+ * Function to calculate the function sin(x) from jbm_4xf32_sincoswc
+ * approximations (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
 static inline float32x4_t
 jbm_4xf32_sin (const float32x4_t x)     ///< float32x4_t vector.
 {
-  const int32x4_t v1 = vdupq_n_s32 (1);
-  const int32x4_t v2 = vdupq_n_s32 (2);
-  float32x4_t y, s, c;
+  float32x4_t s, c;
   int32x4_t q;
-  y = jbm_4xf32_trig (x, &q);
-  jbm_4xf32_sincoswc (y, &s, &c);
-  y = vbslq_f32 (vceqq_s32 (vandq_s32 (q, v1), v1), c, s);
-  return vbslq_f32 (vceqq_s32 (vandq_s32 (q, v2), v2), vnegq_f32 (y), y);
+  uint32x4_t qu;
+  jbm_4xf32_sincoswc (jbm_4xf32_trig (x, &q), &s, &c);
+  qu = vreinterpretq_u32_s32 (q);
+  return
+    vbslq_f32
+    (vceqq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (INFINITY)), vsubq_f32 (x, x),
+     vreinterpretq_f32_u32
+     (veorq_u32 (vreinterpretq_u32_f32 (vbslq_f32 (vtstq_u32 (qu,
+                                                              vdupq_n_u32 (1u)),
+                                                   c, s)),
+                 vandq_u32 (vtstq_u32 (qu, vdupq_n_u32 (2u)),
+                            vdupq_n_u32 (0x80000000u)))));
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf32_sinwc and
- * jbm_4xf32_coswc approximations (float32x4_t).
+ * Function to calculate the function cos(x) from jbm_4xf32_sincoswc
+ * approximations (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
 static inline float32x4_t
 jbm_4xf32_cos (const float32x4_t x)     ///< float32x4_t vector.
 {
-  const int32x4_t v1 = vdupq_n_s32 (1);
-  const int32x4_t v2 = vdupq_n_s32 (2);
-  float32x4_t y, s, c;
+  const uint32x4_t v1 = vdupq_n_u32 (1u);
+  float32x4_t s, c;
   int32x4_t q;
-  y = jbm_4xf32_trig (x, &q);
-  q = vandq_s32 (q, vdupq_n_s32 (3));
-  jbm_4xf32_sincoswc (y, &s, &c);
-  y = vbslq_f32 (vceqq_s32 (vandq_s32 (q, v1), v1), s, c);
-  return vbslq_f32 (vceqq_s32 (vandq_s32 (vaddq_s32 (q, v1), v2), v2),
-                    vnegq_f32 (y), y);
+  uint32x4_t qu;
+  jbm_4xf32_sincoswc (jbm_4xf32_trig (x, &q), &s, &c);
+  qu = vreinterpretq_u32_s32 (q);
+  return
+    vbslq_f32
+    (vceqq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (INFINITY)), vsubq_f32 (x, x),
+     vreinterpretq_f32_u32
+     (veorq_u32 (vreinterpretq_u32_f32 (vbslq_f32 (vtstq_u32 (qu, v1), s, c)),
+                 vandq_u32 (vtstq_u32 (vaddq_u32 (qu, v1), vdupq_n_u32 (2u)),
+                            vdupq_n_u32 (0x80000000u)))));
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_4xf32_sinwc and jbm_4xf32_coswc approximations (float32x4_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_4xf32_sincoswc
+ * approximations (float32x4_t).
  */
 static inline void
 jbm_4xf32_sincos (const float32x4_t x,
@@ -7685,19 +7543,28 @@ jbm_4xf32_sincos (const float32x4_t x,
                   float32x4_t *c)
                   ///< pointer to the cos function value (float32x4_t).
 {
-  const int32x4_t v1 = vdupq_n_s32 (1);
-  const int32x4_t v2 = vdupq_n_s32 (2);
-  float32x4_t y, s1, c1, s2, c2;
-  uint32x4_t m;
+  const uint32x4_t v1 = vdupq_n_u32 (1u);
+  const uint32x4_t v2 = vdupq_n_u32 (2u);
+  const uint32x4_t vs = vdupq_n_u32 (0x80000000u);
+  const float32x4_t vnan = vsubq_f32 (x, x);
+  const uint32x4_t is_inf
+    = vceqq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (INFINITY));
+  float32x4_t sr, cr;
   int32x4_t q;
-  y = jbm_4xf32_trig (x, &q);
-  jbm_4xf32_sincoswc (y, &s1, &c1);
-  m = vceqq_s32 (vandq_s32 (q, v1), v1);
-  s2 = vbslq_f32 (m, c1, s1);
-  c2 = vbslq_f32 (m, s1, c1);
-  *s = vbslq_f32 (vceqq_s32 (vandq_s32 (q, v2), v2), vnegq_f32 (s2), s2);
-  *c = vbslq_f32 (vceqq_s32 (vandq_s32 (vaddq_s32 (q, v1), v2), v2),
-                  vnegq_f32 (c2), c2);
+  uint32x4_t qu, mo;
+  jbm_4xf32_sincoswc (jbm_4xf32_trig (x, &q), &sr, &cr);
+  qu = vreinterpretq_u32_s32 (q);
+  mo = vtstq_u32 (qu, v1);
+  *s = vbslq_f32
+    (is_inf, vnan,
+     vreinterpretq_f32_u32 (veorq_u32 (vreinterpretq_u32_f32 (vbslq_f32 (mo, cr,
+                                                                         sr)),
+                                       vandq_u32 (vtstq_u32 (qu, v2), vs))));
+  *c = vbslq_f32
+    (is_inf, vnan,
+     vreinterpretq_f32_u32
+     (veorq_u32 (vreinterpretq_u32_f32 (vbslq_f32 (mo, sr, cr)),
+		 vandq_u32 (vtstq_u32 (vaddq_u32 (qu, v1), v2), vs))));
 }
 
 /**
@@ -7825,10 +7692,9 @@ jbm_4xf32_sinh (const float32x4_t x)    ///< float32x4_t vector.
 static inline float32x4_t
 jbm_4xf32_cosh (const float32x4_t x)    ///< float32x4_t number.
 {
-  float32x4_t f;
-  f = jbm_4xf32_exp (x);
-  return vmulq_f32 (vdupq_n_f32 (0.5f),
-                    vaddq_f32 (f, jbm_4xf32_reciprocal (f)));
+  const float32x4_t h
+    = jbm_4xf32_exp (vsubq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (M_LN2f)));
+  return vaddq_f32 (h, vdivq_f32 (vdupq_n_f32 (0.25f), h));
 }
 
 /**
@@ -7956,6 +7822,150 @@ jbm_4xf32_erfc (const float32x4_t x)    ///< float32x4_t vector.
                                vsubq_f32 (u, jbm_4xf32_erfcwc (ax))));
   return vbslq_f32 (vcltq_f32 (ax, u), vsubq_f32 (u, jbm_4xf32_erfwc (x)), f);
 
+}
+
+/**
+ * Function to check small float32x4_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline uint32x4_t
+jbm_4xf32_small (const float32x4_t x)   ///< float32x4_t vector.
+{
+  return vcltq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (FLT_EPSILON));
+}
+
+/**
+ * Function to calculate the float32x4_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin float32x4_t vector.
+ */
+static inline float32x4_t
+jbm_4xf32_modmin (const float32x4_t a,  ///< 1st float64x2_t vector.
+                  const float32x4_t b)  ///< 2nd float64x2_t vector.
+{
+  float32x4_t aa, ab, y, z;
+  z = vdupq_n_f32 (0.f);
+  ab = vmulq_f32 (a, b);
+  y = vbslq_f32 (vclezq_f32 (ab), z, a);
+  aa = jbm_4xf32_abs (y);
+  ab = jbm_4xf32_abs (b);
+  return vbslq_f32 (vcgtq_f32 (aa, ab), b, y);
+}
+
+/**
+ * Function to interchange 2 float32x4_t vectors.
+ */
+static inline void
+jbm_4xf32_change (float32x4_t *restrict a,
+///< 1st float32x4_t vector pointer.
+                  float32x4_t *restrict b)
+///< 2nd float32x4_t vector pointer.
+{
+  float32x4_t c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 float32x4_t vectors of 2D points.
+ *
+ * \return float32x4_t vector of y-coordinates of the extrapolated points.
+ */
+static inline float32x4_t
+jbm_4xf32_extrapolate (const float32x4_t x,
+///< float32x4_t vector of x-coordinates of the extrapolated points.
+                       const float32x4_t x1,
+///< float32x4_t vector of x-coordinates of the 1st points.
+                       const float32x4_t x2,
+///< float32x4_t vector of x-coordinates of the 2nd points.
+                       const float32x4_t y1,
+///< float32x4_t vector of y-coordinates of the 1st points.
+                       const float32x4_t y2)
+///< float32x4_t vector of y-coordinates of the 2nd points.
+{
+  return vmlaq_f32 (y1, vsubq_f32 (x, x1), vdivq_f32 (vsubq_f32 (y2, y1),
+                                                      vsubq_f32 (x2, x1)));
+}
+
+/**
+ * Function to perform an interpolation between 2 float32x4_t vectors of 2D
+ * points.
+ *
+ * \return float32x4_t vector of y-coordinates of the interpolated points.
+ */
+static inline float32x4_t
+jbm_4xf32_interpolate (const float32x4_t x,
+///< float32x4_t vector of x-coordinates of the interpolated points.
+                       const float32x4_t x1,
+///< float32x4_t vector of x-coordinates of the 1st points.
+                       const float32x4_t x2,
+///< float32x4_t vector of x-coordinates of the 2nd points.
+                       const float32x4_t y1,
+///< float32x4_t vector of y-coordinates of the 1st points.
+                       const float32x4_t y2)
+///< float32x4_t vector of y-coordinates of the 2nd points.
+{
+  float32x4_t k;
+  k = jbm_4xf32_extrapolate (x, x1, x2, y1, y2);
+  k = vbslq_f32 (vcgtq_f32 (x, x1), k, y1);
+  return vbslq_f32 (vcltq_f32 (x, x2), k, y2);
+}
+
+/**
+ * Function to calculate the length of a float32x4_t vector of 2D segments.
+ *
+ * \return float32x4_t vector of segment lengths.
+ */
+static inline float32x4_t
+jbm_4xf32_v2_length (const float32x4_t x1,
+///< float32x4_t vector of x-coordinates of the 1st points defining the segment.
+                     const float32x4_t y1,
+///< float32x4_t vector of y-coordinates of the 1st points defining the segment.
+                     const float32x4_t x2,
+///< float32x4_t vector of x-coordinates of the 2nd points defining the segment.
+                     const float32x4_t y2)
+///< float32x4_t vector of y-coordinates of the 2nd points defining the segment.
+{
+  return jbm_4xf32_hypot (vsubq_f32 (x2, x1), vsubq_f32 (y2, y1));
+}
+
+/**
+ * Function to calculate the length of a float32x4_t vector of 3D segments.
+ *
+ * \return float32x4_t vector of segment lengths.
+ */
+static inline float32x4_t
+jbm_4xf32_v3_length (const float32x4_t x1,
+///< float32x4_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const float32x4_t y1,
+///< float32x4_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const float32x4_t z1,
+///< float32x4_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const float32x4_t x2,
+///< float32x4_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const float32x4_t y2,
+///< float32x4_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const float32x4_t z2)
+///< float32x4_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  float32x4_t dx, dy, dz;
+  dx = jbm_4xf32_sqr (vsubq_f32 (x2, x1));
+  dy = vsubq_f32 (y2, y1);
+  dy = vmlaq_f32 (dx, dy, dy);
+  dz = vsubq_f32 (z2, z1);
+  return vsqrtq_f32 (vmlaq_f32 (dy, dz, dz));
 }
 
 /**
@@ -8414,6 +8424,28 @@ jbm_2xf64_reciprocal (const float64x2_t x)      ///< float64x2_t vector.
 }
 
 /**
+ * Function to calculate the double of a float64x2_t vector.
+ *
+ * \return float64x2_t double.
+ */
+static inline float64x2_t
+jbm_2xf64_dbl (const float64x2_t x)     ///< float64x2_t vector.
+{
+  return vaddq_f64 (x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a float64x2_t vector.
+ *
+ * \return float64x2_t vector square.
+ */
+static inline float64x2_t
+jbm_2xf64_sqr (const float64x2_t x)     ///< float64x2_t vector.
+{
+  return vmulq_f64 (x, x);
+}
+
+/**
  * Function to calculate the absolute value of a float64x2_t vector.
  *
  * \return absolute value vector.
@@ -8480,7 +8512,26 @@ static inline float64x2_t
 jbm_2xf64_hypot (const float64x2_t x,   ///< 1st float64x2_t vector.
                  const float64x2_t y)   ///< 2nd float64x2_t vector.
 {
-  return vsqrtq_f64 (vmlaq_f64 (vmulq_f64 (x, x), y, y));
+  const float64x2_t vinf = vdupq_n_f64 (INFINITY);
+  const float64x2_t vnan = vaddq_f64 (ax, ay);
+  const float64x2_t ax = jbm_2xf64_abs (x);
+  const float64x2_t ay = jbm_2xf64_abs (y);
+  const float64x2_t a = vmaxq_f64 (ax, ay);
+  const float64x2_t b = vminq_f64 (ax, ay);
+  const float64x2_t t
+    = vreinterpretq_f64_u64 (vbicq_u64 (vreinterpretq_u64_f64 (vdivq_f64 (b,
+                                                                           a)),
+                                        vceqq_f64 (a, vdupq_n_f64 (0.))));
+  
+  return
+    vbslq_f64
+    (vorrq_u64 (vceqq_f64 (ax, vinf), vceqq_f64 (ay, vinf)), vinf,
+     vbslq_f64 (vceqq_f64 (ay, ay),
+                vbslq_f64 (vceqq_f64 (ax, ax),
+                           vmulq_f64 (a,
+                                      vsqrtq_f64 (vfmaq_f64 (vdupq_n_f64 (1.),
+                                                             t, t))), vnan),
+                vnan));
 }
 
 /**
@@ -8576,172 +8627,6 @@ jbm_2xf64_ldexp (const float64x2_t x,   ///< float64x2_t vector.
                                                                          v1023),
                                                               52))),
 	       vreinterpretq_f64_s64 (vshlq_n_s64 (vaddq_s64 (e2, v1023), 52)));
-}
-
-/**
- * Function to check small float64x2_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline uint64x2_t
-jbm_2xf64_small (const float64x2_t x)   ///< float64x2_t vector.
-{
-  return vcltq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (DBL_EPSILON));
-}
-
-/**
- * Function to calculate the float64x2_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin float64x2_t vector.
- */
-static inline float64x2_t
-jbm_2xf64_modmin (const float64x2_t a,  ///< 1st float64x2_t vector.
-                  const float64x2_t b)  ///< 2nd float64x2_t vector.
-{
-  float64x2_t aa, ab, y, z;
-  z = vdupq_n_f64 (0.);
-  ab = vmulq_f64 (a, b);
-  y = vbslq_f64 (vcleq_f64 (ab, z), z, a);
-  aa = jbm_2xf64_abs (y);
-  ab = jbm_2xf64_abs (b);
-  return vbslq_f64 (vcgtq_f64 (aa, ab), b, y);
-}
-
-/**
- * Function to interchange 2 float64x2_t numbers.
- */
-static inline void
-jbm_change_2xf64 (float64x2_t *restrict a,
-                  ///< 1st float64x2_t vector pointer.
-                  float64x2_t *restrict b)
-                  ///< 2nd float64x2_t vector pointer.
-{
-  float64x2_t c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a float64x2_t vector.
- *
- * \return float64x2_t double.
- */
-static inline float64x2_t
-jbm_2xf64_dbl (const float64x2_t x)     ///< float64x2_t vector.
-{
-  return vaddq_f64 (x, x);
-}
-
-/**
- * Function to calculate the square of the components of a float64x2_t vector.
- *
- * \return float64x2_t vector square.
- */
-static inline float64x2_t
-jbm_2xf64_sqr (const float64x2_t x)     ///< float64x2_t vector.
-{
-  return vmulq_f64 (x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 float64x2_t vectors of 2D points.
- *
- * \return float64x2_t vector of y-coordinates of the extrapolated points.
- */
-static inline float64x2_t
-jbm_2xf64_extrapolate (const float64x2_t x,
-///< float64x2_t vector of x-coordinates of the extrapolated points.
-                       const float64x2_t x1,
-///< float64x2_t vector of x-coordinates of the 1st points.
-                       const float64x2_t x2,
-///< float64x2_t vector of x-coordinates of the 2nd points.
-                       const float64x2_t y1,
-///< float64x2_t vector of y-coordinates of the 1st points.
-                       const float64x2_t y2)
-///< float64x2_t vector of y-coordinates of the 2nd points.
-{
-  float64x2_t d;
-  d = vsubq_f64 (x, x1);
-  return vmlaq_f64 (y1, d, vdivq_f64 (vsubq_f64 (y2, y1), vsubq_f64 (x2, x1)));
-}
-
-/**
- * Function to perform an interpolation between 2 float64x2_t vectors of 2D points.
- *
- * \return float64x2_t vector of y-coordinates of the interpolated points.
- */
-static inline float64x2_t
-jbm_2xf64_interpolate (const float64x2_t x,
-///< float64x2_t vector of x-coordinates of the interpolated points.
-                       const float64x2_t x1,
-///< float64x2_t vector of x-coordinates of the 1st points.
-                       const float64x2_t x2,
-///< float64x2_t vector of x-coordinates of the 2nd points.
-                       const float64x2_t y1,
-///< float64x2_t vector of y-coordinates of the 1st points.
-                       const float64x2_t y2)
-///< float64x2_t vector of y-coordinates of the 2nd points.
-{
-  float64x2_t k;
-  k = jbm_2xf64_extrapolate (x, x1, x2, y1, y2);
-  k = vbslq_f64 (vcgtq_f64 (x, x1), k, y1);
-  return vbslq_f64 (vcltq_f64 (x, x2), k, y2);
-}
-
-/**
- * Function to calculate the length of a float64x2_t vector of 2D segments.
- *
- * \return float64x2_t vector of segment lengths.
- */
-static inline float64x2_t
-jbm_2xf64_v2_length (const float64x2_t x1,
-///< float64x2_t vector of x-coordinates of the 1st points defining the segment.
-                     const float64x2_t y1,
-///< float64x2_t vector of y-coordinates of the 1st points defining the segment.
-                     const float64x2_t x2,
-///< float64x2_t vector of x-coordinates of the 2nd points defining the segment.
-                     const float64x2_t y2)
-///< float64x2_t vector of y-coordinates of the 2nd points defining the segment.
-{
-  return jbm_2xf64_hypot (vsubq_f64 (x2, x1), vsubq_f64 (y2, y1));
-}
-
-/**
- * Function to calculate the length of a float64x2_t vector of 3D segments.
- *
- * \return float64x2_t vector of segment lengths.
- */
-static inline float64x2_t
-jbm_2xf64_v3_length (const float64x2_t x1,
-///< float64x2_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const float64x2_t y1,
-///< float64x2_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const float64x2_t z1,
-///< float64x2_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const float64x2_t x2,
-///< float64x2_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const float64x2_t y2,
-///< float64x2_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const float64x2_t z2)
-///< float64x2_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  float64x2_t dx, dy, dz;
-  dx = jbm_2xf64_sqr (vsubq_f64 (x2, x1));
-  dy = vsubq_f64 (y2, y1);
-  dy = vmlaq_f64 (dx, dy, dy);
-  dz = vsubq_f64 (z2, z1);
-  return vsqrtq_f64 (vmlaq_f64 (dy, dz, dz));
 }
 
 /**
@@ -15377,32 +15262,6 @@ jbm_2xf64_pow (const float64x2_t x,     ///< float64x2_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (float64x2_t)
- *
- * \return function value (float64x2_t).
- */
-static inline float64x2_t
-jbm_2xf64_sinwc (const float64x2_t x)
-  ///< float64x2_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return vmulq_f64 (x, jbm_2xf64_polynomial_6 (jbm_2xf64_sqr (x), K_SINWC_F64));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (float64x2_t).
- *
- * \return function value (float64x2_t).
- */
-static inline float64x2_t
-jbm_2xf64_coswc (const float64x2_t x)
-  ///< float64x2_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_2xf64_polynomial_6 (jbm_2xf64_sqr (x), K_COSWC_F64);
-}
-
-/**
  * Function to calculate the well-conditioned function tan(x) for x in
  * [-pi/4,pi/4] (float64x2_t)
  *
@@ -15417,7 +15276,7 @@ jbm_2xf64_tanwc (const float64x2_t x)
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_2xf64_sinwc approximation (float64x2_t).
+ * x in [-pi/4,pi/4] (float64x2_t).
  */
 static inline void
 jbm_2xf64_sincoswc (const float64x2_t x,
@@ -15449,47 +15308,57 @@ jbm_2xf64_trig (const float64x2_t x,    ///< float64x2_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_2xf64_sinwc and
- * jbm_2xf64_coswc approximations.
+ * Function to calculate the function sin(x) from jbm_2xf64_sincoswc
+ * approximations (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
 static inline float64x2_t
 jbm_2xf64_sin (const float64x2_t x)     ///< float64x2_t vector.
 {
-  const int64x2_t v1 = vdupq_n_s64 (1);
-  const int64x2_t v2 = vdupq_n_s64 (2);
-  float64x2_t y, s, c;
+  float64x2_t s, c;
   int64x2_t q;
-  y = jbm_2xf64_trig (x, &q);
-  jbm_2xf64_sincoswc (y, &s, &c);
-  y = vbslq_f64 (vceqq_s64 (vandq_s64 (q, v1), v1), c, s);
-  return vbslq_f64 (vceqq_s64 (vandq_s64 (q, v2), v2), vnegq_f64 (y), y);
+  uint64x2_t qu;
+  jbm_2xf64_sincoswc (jbm_2xf64_trig (x, &q), &s, &c);
+  qu = vreinterpretq_u64_s64 (q);
+  return
+    vbslq_f64
+    (vceqq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (INFINITY)), vsubq_f64 (x, x),
+     vreinterpretq_f64_u64
+     (veorq_u64
+      (vreinterpretq_u64_f64 (vbslq_f64 (vtstq_u64 (qu, vdupq_n_u64 (1ull)),
+                                         c, s)),
+      vandq_u64 (vtstq_u64 (qu, vdupq_n_u64 (2ull)),
+                 vdupq_n_u64 (0x8000000000000000ull)))));
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_2xf64_sinwc and
- * jbm_2xf64_coswc approximations (float64x2_t).
+ * Function to calculate the function cos(x) from jbm_2xf64_sincoswc
+ * approximations (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
 static inline float64x2_t
 jbm_2xf64_cos (const float64x2_t x)     ///< float64x2_t vector.
 {
-  const int64x2_t v1 = vdupq_n_s64 (1);
-  const int64x2_t v2 = vdupq_n_s64 (2);
-  float64x2_t y, s, c;
+  const uint64x2_t v1 = vdupq_n_u64 (1ull);
+  float64x2_t s, c;
   int64x2_t q;
-  y = jbm_2xf64_trig (x, &q);
-  jbm_2xf64_sincoswc (y, &s, &c);
-  y = vbslq_f64 (vceqq_s64 (vandq_s64 (q, v1), v1), s, c);
-  return vbslq_f64 (vceqq_s64 (vandq_s64 (vaddq_s64 (q, v1), v2), v2),
-                    vnegq_f64 (y), y);
+  uint64x2_t qu;
+  jbm_2xf64_sincoswc (jbm_2xf64_trig (x, &q), &s, &c);
+  qu = vreinterpretq_u64_s64 (q);
+  return
+    vbslq_f64
+    (vceqq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (INFINITY)), vsubq_f64 (x, x),
+     vreinterpretq_f64_u64
+     (veorq_u64 (vreinterpretq_u64_f64 (vbslq_f64 (vtstq_u64 (qu, v1), s, c)),
+                 vandq_u64 (vtstq_u64 (vaddq_u64 (qu, v1), vdupq_n_u64 (2ull)),
+                            vdupq_n_u64 (0x8000000000000000ull)))));
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_2xf64_sinwc
- * and jbm_2xf64_coswc approximations (float64x2_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_2xf64_sincoswc
+ * approximations (float64x2_t).
  */
 static inline void
 jbm_2xf64_sincos (const float64x2_t x,
@@ -15499,24 +15368,33 @@ jbm_2xf64_sincos (const float64x2_t x,
                   float64x2_t *c)
   ///< pointer to the f64 function value (float64x2_t).
 {
-  const int64x2_t v1 = vdupq_n_s64 (1);
-  const int64x2_t v2 = vdupq_n_s64 (2);
-  float64x2_t y, s1, c1, s2, c2;
-  uint64x2_t m;
+  const uint64x2_t v1 = vdupq_n_u64 (1ull);
+  const uint64x2_t v2 = vdupq_n_u64 (2ull);
+  const uint64x2_t vs = vdupq_n_u64 (0x8000000000000000ull);
+  const float64x2_t vnan = vsubq_f64 (x, x);
+  const uint64x2_t is_inf
+    = vceqq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (INFINITY));
+  float64x2_t sr, cr;
   int64x2_t q;
-  y = jbm_2xf64_trig (x, &q);
-  jbm_2xf64_sincoswc (y, &s1, &c1);
-  m = vreinterpretq_u64_s64 (vshlq_n_s64 (vandq_s64 (q, v1), 63));
-  s2 = vbslq_f64 (m, c1, s1);
-  c2 = vbslq_f64 (m, s1, c1);
-  *s = vbslq_f64 (vceqq_s64 (vandq_s64 (q, v2), v2), vnegq_f64 (s2), s2);
-  *c = vbslq_f64 (vceqq_s64 (vandq_s64 (vaddq_s64 (q, v1), v2), v2),
-                  vnegq_f64 (c2), c2);
+  uint64x2_t qu, mo;
+  jbm_2xf64_sincoswc (jbm_2xf64_trig (x, &q), &sr, &cr);
+  qu = vreinterpretq_u64_s64 (q);
+  mo = vtstq_u64 (qu, v1);
+  *s = vbslq_f64
+    (is_inf, vnan,
+     vreinterpretq_f64_u64 (veorq_u64 (vreinterpretq_u64_f64 (vbslq_f64 (mo, cr,
+                                                                         sr)),
+                                       vandq_u64 (vtstq_u64 (qu, v2), vs))));
+  *c = vbslq_f64
+    (is_inf, vnan,
+     vreinterpretq_f64_u64
+     (veorq_u64 (vreinterpretq_u64_f64 (vbslq_f64 (mo, sr, cr)),
+		 vandq_u64 (vtstq_u64 (vaddq_u64 (qu, v1), v2), vs))));
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_2xf64_sinwc and
- * jbm_2xf64_coswc approximations.
+ * Function to calculate the function tan(x) from jbm_2xf64_tanwc approximation
+ * (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
@@ -15640,9 +15518,9 @@ jbm_2xf64_sinh (const float64x2_t x)    ///< float64x2_t number.
 static inline float64x2_t
 jbm_2xf64_cosh (const float64x2_t x)    ///< float64x2_t number.
 {
-  float64x2_t f;
-  f = jbm_2xf64_exp (x);
-  return vmulq_f64 (vdupq_n_f64 (0.5), vaddq_f64 (f, jbm_2xf64_reciprocal (f)));
+  const float64x2_t h
+    = jbm_2xf64_exp (vsubq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (M_LN2)));
+  return vaddq_f64 (h, vdivq_f64 (vdupq_n_f64 (0.25), h));
 }
 
 /**
@@ -15770,6 +15648,150 @@ jbm_2xf64_erfc (const float64x2_t x)    ///< float64x2_t vector.
                                vsubq_f64 (u, jbm_2xf64_erfcwc (ax))));
   return vbslq_f64 (vcltq_f64 (ax, u), vsubq_f64 (u, jbm_2xf64_erfwc (x)), f);
 
+}
+
+/**
+ * Function to check small float64x2_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline uint64x2_t
+jbm_2xf64_small (const float64x2_t x)   ///< float64x2_t vector.
+{
+  return vcltq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (DBL_EPSILON));
+}
+
+/**
+ * Function to calculate the float64x2_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin float64x2_t vector.
+ */
+static inline float64x2_t
+jbm_2xf64_modmin (const float64x2_t a,  ///< 1st float64x2_t vector.
+                  const float64x2_t b)  ///< 2nd float64x2_t vector.
+{
+  float64x2_t aa, ab, y, z;
+  z = vdupq_n_f64 (0.);
+  ab = vmulq_f64 (a, b);
+  y = vbslq_f64 (vcleq_f64 (ab, z), z, a);
+  aa = jbm_2xf64_abs (y);
+  ab = jbm_2xf64_abs (b);
+  return vbslq_f64 (vcgtq_f64 (aa, ab), b, y);
+}
+
+/**
+ * Function to interchange 2 float64x2_t numbers.
+ */
+static inline void
+jbm_2xf64_change (float64x2_t *restrict a,
+                  ///< 1st float64x2_t vector pointer.
+                  float64x2_t *restrict b)
+                  ///< 2nd float64x2_t vector pointer.
+{
+  float64x2_t c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 float64x2_t vectors of 2D points.
+ *
+ * \return float64x2_t vector of y-coordinates of the extrapolated points.
+ */
+static inline float64x2_t
+jbm_2xf64_extrapolate (const float64x2_t x,
+///< float64x2_t vector of x-coordinates of the extrapolated points.
+                       const float64x2_t x1,
+///< float64x2_t vector of x-coordinates of the 1st points.
+                       const float64x2_t x2,
+///< float64x2_t vector of x-coordinates of the 2nd points.
+                       const float64x2_t y1,
+///< float64x2_t vector of y-coordinates of the 1st points.
+                       const float64x2_t y2)
+///< float64x2_t vector of y-coordinates of the 2nd points.
+{
+  float64x2_t d;
+  d = vsubq_f64 (x, x1);
+  return vmlaq_f64 (y1, d, vdivq_f64 (vsubq_f64 (y2, y1), vsubq_f64 (x2, x1)));
+}
+
+/**
+ * Function to perform an interpolation between 2 float64x2_t vectors of 2D points.
+ *
+ * \return float64x2_t vector of y-coordinates of the interpolated points.
+ */
+static inline float64x2_t
+jbm_2xf64_interpolate (const float64x2_t x,
+///< float64x2_t vector of x-coordinates of the interpolated points.
+                       const float64x2_t x1,
+///< float64x2_t vector of x-coordinates of the 1st points.
+                       const float64x2_t x2,
+///< float64x2_t vector of x-coordinates of the 2nd points.
+                       const float64x2_t y1,
+///< float64x2_t vector of y-coordinates of the 1st points.
+                       const float64x2_t y2)
+///< float64x2_t vector of y-coordinates of the 2nd points.
+{
+  float64x2_t k;
+  k = jbm_2xf64_extrapolate (x, x1, x2, y1, y2);
+  k = vbslq_f64 (vcgtq_f64 (x, x1), k, y1);
+  return vbslq_f64 (vcltq_f64 (x, x2), k, y2);
+}
+
+/**
+ * Function to calculate the length of a float64x2_t vector of 2D segments.
+ *
+ * \return float64x2_t vector of segment lengths.
+ */
+static inline float64x2_t
+jbm_2xf64_v2_length (const float64x2_t x1,
+///< float64x2_t vector of x-coordinates of the 1st points defining the segment.
+                     const float64x2_t y1,
+///< float64x2_t vector of y-coordinates of the 1st points defining the segment.
+                     const float64x2_t x2,
+///< float64x2_t vector of x-coordinates of the 2nd points defining the segment.
+                     const float64x2_t y2)
+///< float64x2_t vector of y-coordinates of the 2nd points defining the segment.
+{
+  return jbm_2xf64_hypot (vsubq_f64 (x2, x1), vsubq_f64 (y2, y1));
+}
+
+/**
+ * Function to calculate the length of a float64x2_t vector of 3D segments.
+ *
+ * \return float64x2_t vector of segment lengths.
+ */
+static inline float64x2_t
+jbm_2xf64_v3_length (const float64x2_t x1,
+///< float64x2_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const float64x2_t y1,
+///< float64x2_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const float64x2_t z1,
+///< float64x2_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const float64x2_t x2,
+///< float64x2_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const float64x2_t y2,
+///< float64x2_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const float64x2_t z2)
+///< float64x2_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  float64x2_t dx, dy, dz;
+  dx = jbm_2xf64_sqr (vsubq_f64 (x2, x1));
+  dy = vsubq_f64 (y2, y1);
+  dy = vmlaq_f64 (dx, dy, dy);
+  dz = vsubq_f64 (z2, z1);
+  return vsqrtq_f64 (vmlaq_f64 (dy, dz, dz));
 }
 
 /**
@@ -16209,30 +16231,6 @@ jbm_array_f32_sqrt (float *xr,  ///< result float array.
 }
 
 /**
- * Function to calculate the double of a float array.
- */
-static inline void
-jbm_array_f32_dbl (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, vld1q_f32, vst1q_f32, jbm_4xf32_dbl,
-                jbm_f32_dbl);
-}
-
-/**
- * Function to calculate the square of a float array.
- */
-static inline void
-jbm_array_f32_sqr (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, vld1q_f32, vst1q_f32, jbm_4xf32_sqr,
-                jbm_f32_sqr);
-}
-
-/**
  * Function to calculate the square of a float array.
  */
 static inline void
@@ -16254,6 +16252,30 @@ jbm_array_f32_reciprocal (float *xr,    ///< result float array.
 {
   JBM_ARRAY_OP (xr, xd, n, float, vld1q_f32, vst1q_f32, jbm_4xf32_reciprocal,
                 jbm_f32_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a float array.
+ */
+static inline void
+jbm_array_f32_dbl (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, vld1q_f32, vst1q_f32, jbm_4xf32_dbl,
+                jbm_f32_dbl);
+}
+
+/**
+ * Function to calculate the square of a float array.
+ */
+static inline void
+jbm_array_f32_sqr (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, vld1q_f32, vst1q_f32, jbm_4xf32_sqr,
+                jbm_f32_sqr);
 }
 
 /**
@@ -17054,30 +17076,6 @@ jbm_array_f64_sqrt (double *xr, ///< result double array.
 }
 
 /**
- * Function to calculate the double of a double array.
- */
-static inline void
-jbm_array_f64_dbl (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, vld1q_f64, vst1q_f64, jbm_2xf64_dbl,
-                jbm_f64_dbl);
-}
-
-/**
- * Function to calculate the square of a double array.
- */
-static inline void
-jbm_array_f64_sqr (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, vld1q_f64, vst1q_f64, jbm_2xf64_sqr,
-                jbm_f64_sqr);
-}
-
-/**
  * Function to calculate the opposite of a double array.
  */
 static inline void
@@ -17099,6 +17097,30 @@ jbm_array_f64_reciprocal (double *xr,   ///< result double array.
 {
   JBM_ARRAY_OP (xr, xd, n, double, vld1q_f64, vst1q_f64, jbm_2xf64_reciprocal,
                 jbm_f64_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a double array.
+ */
+static inline void
+jbm_array_f64_dbl (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, vld1q_f64, vst1q_f64, jbm_2xf64_dbl,
+                jbm_f64_dbl);
+}
+
+/**
+ * Function to calculate the square of a double array.
+ */
+static inline void
+jbm_array_f64_sqr (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, vld1q_f64, vst1q_f64, jbm_2xf64_sqr,
+                jbm_f64_sqr);
 }
 
 /**

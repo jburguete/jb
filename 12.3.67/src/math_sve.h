@@ -724,6 +724,30 @@ jbm_nxf32_reciprocal (const svbool_t pg,        ///< predicate.
 }
 
 /**
+ * Function to calculate the double of a svfloat32_t vector.
+ *
+ * \return svfloat32_t double.
+ */
+static inline svfloat32_t
+jbm_nxf32_dbl (const svbool_t pg,       ///< predicate.
+               const svfloat32_t x)     ///< svfloat32_t vector.
+{
+  return svadd_f32_x (pg, x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat32_t vector.
+ *
+ * \return svfloat32_t vector square.
+ */
+static inline svfloat32_t
+jbm_nxf32_sqr (const svbool_t pg,       ///< predicate.
+               const svfloat32_t x)     ///< svfloat32_t vector.
+{
+  return svmul_f32_x (pg, x, x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat32_t vector.
  */
 static inline svfloat32_t
@@ -756,9 +780,21 @@ jbm_nxf32_hypot (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x,   ///< 1st svfloat32_t vector.
                  const svfloat32_t y)   ///< 2nd svfloat32_t vector.
 {
-  svfloat32_t t = svmul_f32_x (pg, x, x);
-  t = svmla_f32_x (pg, t, y, y);
-  return svsqrt_f32_x (pg, t);
+  const svfloat32_t ax = jbm_nxf32_abs (pg, x);
+  const svfloat32_t ay = jbm_nxf32_abs (pg, y);
+  const svfloat32_t a = svmax_f32_x (pg, ax, ay);
+  const svfloat32_t b = svmin_f32_x (pg, ax, ay);
+  const svfloat32_t t = svdiv_f32_z (svcmpne_n_f32 (pg, a, 0.f), b, a);
+  return
+    svsel_f32
+    (svorr_b_z (pg, svcmpeq_n_f32 (pg, ax, INFINITY),
+                svcmpeq_n_f32 (pg, ay, INFINITY)),
+     svdup_n_f32 (INFINITY),
+     svadd_f32_m (svcmpuo_f32 (pg, ax, ay),
+                  svmul_f32_x (pg, a,
+                               svsqrt_f32_x (pg,
+                                             svmla_f32_x (pg, svdup_n_f32 (1.f),
+                                                          t, t))), ax, ay));
 }
 
 /**
@@ -893,152 +929,6 @@ jbm_nxf32_ldexp (const svbool_t pg,     ///< predicate.
                  svint32_t e)   ///< exponent vector (svint32_t).
 {
   return svscale_f32_x (pg, x, e);
-}
-
-/**
- * Function to check small svfloat32_t vectors.
- *
- * \return predicate true on small numbers.
- */
-static inline svbool_t
-jbm_nxf32_small (const svbool_t pg,     ///< predicate.
-                 const svfloat32_t x)   ///< svfloat32_t vector.
-{
-  return svcmplt_n_f32 (pg, svabs_f32_x (pg, x), FLT_EPSILON);
-}
-
-/**
- * Function to calculate the svfloat32_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin svfloat32_t vector.
- */
-static inline svfloat32_t
-jbm_nxf32_modmin (const svbool_t pg,    ///< predicate.
-                  const svfloat32_t a,  ///< 1st svfloat32_t vector.
-                  const svfloat32_t b)  ///< 2nd svfloat32_t vector.
-{
-  const svbool_t z = svcmple_n_f32 (pg, svmul_f32_x (pg, a, b), 0.f);
-  const svbool_t m
-    = svbic_b_z (pg, svcmplt_f32 (pg, svabs_f32_x (pg, a), svabs_f32_x (pg, b)),
-                 z);
-  return svsel_f32 (z, svdup_n_f32 (0.f), svsel_f32 (m, a, b));
-}
-
-/**
- * Function to interchange 2 svfloat32_t vectors.
- */
-static inline void
-jbm_nxf32_change (svfloat32_t *restrict a,      ///< 1st vector pointer.
-                  svfloat32_t *restrict b)      ///< 2nd vector pointer.
-{
-  svfloat32_t c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a svfloat32_t vector.
- *
- * \return svfloat32_t double.
- */
-static inline svfloat32_t
-jbm_nxf32_dbl (const svbool_t pg,       ///< predicate.
-               const svfloat32_t x)     ///< svfloat32_t vector.
-{
-  return svadd_f32_x (pg, x, x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat32_t vector.
- *
- * \return svfloat32_t vector square.
- */
-static inline svfloat32_t
-jbm_nxf32_sqr (const svbool_t pg,       ///< predicate.
-               const svfloat32_t x)     ///< svfloat32_t vector.
-{
-  return svmul_f32_x (pg, x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return svfloat32_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat32_t
-jbm_nxf32_extrapolate (const svbool_t pg,       ///< predicate.
-                       const svfloat32_t x,     ///< x-coord. of points.
-                       const svfloat32_t x1,    ///< x-coord. of 1st points.
-                       const svfloat32_t x2,    ///< x-coord. of 2nd points.
-                       const svfloat32_t y1,    ///< y-coord. of 1st points.
-                       const svfloat32_t y2)    ///< y-coord. of 2nd points.
-{
-  return
-    svmla_f32_x (pg, y1, svsub_f32_x (pg, x, x1),
-                 svdiv_f32_x (pg, svsub_f32_x (pg, y2, y1),
-                              svsub_f32_x (pg, x2, x1)));
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return svfloat32_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat32_t
-jbm_nxf32_interpolate (const svbool_t pg,       ///< predicate.
-                       const svfloat32_t x,     ///< x-coord. of points.
-                       const svfloat32_t x1,    ///< x-coord. of 1st points.
-                       const svfloat32_t x2,    ///< x-coord. of 2nd points.
-                       const svfloat32_t y1,    ///< y-coord. of 1st points.
-                       const svfloat32_t y2)    ///< y-coord. of 2nd points.
-{
-  svfloat32_t k = jbm_nxf32_extrapolate (pg, x, x1, x2, y1, y2);
-  k = svsel_f32 (svcmpgt_f32 (pg, x, x1), y1, k);
-  return svsel_f32 (svcmplt_f32 (pg, x, x2), y2, k);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 2D segments.
- *
- * \return svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_nxf32_v2_length (const svbool_t pg, ///< predicate.
-                     const svfloat32_t x1,      ///< x-coord. of 1st points.
-                     const svfloat32_t y1,      ///< y-coord. of 1st points.
-                     const svfloat32_t x2,      ///< x-coord. of 2nd points.
-                     const svfloat32_t y2)      ///< y-coord. of 2nd points.
-{
-  return jbm_nxf32_hypot (pg, svsub_f32_x (pg, x2, x1),
-                          svsub_f32_x (pg, y2, y1));
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 3D segments.
- *
- * \return svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_nxf32_v3_length (const svbool_t pg, ///< predicate.
-                     const svfloat32_t x1,      ///< x-coord. of 1st points.
-                     const svfloat32_t y1,      ///< y-coord. of 1st points.
-                     const svfloat32_t z1,      ///< z-coord. of 1st points.
-                     const svfloat32_t x2,      ///< x-coord. of 2nd points.
-                     const svfloat32_t y2,      ///< y-coord. of 2nd points.
-                     const svfloat32_t z2)      ///< z-coord. of 2nd points.
-{
-  const svfloat32_t dx2 = jbm_nxf32_sqr (pg, svsub_f32_x (pg, x2, x1));
-  const svfloat32_t dy = svsub_f32_x (pg, y2, y1);
-  const svfloat32_t dz = svsub_f32_x (pg, z2, z1);
-  return
-    svsqrt_f32_x (pg, svmla_f32_x (pg, svmla_f32_x (pg, dx2, dy, dy), dz, dz));
 }
 
 /**
@@ -8642,36 +8532,6 @@ jbm_nxf32_pow (const svbool_t pg,       ///< predicate.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (svfloat32_t).
- *
- * \return function value (svfloat32_t).
- */
-static inline svfloat32_t
-jbm_nxf32_sinwc (const svbool_t pg,     ///< predicate.
-                 const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return svmul_f32_x (pg, x,
-                      jbm_nxf32_polynomial_3 (pg, jbm_nxf32_sqr (pg, x),
-                                              K_SINWC_F32));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (svfloat32_t).
- *
- * \return function value (svfloat32_t).
- */
-static inline svfloat32_t
-jbm_nxf32_coswc (const svbool_t pg,     ///< predicate.
-                 const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_polynomial_3 (pg, jbm_nxf32_sqr (pg, x), K_COSWC_F32);
-}
-
-/**
  * Function to calculate the well-conditioned function tan(x) for x in
  * [-pi/4,pi/4] (svfloat32_t).
  *
@@ -8689,7 +8549,7 @@ jbm_nxf32_tanwc (const svbool_t pg,     ///< predicate.
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_nxf32_sinwc approximation (svfloat32_t).
+ * x in [-pi/4,pi/4] (svfloat32_t).
  */
 static inline void
 jbm_nxf32_sincoswc (const svbool_t pg,  ///< predicate.
@@ -8720,8 +8580,8 @@ jbm_nxf32_trig (const svbool_t pg,      ///< predicate.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_nxf32_sinwc and
- * jbm_nxf32_coswc approximations (svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sincoswc
+ * approximations (svfloat32_t).
  *
  * \return function value (svfloat32_t).
  */
@@ -8729,18 +8589,18 @@ static inline svfloat32_t
 jbm_nxf32_sin (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
-  svfloat32_t y, s, c;
+  svfloat32_t s, c, y;
   svint32_t q;
-  y = jbm_nxf32_trig (pg, x, &q);
-  jbm_nxf32_sincoswc (pg, y, &s, &c);
+  jbm_nxf32_sincoswc (pg, jbm_nxf32_trig (pg, x, &q), &s, &c);
   y = svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0), c, s);
-  return svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0),
-                    jbm_nxf32_opposite (pg, y), y);
+  y = svneg_f32_m (y, svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0), y);
+  return
+    svsub_f32_m (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY), y, x, x);
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_nxf32_sinwc and
- * jbm_nxf32_coswc approximations (svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_sincoswc
+ * approximations (svfloat32_t).
  *
  * \return function value (svfloat32_t).
  */
@@ -8748,19 +8608,21 @@ static inline svfloat32_t
 jbm_nxf32_cos (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
-  svfloat32_t y, s, c;
+  svfloat32_t s, c, y;
   svint32_t q;
-  y = jbm_nxf32_trig (pg, x, &q);
-  jbm_nxf32_sincoswc (pg, y, &s, &c);
+  jbm_nxf32_sincoswc (pg, jbm_nxf32_trig (pg, x, &q), &s, &c);
   y = svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0), s, c);
-  q = svadd_n_s32_x (pg, q, 1);
-  return svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0),
-                    jbm_nxf32_opposite (pg, y), y);
+  y = svneg_f32_m (y,
+                   svcmpne_n_s32 (pg,
+                                  svand_n_s32_x (pg, svadd_n_s32_x (pg, q, 1),
+                                                 2), 0), y);
+  return
+    svsub_f32_m (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY), y, x, x);
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_nxf32_sinwc and jbm_nxf32_coswc approximations (svfloat32_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf32_sincoswc
+ * approximations (svfloat32_t).
  */
 static inline void
 jbm_nxf32_sincos (const svbool_t pg,    ///< predicate.
@@ -8768,19 +8630,21 @@ jbm_nxf32_sincos (const svbool_t pg,    ///< predicate.
                   svfloat32_t *s,       ///< pointer to the sin function value.
                   svfloat32_t *c)       ///< pointer to the cos function value.
 {
-  svfloat32_t y, s1, c1, s2, c2;
+  const svbool_t is_inf = svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY);
+  svfloat32_t sr, cr, ys, yc;
   svint32_t q;
-  svbool_t m;
-  y = jbm_nxf32_trig (pg, x, &q);
-  jbm_nxf32_sincoswc (pg, y, &s1, &c1);
-  m = svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0);
-  s2 = svsel_f32 (m, c1, s1);
-  c2 = svsel_f32 (m, s1, c1);
-  m = svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0);
-  *s = svsel_f32 (m, jbm_nxf32_opposite (pg, s2), s2);
-  q = svadd_n_s32_x (pg, q, 1);
-  m = svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0);
-  *c = svsel_f32 (m, jbm_nxf32_opposite (pg, c2), c2);
+  svbool_t mo;
+  jbm_nxf32_sincoswc (pg, jbm_nxf32_trig (pg, x, &q), &sr, &cr);
+  mo = svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0);
+  ys = svsel_f32 (mo, cr, sr);
+  yc = svsel_f32 (mo, sr, cr);
+  ys = svneg_f32_m (ys, svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0), ys);
+  yc = svneg_f32_m (yc,
+                    svcmpne_n_s32 (pg,
+                                   svand_n_s32_x (pg, svadd_n_s32_x (pg, q, 1),
+                                                  2), 0), yc);
+  *s = svsub_f32_m (is_inf, ys, x, x);
+  *c = svsub_f32_m (is_inf, yc, x, x);
 }
 
 /**
@@ -8955,9 +8819,9 @@ static inline svfloat32_t
 jbm_nxf32_cosh (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
-  const svfloat32_t f = jbm_nxf32_exp (pg, x);
-  return svmul_n_f32_x (pg, svadd_f32_x (pg, f, jbm_nxf32_reciprocal (pg, f)),
-                        0.5f);
+  const svfloat32_t h
+    = jbm_nxf32_exp (pg, svsub_n_f32_x (pg, jbm_nxf32_abs (pg, x), M_LN2f));
+  return svadd_f32_x (pg, h, svdiv_f32_x (pg, svdup_n_f32 (0.25f), h));
 }
 
 /**
@@ -9110,6 +8974,128 @@ jbm_nxf32_erfc (const svbool_t pg,      ///< predicate.
                                          svsub_f32_x (pg, u,
                                                       jbm_nxf32_erfcwc (pg,
                                                                         ax)))));
+}
+
+/**
+ * Function to check small svfloat32_t vectors.
+ *
+ * \return predicate true on small numbers.
+ */
+static inline svbool_t
+jbm_nxf32_small (const svbool_t pg,     ///< predicate.
+                 const svfloat32_t x)   ///< svfloat32_t vector.
+{
+  return svcmplt_n_f32 (pg, svabs_f32_x (pg, x), FLT_EPSILON);
+}
+
+/**
+ * Function to calculate the svfloat32_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin svfloat32_t vector.
+ */
+static inline svfloat32_t
+jbm_nxf32_modmin (const svbool_t pg,    ///< predicate.
+                  const svfloat32_t a,  ///< 1st svfloat32_t vector.
+                  const svfloat32_t b)  ///< 2nd svfloat32_t vector.
+{
+  const svbool_t z = svcmple_n_f32 (pg, svmul_f32_x (pg, a, b), 0.f);
+  const svbool_t m
+    = svbic_b_z (pg, svcmplt_f32 (pg, svabs_f32_x (pg, a), svabs_f32_x (pg, b)),
+                 z);
+  return svsel_f32 (z, svdup_n_f32 (0.f), svsel_f32 (m, a, b));
+}
+
+/**
+ * Function to interchange 2 svfloat32_t vectors.
+ */
+static inline void
+jbm_nxf32_change (svfloat32_t *restrict a,      ///< 1st vector pointer.
+                  svfloat32_t *restrict b)      ///< 2nd vector pointer.
+{
+  svfloat32_t c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return svfloat32_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat32_t
+jbm_nxf32_extrapolate (const svbool_t pg,       ///< predicate.
+                       const svfloat32_t x,     ///< x-coord. of points.
+                       const svfloat32_t x1,    ///< x-coord. of 1st points.
+                       const svfloat32_t x2,    ///< x-coord. of 2nd points.
+                       const svfloat32_t y1,    ///< y-coord. of 1st points.
+                       const svfloat32_t y2)    ///< y-coord. of 2nd points.
+{
+  return
+    svmla_f32_x (pg, y1, svsub_f32_x (pg, x, x1),
+                 svdiv_f32_x (pg, svsub_f32_x (pg, y2, y1),
+                              svsub_f32_x (pg, x2, x1)));
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return svfloat32_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat32_t
+jbm_nxf32_interpolate (const svbool_t pg,       ///< predicate.
+                       const svfloat32_t x,     ///< x-coord. of points.
+                       const svfloat32_t x1,    ///< x-coord. of 1st points.
+                       const svfloat32_t x2,    ///< x-coord. of 2nd points.
+                       const svfloat32_t y1,    ///< y-coord. of 1st points.
+                       const svfloat32_t y2)    ///< y-coord. of 2nd points.
+{
+  svfloat32_t k = jbm_nxf32_extrapolate (pg, x, x1, x2, y1, y2);
+  k = svsel_f32 (svcmpgt_f32 (pg, x, x1), y1, k);
+  return svsel_f32 (svcmplt_f32 (pg, x, x2), y2, k);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 2D segments.
+ *
+ * \return svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_nxf32_v2_length (const svbool_t pg, ///< predicate.
+                     const svfloat32_t x1,      ///< x-coord. of 1st points.
+                     const svfloat32_t y1,      ///< y-coord. of 1st points.
+                     const svfloat32_t x2,      ///< x-coord. of 2nd points.
+                     const svfloat32_t y2)      ///< y-coord. of 2nd points.
+{
+  return jbm_nxf32_hypot (pg, svsub_f32_x (pg, x2, x1),
+                          svsub_f32_x (pg, y2, y1));
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 3D segments.
+ *
+ * \return svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_nxf32_v3_length (const svbool_t pg, ///< predicate.
+                     const svfloat32_t x1,      ///< x-coord. of 1st points.
+                     const svfloat32_t y1,      ///< y-coord. of 1st points.
+                     const svfloat32_t z1,      ///< z-coord. of 1st points.
+                     const svfloat32_t x2,      ///< x-coord. of 2nd points.
+                     const svfloat32_t y2,      ///< y-coord. of 2nd points.
+                     const svfloat32_t z2)      ///< z-coord. of 2nd points.
+{
+  const svfloat32_t dx2 = jbm_nxf32_sqr (pg, svsub_f32_x (pg, x2, x1));
+  const svfloat32_t dy = svsub_f32_x (pg, y2, y1);
+  const svfloat32_t dz = svsub_f32_x (pg, z2, z1);
+  return
+    svsqrt_f32_x (pg, svmla_f32_x (pg, svmla_f32_x (pg, dx2, dy, dy), dz, dz));
 }
 
 /**
@@ -9585,6 +9571,30 @@ jbm_nxf64_reciprocal (const svbool_t pg,        ///< predicate.
 }
 
 /**
+ * Function to calculate the double of a svfloat64_t vector.
+ *
+ * \return svfloat64_t double.
+ */
+static inline svfloat64_t
+jbm_nxf64_dbl (const svbool_t pg,       ///< predicate.
+               const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return svadd_f64_x (pg, x, x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat64_t vector.
+ *
+ * \return svfloat64_t vector square.
+ */
+static inline svfloat64_t
+jbm_nxf64_sqr (const svbool_t pg,       ///< predicate.
+               const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return svmul_f64_x (pg, x, x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat64_t vector.
  */
 static inline svfloat64_t
@@ -9617,9 +9627,21 @@ jbm_nxf64_hypot (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x,   ///< 1st svfloat64_t vector.
                  const svfloat64_t y)   ///< 2nd svfloat64_t vector.
 {
-  svfloat64_t t = svmul_f64_x (pg, x, x);
-  t = svmla_f64_x (pg, t, y, y);
-  return svsqrt_f64_x (pg, t);
+  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
+  const svfloat64_t ay = jbm_nxf64_abs (pg, y);
+  const svfloat64_t a = svmax_f64_x (pg, ax, ay);
+  const svfloat64_t b = svmin_f64_x (pg, ax, ay);
+  const svfloat64_t t = svdiv_f64_z (svcmpne_n_f64 (pg, a, 0.), b, a);
+  return
+    svsel_f64
+    (svorr_b_z (pg, svcmpeq_n_f64 (pg, ax, INFINITY),
+                svcmpeq_n_f64 (pg, ay, INFINITY)),
+     svdup_n_f64 (INFINITY),
+     svadd_f64_m (svcmpuo_f64 (pg, ax, ay),
+                  svmul_f64_x (pg, a,
+                               svsqrt_f64_x (pg,
+                                             svmla_f64_x (pg, svdup_n_f64 (1.),
+                                                          t, t))), ax, ay));
 }
 
 /**
@@ -9755,153 +9777,6 @@ jbm_nxf64_ldexp (const svbool_t pg,     ///< predicate.
                  svint64_t e)   ///< exponent vector (svint64_t).
 {
   return svscale_f64_x (pg, x, e);
-}
-
-/**
- * Function to check small svfloat64_t vectors.
- *
- * \return predicate true on small numbers.
- */
-static inline svbool_t
-jbm_nxf64_small (const svbool_t pg,     ///< predicate.
-                 const svfloat64_t x)   ///< svfloat64_t vector.
-{
-  return svcmplt_n_f64 (pg, svabs_f64_x (pg, x), DBL_EPSILON);
-}
-
-/**
- * Function to calculate the svfloat64_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin svfloat64_t vector.
- */
-static inline svfloat64_t
-jbm_nxf64_modmin (const svbool_t pg,    ///< predicate.
-                  const svfloat64_t a,  ///< 1st svfloat64_t vector.
-                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
-{
-  const svbool_t z = svcmple_n_f64 (pg, svmul_f64_x (pg, a, b), 0.);
-  const svbool_t m = svbic_b_z (pg,
-                                svcmplt_f64 (pg, svabs_f64_x (pg, a),
-                                             svabs_f64_x (pg, b)),
-                                z);
-  return svsel_f64 (z, svdup_n_f64 (0.), svsel_f64 (m, a, b));
-}
-
-/**
- * Function to interchange 2 svfloat64_t vectors.
- */
-static inline void
-jbm_nxf64_change (svfloat64_t *restrict a,      ///< 1st vector pointer.
-                  svfloat64_t *restrict b)      ///< 2nd vector pointer.
-{
-  svfloat64_t c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to calculate the double of a svfloat64_t vector.
- *
- * \return svfloat64_t double.
- */
-static inline svfloat64_t
-jbm_nxf64_dbl (const svbool_t pg,       ///< predicate.
-               const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return svadd_f64_x (pg, x, x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat64_t vector.
- *
- * \return svfloat64_t vector square.
- */
-static inline svfloat64_t
-jbm_nxf64_sqr (const svbool_t pg,       ///< predicate.
-               const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return svmul_f64_x (pg, x, x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return svfloat64_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat64_t
-jbm_nxf64_extrapolate (const svbool_t pg,       ///< predicate.
-                       const svfloat64_t x,     ///< x-coord. of points.
-                       const svfloat64_t x1,    ///< x-coord. of 1st points.
-                       const svfloat64_t x2,    ///< x-coord. of 2nd points.
-                       const svfloat64_t y1,    ///< y-coord. of 1st points.
-                       const svfloat64_t y2)    ///< y-coord. of 2nd points.
-{
-  return
-    svmla_f64_x (pg, y1, svsub_f64_x (pg, x, x1),
-                 svdiv_f64_x (pg, svsub_f64_x (pg, y2, y1),
-                              svsub_f64_x (pg, x2, x1)));
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return svfloat64_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat64_t
-jbm_nxf64_interpolate (const svbool_t pg,       ///< predicate.
-                       const svfloat64_t x,     ///< x-coord. of points.
-                       const svfloat64_t x1,    ///< x-coord. of 1st points.
-                       const svfloat64_t x2,    ///< x-coord. of 2nd points.
-                       const svfloat64_t y1,    ///< y-coord. of 1st points.
-                       const svfloat64_t y2)    ///< y-coord. of 2nd points.
-{
-  svfloat64_t k = jbm_nxf64_extrapolate (pg, x, x1, x2, y1, y2);
-  k = svsel_f64 (svcmpgt_f64 (pg, x, x1), y1, k);
-  return svsel_f64 (svcmplt_f64 (pg, x, x2), y2, k);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 2D segments.
- *
- * \return svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_nxf64_v2_length (const svbool_t pg, ///< predicate.
-                     const svfloat64_t x1,      ///< x-coord. of 1st points.
-                     const svfloat64_t y1,      ///< y-coord. of 1st points.
-                     const svfloat64_t x2,      ///< x-coord. of 2nd points.
-                     const svfloat64_t y2)      ///< y-coord. of 2nd points.
-{
-  return jbm_nxf64_hypot (pg, svsub_f64_x (pg, x2, x1),
-                          svsub_f64_x (pg, y2, y1));
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 3D segments.
- *
- * \return svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_nxf64_v3_length (const svbool_t pg, ///< predicate.
-                     const svfloat64_t x1,      ///< x-coord. of 1st points.
-                     const svfloat64_t y1,      ///< y-coord. of 1st points.
-                     const svfloat64_t z1,      ///< z-coord. of 1st points.
-                     const svfloat64_t x2,      ///< x-coord. of 2nd points.
-                     const svfloat64_t y2,      ///< y-coord. of 2nd points.
-                     const svfloat64_t z2)      ///< z-coord. of 2nd points.
-{
-  const svfloat64_t dx2 = jbm_nxf64_sqr (pg, svsub_f64_x (pg, x2, x1));
-  const svfloat64_t dy = svsub_f64_x (pg, y2, y1);
-  const svfloat64_t dz = svsub_f64_x (pg, z2, z1);
-  return svsqrt_f64_x (pg,
-                       svmla_f64_x (pg, svmla_f64_x (pg, dx2, dy, dy), dz, dz));
 }
 
 /**
@@ -17497,36 +17372,6 @@ jbm_nxf64_pow (const svbool_t pg,       ///< predicate.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (svfloat64_t)
- *
- * \return function value (svfloat64_t).
- */
-static inline svfloat64_t
-jbm_nxf64_sinwc (const svbool_t pg,     ///< predicate.
-                 const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in[-\pi/4,\pi/4]\f$.
-{
-  return svmul_f64_x (pg, x,
-                      jbm_nxf64_polynomial_6 (pg, jbm_nxf64_sqr (pg, x),
-                                              K_SINWC_F64));
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (svfloat64_t).
- *
- * \return function value (svfloat64_t).
- */
-static inline svfloat64_t
-jbm_nxf64_coswc (const svbool_t pg,     ///< predicate.
-                 const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in[-\pi/4,\pi/4]\f$.
-{
-  return jbm_nxf64_polynomial_6 (pg, jbm_nxf64_sqr (pg, x), K_COSWC_F64);
-}
-
-/**
  * Function to calculate the well-conditioned function tan(x) for x in
  * [-pi/4,pi/4] (svfloat64_t):
  *
@@ -17544,7 +17389,7 @@ jbm_nxf64_tanwc (const svbool_t pg,     ///< predicate.
 
 /**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_nxf64_sinwc approximation (svfloat64_t).
+ * x in [-pi/4,pi/4] (svfloat64_t).
  */
 static inline void
 jbm_nxf64_sincoswc (const svbool_t pg,  ///< predicate.
@@ -17575,8 +17420,8 @@ jbm_nxf64_trig (const svbool_t pg,      ///< predicate.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_nxf64_sinwc and
- * jbm_nxf64_coswc approximations.
+ * Function to calculate the function sin(x) from jbm_nxf64_sincoswc
+ * approximations (svfloat64_t).
  *
  * \return function value (svfloat64_t).
  */
@@ -17584,20 +17429,18 @@ static inline svfloat64_t
 jbm_nxf64_sin (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
-  svfloat64_t y, s, c;
+  svfloat64_t s, c, y;
   svint64_t q;
-  svbool_t m;
-  y = jbm_nxf64_trig (pg, x, &q);
-  jbm_nxf64_sincoswc (pg, y, &s, &c);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1), 0);
-  y = svsel_f64 (m, s, c);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2), 0);
-  return svsel_f64 (m, y, jbm_nxf64_opposite (pg, y));
+  jbm_nxf64_sincoswc (pg, jbm_nxf64_trig (pg, x, &q), &s, &c);
+  y = svsel_f64 (svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1ll), 0ll), c, s);
+  y = svneg_f64_m (y, svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2ll), 0ll), y);
+  return
+    svsub_f64_m (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY), y, x, x);
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_nxf64_sinwc and
- * jbm_nxf64_coswc approximations (svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_sincoswc
+ * approximations (svfloat64_t).
  *
  * \return function value (svfloat64_t).
  */
@@ -17605,21 +17448,21 @@ static inline svfloat64_t
 jbm_nxf64_cos (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
-  svfloat64_t y, s, c;
+  svfloat64_t s, c, y;
   svint64_t q;
-  svbool_t m;
-  y = jbm_nxf64_trig (pg, x, &q);
-  jbm_nxf64_sincoswc (pg, y, &s, &c);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1), 0);
-  y = svsel_f64 (m, c, s);
-  q = svadd_n_s64_x (pg, q, 1);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2), 0);
-  return svsel_f64 (m, y, jbm_nxf64_opposite (pg, y));
+  jbm_nxf64_sincoswc (pg, jbm_nxf64_trig (pg, x, &q), &s, &c);
+  y = svsel_f64 (svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1ll), 0ll), s, c);
+  y = svneg_f64_m (y,
+                   svcmpne_n_s64 (pg,
+                                  svand_n_s64_x (pg, svadd_n_s64_x (pg, q, 1ll),
+                                                 2ll), 0ll), y);
+  return
+    svsub_f64_m (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY), y, x, x);
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_nxf64_sinwc and jbm_nxf64_coswc approximations (svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincoswc
+ * approximations (svfloat64_t).
  */
 static inline void
 jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
@@ -17627,19 +17470,23 @@ jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
                   svfloat64_t *s,       ///< pointer to sin value.
                   svfloat64_t *c)       ///< pointer to cos value.
 {
-  svfloat64_t y, s1, c1, s2, c2;
+  const svbool_t is_inf = svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY);
+  svfloat64_t sr, cr, ys, yc;
   svint64_t q;
-  svbool_t m;
-  y = jbm_nxf64_trig (pg, x, &q);
-  jbm_nxf64_sincoswc (pg, y, &s1, &c1);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1), 0);
-  s2 = svsel_f64 (m, s1, c1);
-  c2 = svsel_f64 (m, c1, s1);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2), 0);
-  *s = svsel_f64 (m, s2, jbm_nxf64_opposite (pg, s2));
-  q = svadd_n_s64_x (pg, q, 1);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2), 0);
-  *c = svsel_f64 (m, c2, jbm_nxf64_opposite (pg, c2));
+  svbool_t mo;
+  jbm_nxf64_sincoswc (pg, jbm_nxf64_trig (pg, x, &q), &sr, &cr);
+  mo = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1ll), 0ll);
+  ys = svsel_f64 (mo, c, sr);
+  yc = svsel_f64 (mo, s, cr);
+  ys = svneg_f64_m (ys, svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2ll), 0ll),
+                    ys);
+  yc = svneg_f64_m (yc,
+                    svcmpne_n_s64 (pg,
+                                   svand_n_s64_x (pg,
+                                                  svadd_n_s64_x (pg, q, 1ll),
+                                                  2ll), 0ll), yc);
+  *s = svsub_f64_m (is_inf, ys, x, x);
+  *c = svsub_f64_m (is_inf, yc, x, x);
 }
 
 /**
@@ -17778,9 +17625,9 @@ static inline svfloat64_t
 jbm_nxf64_cosh (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
-  const svfloat64_t f = jbm_nxf64_exp (pg, x);
-  return svmul_n_f64_x (pg,
-                        svadd_f64_x (pg, f, jbm_nxf64_reciprocal (pg, f)), 0.5);
+  const svfloat64_t h
+    = jbm_nxf64_exp (pg, svsub_n_f64_x (pg, jbm_nxf64_abs (pg, x), M_LN2));
+  return svadd_f64_x (pg, h, svdiv_f64_x (pg, svdup_n_f64 (0.25), h));
 }
 
 /**
@@ -17926,6 +17773,129 @@ jbm_nxf64_erfc (const svbool_t pg,      ///< predicate.
                                          svsub_f64_x (pg, u,
                                                       jbm_nxf64_erfcwc (pg,
                                                                         ax)))));
+}
+
+/**
+ * Function to check small svfloat64_t vectors.
+ *
+ * \return predicate true on small numbers.
+ */
+static inline svbool_t
+jbm_nxf64_small (const svbool_t pg,     ///< predicate.
+                 const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return svcmplt_n_f64 (pg, svabs_f64_x (pg, x), DBL_EPSILON);
+}
+
+/**
+ * Function to calculate the svfloat64_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin svfloat64_t vector.
+ */
+static inline svfloat64_t
+jbm_nxf64_modmin (const svbool_t pg,    ///< predicate.
+                  const svfloat64_t a,  ///< 1st svfloat64_t vector.
+                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
+{
+  const svbool_t z = svcmple_n_f64 (pg, svmul_f64_x (pg, a, b), 0.);
+  const svbool_t m = svbic_b_z (pg,
+                                svcmplt_f64 (pg, svabs_f64_x (pg, a),
+                                             svabs_f64_x (pg, b)),
+                                z);
+  return svsel_f64 (z, svdup_n_f64 (0.), svsel_f64 (m, a, b));
+}
+
+/**
+ * Function to interchange 2 svfloat64_t vectors.
+ */
+static inline void
+jbm_nxf64_change (svfloat64_t *restrict a,      ///< 1st vector pointer.
+                  svfloat64_t *restrict b)      ///< 2nd vector pointer.
+{
+  svfloat64_t c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return svfloat64_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat64_t
+jbm_nxf64_extrapolate (const svbool_t pg,       ///< predicate.
+                       const svfloat64_t x,     ///< x-coord. of points.
+                       const svfloat64_t x1,    ///< x-coord. of 1st points.
+                       const svfloat64_t x2,    ///< x-coord. of 2nd points.
+                       const svfloat64_t y1,    ///< y-coord. of 1st points.
+                       const svfloat64_t y2)    ///< y-coord. of 2nd points.
+{
+  return
+    svmla_f64_x (pg, y1, svsub_f64_x (pg, x, x1),
+                 svdiv_f64_x (pg, svsub_f64_x (pg, y2, y1),
+                              svsub_f64_x (pg, x2, x1)));
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return svfloat64_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat64_t
+jbm_nxf64_interpolate (const svbool_t pg,       ///< predicate.
+                       const svfloat64_t x,     ///< x-coord. of points.
+                       const svfloat64_t x1,    ///< x-coord. of 1st points.
+                       const svfloat64_t x2,    ///< x-coord. of 2nd points.
+                       const svfloat64_t y1,    ///< y-coord. of 1st points.
+                       const svfloat64_t y2)    ///< y-coord. of 2nd points.
+{
+  svfloat64_t k = jbm_nxf64_extrapolate (pg, x, x1, x2, y1, y2);
+  k = svsel_f64 (svcmpgt_f64 (pg, x, x1), y1, k);
+  return svsel_f64 (svcmplt_f64 (pg, x, x2), y2, k);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 2D segments.
+ *
+ * \return svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_nxf64_v2_length (const svbool_t pg, ///< predicate.
+                     const svfloat64_t x1,      ///< x-coord. of 1st points.
+                     const svfloat64_t y1,      ///< y-coord. of 1st points.
+                     const svfloat64_t x2,      ///< x-coord. of 2nd points.
+                     const svfloat64_t y2)      ///< y-coord. of 2nd points.
+{
+  return jbm_nxf64_hypot (pg, svsub_f64_x (pg, x2, x1),
+                          svsub_f64_x (pg, y2, y1));
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 3D segments.
+ *
+ * \return svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_nxf64_v3_length (const svbool_t pg, ///< predicate.
+                     const svfloat64_t x1,      ///< x-coord. of 1st points.
+                     const svfloat64_t y1,      ///< y-coord. of 1st points.
+                     const svfloat64_t z1,      ///< z-coord. of 1st points.
+                     const svfloat64_t x2,      ///< x-coord. of 2nd points.
+                     const svfloat64_t y2,      ///< y-coord. of 2nd points.
+                     const svfloat64_t z2)      ///< z-coord. of 2nd points.
+{
+  const svfloat64_t dx2 = jbm_nxf64_sqr (pg, svsub_f64_x (pg, x2, x1));
+  const svfloat64_t dy = svsub_f64_x (pg, y2, y1);
+  const svfloat64_t dz = svsub_f64_x (pg, z2, z1);
+  return svsqrt_f64_x (pg,
+                       svmla_f64_x (pg, svmla_f64_x (pg, dx2, dy, dy), dz, dz));
 }
 
 /**
@@ -18403,6 +18373,28 @@ jbm_4xf32_reciprocal (const svfloat32_t x)      ///< svfloat32_t vector.
 }
 
 /**
+ * Function to calculate the double of a svfloat32_t vector.
+ *
+ * \return 4x svfloat32_t double.
+ */
+static inline svfloat32_t
+jbm_4xf32_dbl (const svfloat32_t x)     ///< svfloat32_t vector.
+{
+  return jbm_nxf32_dbl (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat32_t vector.
+ *
+ * \return 4x svfloat32_t vector square.
+ */
+static inline svfloat32_t
+jbm_4xf32_sqr (const svfloat32_t x)     ///< svfloat32_t vector.
+{
+  return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat32_t vector.
  *
  * \return absolute value vector (4x svfloat32_t).
@@ -18531,149 +18523,6 @@ jbm_4xf32_ldexp (const svfloat32_t x,   ///< svfloat32_t vector.
                  svint32_t e)   ///< exponent vector (svint32_t).
 {
   return jbm_nxf32_ldexp (svptrue_pat_b32 (SV_VL4), x, e);
-}
-
-/**
- * Function to check small 4x svfloat32_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline svbool_t
-jbm_4xf32_small (const svfloat32_t x)   ///< svfloat32_t vector.
-{
-  return jbm_nxf32_small (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the svfloat32_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin 4x svfloat32_t vector.
- */
-static inline svfloat32_t
-jbm_4xf32_modmin (const svfloat32_t a,  ///< 1st svfloat64_t vector.
-                  const svfloat32_t b)  ///< 2nd svfloat64_t vector.
-{
-  return jbm_nxf32_modmin (svptrue_pat_b32 (SV_VL4), a, b);
-}
-
-/**
- * Function to calculate the double of a svfloat32_t vector.
- *
- * \return 4x svfloat32_t double.
- */
-static inline svfloat32_t
-jbm_4xf32_dbl (const svfloat32_t x)     ///< svfloat32_t vector.
-{
-  return jbm_nxf32_dbl (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat32_t vector.
- *
- * \return 4x svfloat32_t vector square.
- */
-static inline svfloat32_t
-jbm_4xf32_sqr (const svfloat32_t x)     ///< svfloat32_t vector.
-{
-  return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return 4x svfloat32_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat32_t
-jbm_4xf32_extrapolate (const svfloat32_t x,
-///< svfloat32_t vector of x-coordinates of the extrapolated points.
-                       const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points.
-                       const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points.
-                       const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points.
-                       const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf32_extrapolate (svptrue_pat_b32 (SV_VL4), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return 4x svfloat32_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat32_t
-jbm_4xf32_interpolate (const svfloat32_t x,
-///< svfloat32_t vector of x-coordinates of the interpolated points.
-                       const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points.
-                       const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points.
-                       const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points.
-                       const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf32_interpolate (svptrue_pat_b32 (SV_VL4), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 2D segments.
- *
- * \return 4x svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_4xf32_v2_length (const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf32_v2_length (svptrue_pat_b32 (SV_VL4), x1, y1, x2, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 3D segments.
- *
- * \return 4x svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_4xf32_v3_length (const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t z1,
-///< svfloat32_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat32_t y2,
-///< svfloat32_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat32_t z2)
-///< svfloat32_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf32_v3_length (svptrue_pat_b32 (SV_VL4), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -24417,34 +24266,8 @@ jbm_4xf32_cbrt (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (4x svfloat32_t)
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_sinwc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_sinwc (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (4x svfloat32_t):
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_coswc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_coswc (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_4xf32_sinwc approximation (4x svfloat32_t).
+ * x in [-pi/4,pi/4] (4x svfloat32_t).
  */
 static inline void
 jbm_4xf32_sincoswc (const svfloat32_t x,
@@ -24458,8 +24281,8 @@ jbm_4xf32_sincoswc (const svfloat32_t x,
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_4xf32_sinwc and
- * jbm_4xf32_coswc approximations (4x svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_4xf32_sincoswc
+ * approximations (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24470,8 +24293,8 @@ jbm_4xf32_sin (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf32_sinwc and
- * jbm_4xf32_coswc approximations (4x svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_4xf32_sincoswc
+ * approximations (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24482,8 +24305,8 @@ jbm_4xf32_cos (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_4xf32_sinwc and jbm_nxf32_coswc approximations (4x svfloat32_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_4xf32_sincoswc
+ * approximations (4x svfloat32_t).
  */
 static inline void
 jbm_4xf32_sincos (const svfloat32_t x,
@@ -24670,6 +24493,127 @@ static inline svfloat32_t
 jbm_4xf32_erfc (const svfloat32_t x)    ///< svfloat32_t vector.
 {
   return jbm_nxf32_erfc (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to check small 4x svfloat32_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline svbool_t
+jbm_4xf32_small (const svfloat32_t x)   ///< svfloat32_t vector.
+{
+  return jbm_nxf32_small (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the svfloat32_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin 4x svfloat32_t vector.
+ */
+static inline svfloat32_t
+jbm_4xf32_modmin (const svfloat32_t a,  ///< 1st svfloat64_t vector.
+                  const svfloat32_t b)  ///< 2nd svfloat64_t vector.
+{
+  return jbm_nxf32_modmin (svptrue_pat_b32 (SV_VL4), a, b);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return 4x svfloat32_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat32_t
+jbm_4xf32_extrapolate (const svfloat32_t x,
+///< svfloat32_t vector of x-coordinates of the extrapolated points.
+                       const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points.
+                       const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points.
+                       const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points.
+                       const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf32_extrapolate (svptrue_pat_b32 (SV_VL4), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return 4x svfloat32_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat32_t
+jbm_4xf32_interpolate (const svfloat32_t x,
+///< svfloat32_t vector of x-coordinates of the interpolated points.
+                       const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points.
+                       const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points.
+                       const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points.
+                       const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf32_interpolate (svptrue_pat_b32 (SV_VL4), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 2D segments.
+ *
+ * \return 4x svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_4xf32_v2_length (const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf32_v2_length (svptrue_pat_b32 (SV_VL4), x1, y1, x2, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 3D segments.
+ *
+ * \return 4x svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_4xf32_v3_length (const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t z1,
+///< svfloat32_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat32_t y2,
+///< svfloat32_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat32_t z2)
+///< svfloat32_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf32_v3_length (svptrue_pat_b32 (SV_VL4), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -25018,6 +24962,28 @@ jbm_2xf64_reciprocal (const svfloat64_t x)      ///< svfloat64_t vector.
 }
 
 /**
+ * Function to calculate the double of a svfloat64_t vector.
+ *
+ * \return 2x svfloat64_t double.
+ */
+static inline svfloat64_t
+jbm_2xf64_dbl (const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return jbm_nxf64_dbl (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat64_t vector.
+ *
+ * \return 2x svfloat64_t vector square.
+ */
+static inline svfloat64_t
+jbm_2xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat64_t vector.
  *
  * \return absolute value vector (2x svfloat64_t).
@@ -25146,149 +25112,6 @@ jbm_2xf64_ldexp (const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t e)   ///< exponent vector (svint64_t).
 {
   return jbm_nxf64_ldexp (svptrue_pat_b64 (SV_VL2), x, e);
-}
-
-/**
- * Function to check small 2x svfloat64_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline svbool_t
-jbm_2xf64_small (const svfloat64_t x)   ///< svfloat64_t vector.
-{
-  return jbm_nxf64_small (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the svfloat64_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin 2x svfloat64_t vector.
- */
-static inline svfloat64_t
-jbm_2xf64_modmin (const svfloat64_t a,  ///< 1st svfloat64_t vector.
-                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
-{
-  return jbm_nxf64_modmin (svptrue_pat_b64 (SV_VL2), a, b);
-}
-
-/**
- * Function to calculate the double of a svfloat64_t vector.
- *
- * \return 2x svfloat64_t double.
- */
-static inline svfloat64_t
-jbm_2xf64_dbl (const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return jbm_nxf64_dbl (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat64_t vector.
- *
- * \return 2x svfloat64_t vector square.
- */
-static inline svfloat64_t
-jbm_2xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return 2x svfloat64_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat64_t
-jbm_2xf64_extrapolate (const svfloat64_t x,
-///< svfloat64_t vector of x-coordinates of the extrapolated points.
-                       const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points.
-                       const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points.
-                       const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points.
-                       const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf64_extrapolate (svptrue_pat_b64 (SV_VL2), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return 2x svfloat64_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat64_t
-jbm_2xf64_interpolate (const svfloat64_t x,
-///< svfloat64_t vector of x-coordinates of the interpolated points.
-                       const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points.
-                       const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points.
-                       const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points.
-                       const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf64_interpolate (svptrue_pat_b64 (SV_VL2), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 2D segments.
- *
- * \return 2x svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_2xf64_v2_length (const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf64_v2_length (svptrue_pat_b64 (SV_VL2), x1, y1, x2, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 3D segments.
- *
- * \return 2x svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_2xf64_v3_length (const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t z1,
-///< svfloat64_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t y2,
-///< svfloat64_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t z2)
-///< svfloat64_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL2), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -31032,34 +30855,8 @@ jbm_2xf64_cbrt (const svfloat64_t x)    ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (2x svfloat64_t)
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_sinwc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf64_sinwc (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (2x svfloat64_t):
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_coswc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf64_coswc (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_2xf64_sinwc approximation (2x svfloat64_t).
+ * x in [-pi/4,pi/4] (2x svfloat64_t).
  */
 static inline void
 jbm_2xf64_sincoswc (const svfloat64_t x,
@@ -31073,8 +30870,8 @@ jbm_2xf64_sincoswc (const svfloat64_t x,
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_2xf64_sinwc and
- * jbm_2xf64_coswc approximations (2x svfloat64_t).
+ * Function to calculate the function sin(x) from jbm_2xf64_sincoswc
+ * approximations (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -31085,8 +30882,8 @@ jbm_2xf64_sin (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_2xf64_sinwc and
- * jbm_2xf64_coswc approximations (2x svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_2xf64_sincoswc
+ * approximations (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -31097,8 +30894,8 @@ jbm_2xf64_cos (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_2xf64_sinwc and jbm_nxf64_coswc approximations (2x svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_2xf64_sincoswc
+ * approximations (2x svfloat64_t).
  */
 static inline void
 jbm_2xf64_sincos (const svfloat64_t x,
@@ -31285,6 +31082,127 @@ static inline svfloat64_t
 jbm_2xf64_erfc (const svfloat64_t x)    ///< svfloat64_t vector.
 {
   return jbm_nxf64_erfc (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
+ * Function to check small 2x svfloat64_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline svbool_t
+jbm_2xf64_small (const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return jbm_nxf64_small (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
+ * Function to calculate the svfloat64_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin 2x svfloat64_t vector.
+ */
+static inline svfloat64_t
+jbm_2xf64_modmin (const svfloat64_t a,  ///< 1st svfloat64_t vector.
+                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
+{
+  return jbm_nxf64_modmin (svptrue_pat_b64 (SV_VL2), a, b);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return 2x svfloat64_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat64_t
+jbm_2xf64_extrapolate (const svfloat64_t x,
+///< svfloat64_t vector of x-coordinates of the extrapolated points.
+                       const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points.
+                       const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points.
+                       const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points.
+                       const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf64_extrapolate (svptrue_pat_b64 (SV_VL2), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return 2x svfloat64_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat64_t
+jbm_2xf64_interpolate (const svfloat64_t x,
+///< svfloat64_t vector of x-coordinates of the interpolated points.
+                       const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points.
+                       const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points.
+                       const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points.
+                       const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf64_interpolate (svptrue_pat_b64 (SV_VL2), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 2D segments.
+ *
+ * \return 2x svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_2xf64_v2_length (const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf64_v2_length (svptrue_pat_b64 (SV_VL2), x1, y1, x2, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 3D segments.
+ *
+ * \return 2x svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_2xf64_v3_length (const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t z1,
+///< svfloat64_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t y2,
+///< svfloat64_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t z2)
+///< svfloat64_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL2), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -31633,6 +31551,28 @@ jbm_8xf32_reciprocal (const svfloat32_t x)      ///< svfloat32_t vector.
 }
 
 /**
+ * Function to calculate the double of a svfloat32_t vector.
+ *
+ * \return 8x svfloat32_t double.
+ */
+static inline svfloat32_t
+jbm_8xf32_dbl (const svfloat32_t x)     ///< svfloat32_t vector.
+{
+  return jbm_nxf32_dbl (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat32_t vector.
+ *
+ * \return 8x svfloat32_t vector square.
+ */
+static inline svfloat32_t
+jbm_8xf32_sqr (const svfloat32_t x)     ///< svfloat32_t vector.
+{
+  return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat32_t vector.
  *
  * \return absolute value vector (8x svfloat32_t).
@@ -31761,149 +31701,6 @@ jbm_8xf32_ldexp (const svfloat32_t x,   ///< svfloat32_t vector.
                  svint32_t e)   ///< exponent vector (svint32_t).
 {
   return jbm_nxf32_ldexp (svptrue_pat_b32 (SV_VL8), x, e);
-}
-
-/**
- * Function to check small 8x svfloat32_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline svbool_t
-jbm_8xf32_small (const svfloat32_t x)   ///< svfloat32_t vector.
-{
-  return jbm_nxf32_small (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the svfloat32_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin 8x svfloat32_t vector.
- */
-static inline svfloat32_t
-jbm_8xf32_modmin (const svfloat32_t a,  ///< 1st svfloat32_t vector.
-                  const svfloat32_t b)  ///< 2nd svfloat32_t vector.
-{
-  return jbm_nxf32_modmin (svptrue_pat_b32 (SV_VL8), a, b);
-}
-
-/**
- * Function to calculate the double of a svfloat32_t vector.
- *
- * \return 8x svfloat32_t double.
- */
-static inline svfloat32_t
-jbm_8xf32_dbl (const svfloat32_t x)     ///< svfloat32_t vector.
-{
-  return jbm_nxf32_dbl (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat32_t vector.
- *
- * \return 8x svfloat32_t vector square.
- */
-static inline svfloat32_t
-jbm_8xf32_sqr (const svfloat32_t x)     ///< svfloat32_t vector.
-{
-  return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return 8x svfloat32_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat32_t
-jbm_8xf32_extrapolate (const svfloat32_t x,
-///< svfloat32_t vector of x-coordinates of the extrapolated points.
-                       const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points.
-                       const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points.
-                       const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points.
-                       const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf32_extrapolate (svptrue_pat_b32 (SV_VL8), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return 8x svfloat32_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat32_t
-jbm_8xf32_interpolate (const svfloat32_t x,
-///< svfloat32_t vector of x-coordinates of the interpolated points.
-                       const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points.
-                       const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points.
-                       const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points.
-                       const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf32_interpolate (svptrue_pat_b32 (SV_VL8), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 2D segments.
- *
- * \return 8x svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_8xf32_v2_length (const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf32_v2_length (svptrue_pat_b32 (SV_VL8), x1, y1, x2, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 3D segments.
- *
- * \return 8x svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_8xf32_v3_length (const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t z1,
-///< svfloat32_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat32_t y2,
-///< svfloat32_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat32_t z2)
-///< svfloat32_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf32_v3_length (svptrue_pat_b32 (SV_VL8), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -37647,34 +37444,8 @@ jbm_8xf32_cbrt (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (8x svfloat32_t)
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_sinwc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_sinwc (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (8x svfloat32_t):
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_coswc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_coswc (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_8xf32_sinwc approximation (8x svfloat32_t).
+ * x in [-pi/4,pi/4] (8x svfloat32_t).
  */
 static inline void
 jbm_8xf32_sincoswc (const svfloat32_t x,
@@ -37688,8 +37459,8 @@ jbm_8xf32_sincoswc (const svfloat32_t x,
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_8xf32_sinwc and
- * jbm_8xf32_coswc approximations (8x svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_8xf32_sincoswc
+ * approximations (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37700,8 +37471,8 @@ jbm_8xf32_sin (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf32_sinwc and
- * jbm_8xf32_coswc approximations (8x svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_8xf32_sincoswc
+ * approximations (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37712,8 +37483,8 @@ jbm_8xf32_cos (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_8xf32_sinwc and jbm_nxf32_coswc approximations (8x svfloat32_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_8xf32_sincoswc
+ * approximations (8x svfloat32_t).
  */
 static inline void
 jbm_8xf32_sincos (const svfloat32_t x,
@@ -37901,6 +37672,127 @@ static inline svfloat32_t
 jbm_8xf32_erfc (const svfloat32_t x)    ///< svfloat32_t vector.
 {
   return jbm_nxf32_erfc (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to check small 8x svfloat32_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline svbool_t
+jbm_8xf32_small (const svfloat32_t x)   ///< svfloat32_t vector.
+{
+  return jbm_nxf32_small (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the svfloat32_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin 8x svfloat32_t vector.
+ */
+static inline svfloat32_t
+jbm_8xf32_modmin (const svfloat32_t a,  ///< 1st svfloat32_t vector.
+                  const svfloat32_t b)  ///< 2nd svfloat32_t vector.
+{
+  return jbm_nxf32_modmin (svptrue_pat_b32 (SV_VL8), a, b);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return 8x svfloat32_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat32_t
+jbm_8xf32_extrapolate (const svfloat32_t x,
+///< svfloat32_t vector of x-coordinates of the extrapolated points.
+                       const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points.
+                       const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points.
+                       const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points.
+                       const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf32_extrapolate (svptrue_pat_b32 (SV_VL8), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return 8x svfloat32_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat32_t
+jbm_8xf32_interpolate (const svfloat32_t x,
+///< svfloat32_t vector of x-coordinates of the interpolated points.
+                       const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points.
+                       const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points.
+                       const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points.
+                       const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf32_interpolate (svptrue_pat_b32 (SV_VL8), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 2D segments.
+ *
+ * \return 8x svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_8xf32_v2_length (const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf32_v2_length (svptrue_pat_b32 (SV_VL8), x1, y1, x2, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 3D segments.
+ *
+ * \return 8x svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_8xf32_v3_length (const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t z1,
+///< svfloat32_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat32_t y2,
+///< svfloat32_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat32_t z2)
+///< svfloat32_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf32_v3_length (svptrue_pat_b32 (SV_VL8), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -38249,6 +38141,28 @@ jbm_4xf64_reciprocal (const svfloat64_t x)      ///< svfloat64_t vector.
 }
 
 /**
+ * Function to calculate the double of a svfloat64_t vector.
+ *
+ * \return 4x svfloat64_t double.
+ */
+static inline svfloat64_t
+jbm_4xf64_dbl (const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return jbm_nxf64_dbl (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat64_t vector.
+ *
+ * \return 4x svfloat64_t vector square.
+ */
+static inline svfloat64_t
+jbm_4xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat64_t vector.
  *
  * \return absolute value vector (4x svfloat64_t).
@@ -38377,149 +38291,6 @@ jbm_4xf64_ldexp (const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t e)   ///< exponent vector (svint64_t).
 {
   return jbm_nxf64_ldexp (svptrue_pat_b64 (SV_VL4), x, e);
-}
-
-/**
- * Function to check small 4x svfloat64_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline svbool_t
-jbm_4xf64_small (const svfloat64_t x)   ///< svfloat64_t vector.
-{
-  return jbm_nxf64_small (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the svfloat64_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin 4x svfloat64_t vector.
- */
-static inline svfloat64_t
-jbm_4xf64_modmin (const svfloat64_t a,  ///< 1st svfloat64_t vector.
-                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
-{
-  return jbm_nxf64_modmin (svptrue_pat_b64 (SV_VL4), a, b);
-}
-
-/**
- * Function to calculate the double of a svfloat64_t vector.
- *
- * \return 4x svfloat64_t double.
- */
-static inline svfloat64_t
-jbm_4xf64_dbl (const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return jbm_nxf64_dbl (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat64_t vector.
- *
- * \return 4x svfloat64_t vector square.
- */
-static inline svfloat64_t
-jbm_4xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return 4x svfloat64_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat64_t
-jbm_4xf64_extrapolate (const svfloat64_t x,
-///< svfloat64_t vector of x-coordinates of the extrapolated points.
-                       const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points.
-                       const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points.
-                       const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points.
-                       const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf64_extrapolate (svptrue_pat_b64 (SV_VL4), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return 4x svfloat64_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat64_t
-jbm_4xf64_interpolate (const svfloat64_t x,
-///< svfloat64_t vector of x-coordinates of the interpolated points.
-                       const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points.
-                       const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points.
-                       const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points.
-                       const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf64_interpolate (svptrue_pat_b64 (SV_VL4), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 2D segments.
- *
- * \return 4x svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_4xf64_v2_length (const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf64_v2_length (svptrue_pat_b64 (SV_VL4), x1, y1, x2, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 3D segments.
- *
- * \return 4x svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_4xf64_v3_length (const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t z1,
-///< svfloat64_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t y2,
-///< svfloat64_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t z2)
-///< svfloat64_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL4), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -44263,34 +44034,8 @@ jbm_4xf64_cbrt (const svfloat64_t x)    ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (4x svfloat64_t)
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_sinwc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf64_sinwc (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (4x svfloat64_t):
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_coswc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf64_coswc (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_4xf64_sinwc approximation (4x svfloat64_t).
+ * x in [-pi/4,pi/4] (4x svfloat64_t).
  */
 static inline void
 jbm_4xf64_sincoswc (const svfloat64_t x,
@@ -44304,8 +44049,8 @@ jbm_4xf64_sincoswc (const svfloat64_t x,
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_4xf64_sinwc and
- * jbm_4xf64_coswc approximations (4x svfloat64_t).
+ * Function to calculate the function sin(x) from jbm_4xf64_sincoswc
+ * approximations (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44316,8 +44061,8 @@ jbm_4xf64_sin (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf64_sinwc and
- * jbm_4xf64_coswc approximations (4x svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_4xf64_sincoswc
+ * approximations (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44328,8 +44073,8 @@ jbm_4xf64_cos (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_4xf64_sinwc and jbm_nxf64_coswc approximations (4x svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_4xf64_sincoswc
+ * approximations (4x svfloat64_t).
  */
 static inline void
 jbm_4xf64_sincos (const svfloat64_t x,
@@ -44517,6 +44262,127 @@ static inline svfloat64_t
 jbm_4xf64_erfc (const svfloat64_t x)    ///< svfloat64_t vector.
 {
   return jbm_nxf64_erfc (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
+ * Function to check small 4x svfloat64_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline svbool_t
+jbm_4xf64_small (const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return jbm_nxf64_small (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the svfloat64_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin 4x svfloat64_t vector.
+ */
+static inline svfloat64_t
+jbm_4xf64_modmin (const svfloat64_t a,  ///< 1st svfloat64_t vector.
+                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
+{
+  return jbm_nxf64_modmin (svptrue_pat_b64 (SV_VL4), a, b);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return 4x svfloat64_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat64_t
+jbm_4xf64_extrapolate (const svfloat64_t x,
+///< svfloat64_t vector of x-coordinates of the extrapolated points.
+                       const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points.
+                       const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points.
+                       const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points.
+                       const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf64_extrapolate (svptrue_pat_b64 (SV_VL4), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return 4x svfloat64_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat64_t
+jbm_4xf64_interpolate (const svfloat64_t x,
+///< svfloat64_t vector of x-coordinates of the interpolated points.
+                       const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points.
+                       const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points.
+                       const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points.
+                       const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf64_interpolate (svptrue_pat_b64 (SV_VL4), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 2D segments.
+ *
+ * \return 4x svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_4xf64_v2_length (const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf64_v2_length (svptrue_pat_b64 (SV_VL4), x1, y1, x2, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 3D segments.
+ *
+ * \return 4x svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_4xf64_v3_length (const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t z1,
+///< svfloat64_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t y2,
+///< svfloat64_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t z2)
+///< svfloat64_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL4), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -44865,6 +44731,28 @@ jbm_16xf32_reciprocal (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
+ * Function to calculate the double of a svfloat32_t vector.
+ *
+ * \return 16x svfloat32_t double.
+ */
+static inline svfloat32_t
+jbm_16xf32_dbl (const svfloat32_t x)    ///< svfloat32_t vector.
+{
+  return jbm_nxf32_dbl (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat32_t vector.
+ *
+ * \return 16x svfloat32_t vector square.
+ */
+static inline svfloat32_t
+jbm_16xf32_sqr (const svfloat32_t x)    ///< svfloat32_t vector.
+{
+  return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat32_t vector.
  *
  * \return absolute value vector (16x svfloat32_t).
@@ -44994,150 +44882,6 @@ jbm_16xf32_ldexp (const svfloat32_t x,  ///< svfloat32_t vector.
                   svint32_t e)  ///< exponent vector (svint32_t).
 {
   return jbm_nxf32_ldexp (svptrue_pat_b32 (SV_VL16), x, e);
-}
-
-/**
- * Function to check small 16x svfloat32_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline svbool_t
-jbm_16xf32_small (const svfloat32_t x)  ///< svfloat32_t vector.
-{
-  return jbm_nxf32_small (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the svfloat32_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin 16x svfloat32_t vector.
- */
-static inline svfloat32_t
-jbm_16xf32_modmin (const svfloat32_t a, ///< 1st svfloat32_t vector.
-                   const svfloat32_t b) ///< 2nd svfloat32_t vector.
-{
-  return jbm_nxf32_modmin (svptrue_pat_b32 (SV_VL16), a, b);
-}
-
-/**
- * Function to calculate the double of a svfloat32_t vector.
- *
- * \return 16x svfloat32_t double.
- */
-static inline svfloat32_t
-jbm_16xf32_dbl (const svfloat32_t x)    ///< svfloat32_t vector.
-{
-  return jbm_nxf32_dbl (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat32_t vector.
- *
- * \return 16x svfloat32_t vector square.
- */
-static inline svfloat32_t
-jbm_16xf32_sqr (const svfloat32_t x)    ///< svfloat32_t vector.
-{
-  return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return 16x svfloat32_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat32_t
-jbm_16xf32_extrapolate (const svfloat32_t x,
-///< svfloat32_t vector of x-coordinates of the extrapolated points.
-                        const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points.
-                        const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points.
-                        const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points.
-                        const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf32_extrapolate (svptrue_pat_b32 (SV_VL16), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
- * points.
- *
- * \return 16x svfloat32_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat32_t
-jbm_16xf32_interpolate (const svfloat32_t x,
-///< svfloat32_t vector of x-coordinates of the interpolated points.
-                        const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points.
-                        const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points.
-                        const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points.
-                        const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf32_interpolate (svptrue_pat_b32 (SV_VL16), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 2D segments.
- *
- * \return 16x svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_16xf32_v2_length (const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                      const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                      const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                      const svfloat32_t y2)
-///< svfloat32_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf32_v2_length (svptrue_pat_b32 (SV_VL16), x1, y1, x2, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat32_t vector of 3D segments.
- *
- * \return 16x svfloat32_t vector of segment lengths.
- */
-static inline svfloat32_t
-jbm_16xf32_v3_length (const svfloat32_t x1,
-///< svfloat32_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                      const svfloat32_t y1,
-///< svfloat32_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                      const svfloat32_t z1,
-///< svfloat32_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                      const svfloat32_t x2,
-///< svfloat32_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                      const svfloat32_t y2,
-///< svfloat32_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                      const svfloat32_t z2)
-///< svfloat32_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  return
-    jbm_nxf32_v3_length (svptrue_pat_b32 (SV_VL16), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -50881,34 +50625,8 @@ jbm_16xf32_cbrt (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (16x svfloat32_t)
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_sinwc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_sinwc (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (16x svfloat32_t):
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_coswc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf32_coswc (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_16xf32_sinwc approximation (16x svfloat32_t).
+ * x in [-pi/4,pi/4] (16x svfloat32_t).
  */
 static inline void
 jbm_16xf32_sincoswc (const svfloat32_t x,
@@ -50922,8 +50640,8 @@ jbm_16xf32_sincoswc (const svfloat32_t x,
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_16xf32_sinwc and
- * jbm_16xf32_coswc approximations (16x svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_16xf32_sincoswc
+ * approximations (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50934,8 +50652,8 @@ jbm_16xf32_sin (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_16xf32_sinwc and
- * jbm_16xf32_coswc approximations (16x svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_16xf32_sincoswc
+ * approximations (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50947,7 +50665,7 @@ jbm_16xf32_cos (const svfloat32_t x)    ///< svfloat32_t vector.
 
 /**
  * Function to calculate the functions sin(x) and cos(x) from
- * jbm_16xf32_sinwc and jbm_nxf32_coswc approximations (16x svfloat32_t).
+ * jbm_16xf32_sincoswc approximations (16x svfloat32_t).
  */
 static inline void
 jbm_16xf32_sincos (const svfloat32_t x,
@@ -51135,6 +50853,128 @@ static inline svfloat32_t
 jbm_16xf32_erfc (const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return jbm_nxf32_erfc (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
+ * Function to check small 16x svfloat32_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline svbool_t
+jbm_16xf32_small (const svfloat32_t x)  ///< svfloat32_t vector.
+{
+  return jbm_nxf32_small (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
+ * Function to calculate the svfloat32_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin 16x svfloat32_t vector.
+ */
+static inline svfloat32_t
+jbm_16xf32_modmin (const svfloat32_t a, ///< 1st svfloat32_t vector.
+                   const svfloat32_t b) ///< 2nd svfloat32_t vector.
+{
+  return jbm_nxf32_modmin (svptrue_pat_b32 (SV_VL16), a, b);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return 16x svfloat32_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat32_t
+jbm_16xf32_extrapolate (const svfloat32_t x,
+///< svfloat32_t vector of x-coordinates of the extrapolated points.
+                        const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points.
+                        const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points.
+                        const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points.
+                        const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf32_extrapolate (svptrue_pat_b32 (SV_VL16), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat32_t vectors of 2D
+ * points.
+ *
+ * \return 16x svfloat32_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat32_t
+jbm_16xf32_interpolate (const svfloat32_t x,
+///< svfloat32_t vector of x-coordinates of the interpolated points.
+                        const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points.
+                        const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points.
+                        const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points.
+                        const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf32_interpolate (svptrue_pat_b32 (SV_VL16), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 2D segments.
+ *
+ * \return 16x svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_16xf32_v2_length (const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                      const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                      const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                      const svfloat32_t y2)
+///< svfloat32_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf32_v2_length (svptrue_pat_b32 (SV_VL16), x1, y1, x2, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat32_t vector of 3D segments.
+ *
+ * \return 16x svfloat32_t vector of segment lengths.
+ */
+static inline svfloat32_t
+jbm_16xf32_v3_length (const svfloat32_t x1,
+///< svfloat32_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                      const svfloat32_t y1,
+///< svfloat32_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                      const svfloat32_t z1,
+///< svfloat32_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                      const svfloat32_t x2,
+///< svfloat32_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                      const svfloat32_t y2,
+///< svfloat32_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                      const svfloat32_t z2)
+///< svfloat32_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  return
+    jbm_nxf32_v3_length (svptrue_pat_b32 (SV_VL16), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -51483,6 +51323,28 @@ jbm_8xf64_reciprocal (const svfloat64_t x)      ///< svfloat64_t vector.
 }
 
 /**
+ * Function to calculate the double of a svfloat64_t vector.
+ *
+ * \return 8x svfloat64_t double.
+ */
+static inline svfloat64_t
+jbm_8xf64_dbl (const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return jbm_nxf64_dbl (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the square of the components of a svfloat64_t vector.
+ *
+ * \return 8x svfloat64_t vector square.
+ */
+static inline svfloat64_t
+jbm_8xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
+{
+  return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat64_t vector.
  *
  * \return absolute value vector (8x svfloat64_t).
@@ -51611,149 +51473,6 @@ jbm_8xf64_ldexp (const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t e)   ///< exponent vector (svint64_t).
 {
   return jbm_nxf64_ldexp (svptrue_pat_b64 (SV_VL8), x, e);
-}
-
-/**
- * Function to check small 8x svfloat64_t vectors.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline svbool_t
-jbm_8xf64_small (const svfloat64_t x)   ///< svfloat64_t vector.
-{
-  return jbm_nxf64_small (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the svfloat64_t vector with the components with lower
- * module in the [a, b] interval.
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin 8x svfloat64_t vector.
- */
-static inline svfloat64_t
-jbm_8xf64_modmin (const svfloat64_t a,  ///< 1st svfloat64_t vector.
-                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
-{
-  return jbm_nxf64_modmin (svptrue_pat_b64 (SV_VL8), a, b);
-}
-
-/**
- * Function to calculate the double of a svfloat64_t vector.
- *
- * \return 8x svfloat64_t double.
- */
-static inline svfloat64_t
-jbm_8xf64_dbl (const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return jbm_nxf64_dbl (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the square of the components of a svfloat64_t vector.
- *
- * \return 8x svfloat64_t vector square.
- */
-static inline svfloat64_t
-jbm_8xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
-{
-  return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return 8x svfloat64_t vector of y-coordinates of the extrapolated points.
- */
-static inline svfloat64_t
-jbm_8xf64_extrapolate (const svfloat64_t x,
-///< svfloat64_t vector of x-coordinates of the extrapolated points.
-                       const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points.
-                       const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points.
-                       const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points.
-                       const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf64_extrapolate (svptrue_pat_b64 (SV_VL8), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
- * points.
- *
- * \return 8x svfloat64_t vector of y-coordinates of the interpolated points.
- */
-static inline svfloat64_t
-jbm_8xf64_interpolate (const svfloat64_t x,
-///< svfloat64_t vector of x-coordinates of the interpolated points.
-                       const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points.
-                       const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points.
-                       const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points.
-                       const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points.
-{
-  return jbm_nxf64_interpolate (svptrue_pat_b64 (SV_VL8), x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 2D segments.
- *
- * \return 8x svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_8xf64_v2_length (const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t y2)
-///< svfloat64_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf64_v2_length (svptrue_pat_b64 (SV_VL8), x1, y1, x2, y2);
-}
-
-/**
- * Function to calculate the length of a svfloat64_t vector of 3D segments.
- *
- * \return 8x svfloat64_t vector of segment lengths.
- */
-static inline svfloat64_t
-jbm_8xf64_v3_length (const svfloat64_t x1,
-///< svfloat64_t vector of x-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t y1,
-///< svfloat64_t vector of y-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t z1,
-///< svfloat64_t vector of z-coordinates of the 1st points defining the
-///< segments.
-                     const svfloat64_t x2,
-///< svfloat64_t vector of x-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t y2,
-///< svfloat64_t vector of y-coordinates of the 2nd points defining the
-///< segments.
-                     const svfloat64_t z2)
-///< svfloat64_t vector of z-coordinates of the 2nd points defining the
-///< segments.
-{
-  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL8), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -57497,34 +57216,8 @@ jbm_8xf64_cbrt (const svfloat64_t x)    ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function sin(x) for x in
- * [-pi/4,pi/4] (8x svfloat64_t)
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_sinwc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf64_sinwc (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the well-conditioned function cos(x) for x in
- * [-pi/4,pi/4] (8x svfloat64_t):
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_coswc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-{
-  return jbm_nxf64_coswc (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
  * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] from jbm_8xf64_sinwc approximation (8x svfloat64_t).
+ * x in [-pi/4,pi/4] (8x svfloat64_t).
  */
 static inline void
 jbm_8xf64_sincoswc (const svfloat64_t x,
@@ -57538,8 +57231,8 @@ jbm_8xf64_sincoswc (const svfloat64_t x,
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_8xf64_sinwc and
- * jbm_8xf64_coswc approximations (8x svfloat64_t).
+ * Function to calculate the function sin(x) from jbm_8xf64_sincoswc
+ * approximations (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57550,8 +57243,8 @@ jbm_8xf64_sin (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf64_sinwc and
- * jbm_8xf64_coswc approximations (8x svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_8xf64_sincoswc
+ * approximations (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57562,8 +57255,8 @@ jbm_8xf64_cos (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_8xf64_sinwc and jbm_nxf64_coswc approximations (8x svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_8xf64_sincoswc
+ * approximations (8x svfloat64_t).
  */
 static inline void
 jbm_8xf64_sincos (const svfloat64_t x,
@@ -57751,6 +57444,127 @@ static inline svfloat64_t
 jbm_8xf64_erfc (const svfloat64_t x)    ///< svfloat64_t vector.
 {
   return jbm_nxf64_erfc (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to check small 8x svfloat64_t vectors.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline svbool_t
+jbm_8xf64_small (const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return jbm_nxf64_small (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the svfloat64_t vector with the components with lower
+ * module in the [a, b] interval.
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin 8x svfloat64_t vector.
+ */
+static inline svfloat64_t
+jbm_8xf64_modmin (const svfloat64_t a,  ///< 1st svfloat64_t vector.
+                  const svfloat64_t b)  ///< 2nd svfloat64_t vector.
+{
+  return jbm_nxf64_modmin (svptrue_pat_b64 (SV_VL8), a, b);
+}
+
+/**
+ * Function to perform an extrapolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return 8x svfloat64_t vector of y-coordinates of the extrapolated points.
+ */
+static inline svfloat64_t
+jbm_8xf64_extrapolate (const svfloat64_t x,
+///< svfloat64_t vector of x-coordinates of the extrapolated points.
+                       const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points.
+                       const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points.
+                       const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points.
+                       const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf64_extrapolate (svptrue_pat_b64 (SV_VL8), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation between 2 svfloat64_t vectors of 2D
+ * points.
+ *
+ * \return 8x svfloat64_t vector of y-coordinates of the interpolated points.
+ */
+static inline svfloat64_t
+jbm_8xf64_interpolate (const svfloat64_t x,
+///< svfloat64_t vector of x-coordinates of the interpolated points.
+                       const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points.
+                       const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points.
+                       const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points.
+                       const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points.
+{
+  return jbm_nxf64_interpolate (svptrue_pat_b64 (SV_VL8), x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 2D segments.
+ *
+ * \return 8x svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_8xf64_v2_length (const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t y2)
+///< svfloat64_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf64_v2_length (svptrue_pat_b64 (SV_VL8), x1, y1, x2, y2);
+}
+
+/**
+ * Function to calculate the length of a svfloat64_t vector of 3D segments.
+ *
+ * \return 8x svfloat64_t vector of segment lengths.
+ */
+static inline svfloat64_t
+jbm_8xf64_v3_length (const svfloat64_t x1,
+///< svfloat64_t vector of x-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t y1,
+///< svfloat64_t vector of y-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t z1,
+///< svfloat64_t vector of z-coordinates of the 1st points defining the
+///< segments.
+                     const svfloat64_t x2,
+///< svfloat64_t vector of x-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t y2,
+///< svfloat64_t vector of y-coordinates of the 2nd points defining the
+///< segments.
+                     const svfloat64_t z2)
+///< svfloat64_t vector of z-coordinates of the 2nd points defining the
+///< segments.
+{
+  return jbm_nxf64_v3_length (svptrue_pat_b64 (SV_VL8), x1, y1, z1, x2, y2, z2);
 }
 
 /**
@@ -58098,28 +57912,6 @@ jbm_array_f32_sqrt (float *xr,  ///< result float array.
 }
 
 /**
- * Function to calculate the double of a float array.
- */
-static inline void
-jbm_array_f32_dbl (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, svld1_f32, svst1_f32, jbm_nxf32_dbl);
-}
-
-/**
- * Function to calculate the square of a float array.
- */
-static inline void
-jbm_array_f32_sqr (float *xr,   ///< result float array.
-                   const float *xd,     ///< data float array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, float, svld1_f32, svst1_f32, jbm_nxf32_sqr);
-}
-
-/**
  * Function to calculate the additive inverse of a float array.
  */
 static inline void
@@ -58139,6 +57931,28 @@ jbm_array_f32_reciprocal (float *xr,    ///< result float array.
                           const unsigned int n) ///< number of array elements.
 {
   JBM_ARRAY_OP (xr, xd, n, float, svld1_f32, svst1_f32, jbm_nxf32_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a float array.
+ */
+static inline void
+jbm_array_f32_dbl (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, svld1_f32, svst1_f32, jbm_nxf32_dbl);
+}
+
+/**
+ * Function to calculate the square of a float array.
+ */
+static inline void
+jbm_array_f32_sqr (float *xr,   ///< result float array.
+                   const float *xd,     ///< data float array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, float, svld1_f32, svst1_f32, jbm_nxf32_sqr);
 }
 
 /**
@@ -58803,28 +58617,6 @@ jbm_array_f64_sqrt (double *xr, ///< result double array.
 }
 
 /**
- * Function to calculate the double of a double array.
- */
-static inline void
-jbm_array_f64_dbl (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, svld1_f64, svst1_f64, jbm_nxf64_dbl);
-}
-
-/**
- * Function to calculate the square of a double array.
- */
-static inline void
-jbm_array_f64_sqr (double *xr,  ///< result double array.
-                   const double *xd,    ///< data double array.
-                   const unsigned int n)        ///< number of array elements.
-{
-  JBM_ARRAY_OP (xr, xd, n, double, svld1_f64, svst1_f64, jbm_nxf64_sqr);
-}
-
-/**
  * Function to calculate the additive inverse of a double array.
  */
 static inline void
@@ -58844,6 +58636,28 @@ jbm_array_f64_reciprocal (double *xr,   ///< result double array.
                           const unsigned int n) ///< number of array elements.
 {
   JBM_ARRAY_OP (xr, xd, n, double, svld1_f64, svst1_f64, jbm_nxf64_reciprocal);
+}
+
+/**
+ * Function to calculate the double of a double array.
+ */
+static inline void
+jbm_array_f64_dbl (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, svld1_f64, svst1_f64, jbm_nxf64_dbl);
+}
+
+/**
+ * Function to calculate the square of a double array.
+ */
+static inline void
+jbm_array_f64_sqr (double *xr,  ///< result double array.
+                   const double *xd,    ///< data double array.
+                   const unsigned int n)        ///< number of array elements.
+{
+  JBM_ARRAY_OP (xr, xd, n, double, svld1_f64, svst1_f64, jbm_nxf64_sqr);
 }
 
 /**
