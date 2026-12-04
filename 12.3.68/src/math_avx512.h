@@ -57,36 +57,44 @@ typedef union
 // float constants
 
 #define JBM_16xF32_BIAS _mm512_set1_epi32 (JBM_F32_BIAS)
-///< bias for floats.
+///< bias for __m512.
 #define JBM_16xF32_BITS_1 _mm512_set1_epi32 (JBM_F32_BITS_1)
-///< 1 bits for floats.
+///< 1 bits for __m512.
 #define JBM_16xF32_BITS_EXPONENT _mm512_set1_epi32 (JBM_F32_BITS_EXPONENT)
-///< exponent bits for floats.
+///< exponent bits for __m512.
 #define JBM_16xF32_BITS_MANTISSA _mm512_set1_epi32 (JBM_F32_BITS_MANTISSA)
-///< mantissa bits for floats.
+///< mantissa bits for __m512.
 #define JBM_16xF32_BITS_SIGN _mm512_set1_epi32 (JBM_F32_BITS_SIGN)
-///< sign bits for floats.
+///< sign bits for __m512.
 #define JBM_16xF32_CBRT2 _mm512_set1_ps (JBM_F32_CBRT2)
-///< cbrt(2) for floats.
+///< cbrt(2) for __m512.
 #define JBM_16xF32_CBRT4 _mm512_set1_ps (JBM_F32_CBRT4)
-///< cbrt(4) for floats.
+///< cbrt(4) for __m512.
+#define JBM_16xF32_PI_2_HI _mm512_set1_ps (JBM_F32_PI_2_HI)
+///< JBM_F32_PI_2_HI for __m512.
+#define JBM_16xF32_PI_2_LO _mm512_set1_ps (JBM_F32_PI_2_LO)
+///< JBM_F32_PI_2_LO for __m512.
 
 // double constants
 
 #define JBM_8xF64_BIAS _mm512_set1_epi64 (JBM_F64_BIAS)
-///< bias for doubles.
+///< bias for __m512d.
 #define JBM_8xF64_BITS_1 _mm512_set1_epi64 (JBM_F64_BITS_1)
-///< 1 bits for doubles.
+///< 1 bits for __m512d.
 #define JBM_8xF64_BITS_EXPONENT _mm512_set1_epi64 (JBM_F64_BITS_EXPONENT)
-///< exponent bits for doubles.
+///< exponent bits for __m512d.
 #define JBM_8xF64_BITS_MANTISSA _mm512_set1_epi64 (JBM_F64_BITS_MANTISSA)
-///< mantissa bits for doubles.
+///< mantissa bits for __m512d.
 #define JBM_8xF64_BITS_SIGN _mm512_set1_epi64 (JBM_F64_BITS_SIGN)
-///< sign bits for doubles.
+///< sign bits for __m512d.
 #define JBM_8xF64_CBRT2 _mm512_set1_pd (JBM_F64_CBRT2)
-///< cbrt(2) for doubles.
+///< cbrt(2) for __m512d.
 #define JBM_8xF64_CBRT4 _mm512_set1_pd (JBM_F64_CBRT4)
-///< cbrt(4) for doubles.
+///< cbrt(4) for __m512d.
+#define JBM_8xF64_PI_2_HI _mm512_set1_pd (JBM_F64_PI_2_HI)
+///< JBM_F64_PI_2_HI for __m512d.
+#define JBM_8xF64_PI_2_LO _mm512_set1_pd (JBM_F64_PI_2_LO)
+///< JBM_F64_PI_2_LO for __m512d.
 
 ///> macro to automatize sets on one array.
 #define JBM_ARRAY_SET(xr, xd, n, type, load512, load256, load128, store512, \
@@ -857,13 +865,20 @@ static inline __m512
 jbm_16xf32_mod (const __m512 x, ///< dividend (__m512).
                 const __m512 d) ///< divisor (__m512).
 {
-  __m512 r;
-  r = _mm512_floor_ps (_mm512_div_ps (x, d));
+  const __m512 r = _mm512_roundscale_ps (_mm512_div_ps (x, d),
+                                         _MM_FROUND_TO_NEG_INF
+                                           | _MM_FROUND_NO_EXC);
+  __m512 rem = _mm512_fnmadd_ps (d, r, x);
+  rem
+    = _mm512_mask_add_ps (rem, _mm512_cmp_ps_mask (rem, _mm512_setzero_ps (),
+                                                   _CMP_LT_OQ), rem, d);
+  rem = _mm512_mask_mov_ps (rem, _mm512_cmp_ps_mask (rem, d, _CMP_EQ_OQ),
+                            _mm512_setzero_ps ());
   return
-    _mm512_mask_blend_ps
-    (_mm512_cmp_ps_mask (jbm_16xf32_abs (r), _mm512_set1_ps (0x1p23),
-                         _CMP_GT_OQ),
-     _mm512_fnmadd_ps (r, d, x), _mm512_mul_ps (d, _mm512_set1_ps (0.5f)));
+    _mm512_mask_mul_ps (rem,
+                        _mm512_cmp_ps_mask (jbm_16xf32_abs (r),
+                                            _mm512_set1_ps (0x1p23f),
+                                             _CMP_GT_OQ), _mm512_set1_ps (0.5f),                        d);
 }
 
 /**
@@ -7704,11 +7719,20 @@ static inline __m512
 jbm_16xf32_trig (const __m512 x,        ///< __m512 vector.
                  __m512i *q)    ///< quadrant (__m512i).
 {
-  __m512 y;
-  y = _mm512_roundscale_ps (_mm512_mul_ps (x, _mm512_set1_ps (M_2_PIf)),
+  const __m512 r
+    = _mm512_roundscale_ps (_mm512_mul_ps (x, _mm512_set1_ps (M_2_PIf)),
                             _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-  *q = _mm512_cvtps_epi32 (y);
-  return _mm512_fnmadd_ps (y, _mm512_set1_ps (M_PI_2f), x);
+  const __mmask16 m
+    = _mm512_cmp_ps_mask (jbm_16xf32_abs (r), _mm512_set1_ps (0x1p22f),
+                          _CMP_LE_OQ);
+  const __m512 rc = _mm512_maskz_mov_ps (m, r);
+  *q = _mm512_cvtps_epi32 (rc);
+  return
+    _mm512_maskz_mov_ps (m,
+                         _mm512_fnmadd_ps (rc, JBM_16xF32_PI_2_LO,
+                                           _mm512_fnmadd_ps (rc,
+                                                             JBM_16xF32_PI_2_HI,
+                                                             x)));
 }
 
 /**
@@ -7792,8 +7816,8 @@ jbm_16xf32_sincos (const __m512 x,
                            (__m512i) ys, vs);
   yc = (__m512)
     _mm512_mask_xor_epi32 ((__m512i) yc,
-                            _mm512_test_epi32_mask (_mm512_add_epi32 (q, v1),
-                                                    _mm512_set1_epi32 (2)),
+                           _mm512_test_epi32_mask (_mm512_add_epi32 (q, v1),
+                                                   _mm512_set1_epi32 (2)),
                            (__m512i) yc, vs);
   *s = _mm512_mask_sub_ps (ys, is_inf, x, x);
   *c = _mm512_mask_sub_ps (yc, is_inf, x, x);
@@ -7930,9 +7954,8 @@ jbm_16xf32_sinh (const __m512 x)        ///< __m512 vector.
 static inline __m512
 jbm_16xf32_cosh (const __m512 x)        ///< __m512 vector.
 {
-  const __m512 h
-    = jbm_16xf32_exp (_mm512_sub_ps (jbm_16xf32_abs (x),
-                                    _mm512_set1_ps (M_LN2f)));
+  const __m512 h = jbm_16xf32_exp (_mm512_sub_ps (jbm_16xf32_abs (x),
+                                                  _mm512_set1_ps (M_LN2f)));
   return _mm512_add_ps (h, _mm512_div_ps (_mm512_set1_ps (0.25f), h));
 }
 
@@ -8817,13 +8840,21 @@ static inline __m512d
 jbm_8xf64_mod (const __m512d x, ///< dividend (__m512d).
                const __m512d d) ///< divisor (__m512d).
 {
-  __m512d r;
-  r = _mm512_floor_pd (_mm512_div_pd (x, d));
+  const __m512d r = _mm512_roundscale_pd (_mm512_div_pd (x, d),
+                                          _MM_FROUND_TO_NEG_INF
+                                            | _MM_FROUND_NO_EXC);
+  __m512d rem = _mm512_fnmadd_pd (d, r, x);
+  rem
+    = _mm512_mask_add_pd (rem, _mm512_cmp_pd_mask (rem, _mm512_setzero_pd (),
+                                                   _CMP_LT_OQ), rem, d);
+  rem = _mm512_mask_mov_pd (rem, _mm512_cmp_pd_mask (rem, d, _CMP_EQ_OQ),
+                            _mm512_setzero_pd ());
   return
-    _mm512_mask_blend_pd
-    (_mm512_cmp_pd_mask (jbm_8xf64_abs (r), _mm512_set1_pd (0x1p52),
-                         _CMP_GT_OQ),
-     _mm512_fnmadd_pd (r, d, x), _mm512_mul_pd (d, _mm512_set1_pd (0.5)));
+    _mm512_mask_mul_pd (rem,
+                        _mm512_cmp_pd_mask (jbm_8xf64_abs (r),
+                                            _mm512_set1_pd (0x1p52),
+                                            _CMP_GT_OQ), _mm512_set1_pd (0.5),
+                        d);
 }
 
 /**
@@ -15594,11 +15625,20 @@ static inline __m512d
 jbm_8xf64_trig (const __m512d x,        ///< __m512d vector.
                 __m512i *q)     ///< quadrant (__m512i).
 {
-  __m512d y;
-  y = _mm512_roundscale_pd (_mm512_mul_pd (x, _mm512_set1_pd (M_2_PI)),
+  const __m512d r
+    = _mm512_roundscale_pd (_mm512_mul_pd (x, _mm512_set1_pd (M_2_PI)),
                             _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-  *q = _mm512_cvtpd_epi64 (y);
-  return _mm512_fnmadd_pd (y, _mm512_set1_pd (M_PI_2), x);
+  const __mmask8 m
+    = _mm512_cmp_pd_mask (jbm_8xf64_abs (r), _mm512_set1_pd (0x1p51),
+                          _CMP_LE_OQ);
+  const __m512d rc = _mm512_maskz_mov_pd (m, r);
+  *q = _mm512_cvtpd_epi64 (rc);
+  return
+    _mm512_maskz_mov_pd (m,
+                         _mm512_fnmadd_pd (rc, JBM_8xF64_PI_2_LO,
+                                           _mm512_fnmadd_pd (rc,
+                                                             JBM_8xF64_PI_2_HI,
+                                                             x)));
 }
 
 /**
@@ -15620,7 +15660,7 @@ jbm_8xf64_sin (const __m512d x) ///< __m512d vector.
     ((__m512i) y, _mm512_test_epi64_mask (q, _mm512_set1_epi64 (2ll)),
      (__m512i) y, _mm512_set1_epi64 ((int64_t) 0x8000000000000000ull));
   return
-    _mm512_mask_sub_pd (y, 
+    _mm512_mask_sub_pd (y,
                         _mm512_cmp_pd_mask (jbm_8xf64_abs (x),
                                             _mm512_set1_pd (INFINITY),
                                             _CMP_EQ_OQ), x, x);
@@ -15647,7 +15687,7 @@ jbm_8xf64_cos (const __m512d x) ///< __m512d vector.
                              _mm512_set1_epi64 (2ll)),
      (__m512i) y, _mm512_set1_epi64 ((int64_t) 0x8000000000000000ull));
   return
-    _mm512_mask_sub_pd (y, 
+    _mm512_mask_sub_pd (y,
                         _mm512_cmp_pd_mask (jbm_8xf64_abs (x),
                                             _mm512_set1_pd (INFINITY),
                                             _CMP_EQ_OQ), x, x);
@@ -15681,7 +15721,7 @@ jbm_8xf64_sincos (const __m512d x,
     _mm512_mask_xor_epi64 ((__m512i) ys,
                            _mm512_test_epi64_mask (q, _mm512_set1_epi64 (2ll)),
                            (__m512i) ys, vs);
-  yc = (__m512d) 
+  yc = (__m512d)
     _mm512_mask_xor_epi64 ((__m512i) yc,
                            _mm512_test_epi64_mask (_mm512_add_epi64 (q, v1),
                                                    _mm512_set1_epi64 (2ll)),

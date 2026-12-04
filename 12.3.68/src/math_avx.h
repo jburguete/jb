@@ -57,36 +57,44 @@ typedef union
 // float constants
 
 #define JBM_8xF32_BIAS _mm256_set1_epi32 (JBM_F32_BIAS)
-///< bias for floats.
+///< bias for __m256.
 #define JBM_8xF32_BITS_1 _mm256_set1_epi32 (JBM_F32_BITS_1)
-///< 1 bits for floats.
+///< 1 bits for __m256.
 #define JBM_8xF32_BITS_EXPONENT _mm256_set1_epi32 (JBM_F32_BITS_EXPONENT)
-///< exponent bits for floats.
+///< exponent bits for __m256.
 #define JBM_8xF32_BITS_MANTISSA _mm256_set1_epi32 (JBM_F32_BITS_MANTISSA)
-///< mantissa bits for floats.
+///< mantissa bits for __m256.
 #define JBM_8xF32_BITS_SIGN _mm256_set1_epi32 (JBM_F32_BITS_SIGN)
-///< sign bits for floats.
+///< sign bits for __m256.
 #define JBM_8xF32_CBRT2 _mm256_set1_ps (JBM_F32_CBRT2)
-///< cbrt(2) for floats.
+///< cbrt(2) for __m256.
 #define JBM_8xF32_CBRT4 _mm256_set1_ps (JBM_F32_CBRT4)
-///< cbrt(4) for floats.
+///< cbrt(4) for __m256.
+#define JBM_8xF32_PI_2_HI _mm256_set1_ps (JBM_F32_PI_2_HI)
+///< JBM_F32_PI_2_HI for __m256.
+#define JBM_8xF32_PI_2_LO _mm256_set1_ps (JBM_F32_PI_2_LO)
+///< JBM_F32_PI_2_LO for __m256.
 
 // double constants
 
 #define JBM_4xF64_BIAS _mm256_set1_epi64x (JBM_F64_BIAS)
-///< bias for doubles.
+///< bias for __m256d.
 #define JBM_4xF64_BITS_1 _mm256_set1_epi64x (JBM_F64_BITS_1)
-///< 1 bits for doubles.
+///< 1 bits for __m256d.
 #define JBM_4xF64_BITS_EXPONENT _mm256_set1_epi64x (JBM_F64_BITS_EXPONENT)
-///< exponent bits for doubles.
+///< exponent bits for __m256d.
 #define JBM_4xF64_BITS_MANTISSA _mm256_set1_epi64x (JBM_F64_BITS_MANTISSA)
-///< mantissa bits for doubles.
+///< mantissa bits for __m256d.
 #define JBM_4xF64_BITS_SIGN _mm256_set1_epi64x (JBM_F64_BITS_SIGN)
-///< sign bits for doubles.
+///< sign bits for __m256d.
 #define JBM_4xF64_CBRT2 _mm256_set1_pd (JBM_F64_CBRT2)
-///< cbrt(2) for doubles.
+///< cbrt(2) for __m256d.
 #define JBM_4xF64_CBRT4 _mm256_set1_pd (JBM_F64_CBRT4)
-///< cbrt(4) for doubles.
+///< cbrt(4) for __m256d.
+#define JBM_4xF64_PI_2_HI _mm256_set1_pd (JBM_F64_PI_2_HI)
+///< JBM_F64_PI_2_HI for __m256d.
+#define JBM_4xF64_PI_2_LO _mm256_set1_pd (JBM_F64_PI_2_LO)
+///< JBM_F64_PI_2_LO for __m256d.
 
 // Debug functions
 
@@ -357,13 +365,17 @@ static inline __m256
 jbm_8xf32_mod (const __m256 x,  ///< dividend (__m256).
                const __m256 d)  ///< divisor (__m256).
 {
-  __m256 r;
-  r = _mm256_floor_ps (_mm256_div_ps (x, d));
+  const __m256 r = _mm256_floor_ps (_mm256_div_ps (x, d));
+  __m256 rem = _mm256_fnmadd_ps (d, r, x);
+  rem
+    = _mm256_add_ps (rem,
+                     _mm256_and_ps (d, _mm256_cmp_ps (rem, _mm256_setzero_ps (),
+                                    _CMP_LT_OQ)));
+  rem = _mm256_andnot_ps (_mm256_cmp_ps (rem, d, _CMP_EQ_OQ), rem);
   return
-    _mm256_blendv_ps (_mm256_fnmadd_ps (r, d, x),
-                      _mm256_mul_ps (d, _mm256_set1_ps (0.5f)),
-                      _mm256_cmp_ps (jbm_8xf32_abs (r), _mm256_set1_ps (0x1p23),
-                                     _CMP_GT_OQ));
+    _mm256_blendv_ps (rem, _mm256_mul_ps (_mm256_set1_ps (0.5f), d),
+                      _mm256_cmp_ps (jbm_8xf32_abs (r),
+                                     _mm256_set1_ps (0x1p23f), _CMP_GT_OQ));
 }
 
 /**
@@ -7242,11 +7254,18 @@ static inline __m256
 jbm_8xf32_trig (const __m256 x, ///< __m256 vector.
                 __m256i *q)     ///< quadrant (__m256i).
 {
-  __m256 y;
-  y = _mm256_round_ps (_mm256_mul_ps (x, _mm256_set1_ps (M_2_PIf)),
-                       _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-  *q = _mm256_cvtps_epi32 (y);
-  return _mm256_fnmadd_ps (y, _mm256_set1_ps (M_PI_2f), x);
+  const __m256 r = _mm256_round_ps (_mm256_mul_ps (x, _mm256_set1_ps (M_2_PIf)),
+                                    _MM_FROUND_TO_NEAREST_INT
+                                      | _MM_FROUND_NO_EXC);
+  const __m256 m
+    = _mm256_cmp_ps (jbm_8xf32_abs (r), _mm256_set1_ps (0x1p22f), _CMP_GT_OQ);
+  const __m256 rc = _mm256_andnot_ps (m, r);
+  *q = _mm256_cvtps_epi32 (rc);
+  return
+    _mm256_andnot_ps (m,
+                      _mm256_fnmadd_ps (rc, JBM_8xF32_PI_2_LO,
+                                        _mm256_fnmadd_ps (rc, JBM_8xF32_PI_2_HI,
+                                                          x)));
 }
 
 /**
@@ -7262,11 +7281,12 @@ jbm_8xf32_sin (const __m256 x)  ///< __m256 vector.
   __m256i q;
   jbm_8xf32_sincoswc (jbm_8xf32_trig (x, &q), &s, &c);
   return
-  _mm256_blendv_ps
-  (_mm256_xor_ps (_mm256_blendv_ps (s, c, (__m256) _mm256_slli_epi32 (q, 31)),
-                  _mm256_and_ps ((__m256) _mm256_slli_epi32 (q, 30),
-                                 _mm256_set1_ps (-0.f))), _mm256_sub_ps (x, x),
-   _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (INFINITY), _CMP_EQ_OQ));
+    _mm256_blendv_ps
+    (_mm256_xor_ps (_mm256_blendv_ps (s, c, (__m256) _mm256_slli_epi32 (q, 31)),
+                    _mm256_and_ps ((__m256) _mm256_slli_epi32 (q, 30),
+                                   _mm256_set1_ps (-0.f))), _mm256_sub_ps (x,
+                                                                           x),
+     _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (INFINITY), _CMP_EQ_OQ));
 }
 
 /**
@@ -7317,10 +7337,11 @@ jbm_8xf32_sincos (const __m256 x,
   *c = _mm256_blendv_ps
     (_mm256_xor_ps
      (_mm256_blendv_ps (cr, sr, m),
-     _mm256_and_ps ((__m256)
-                    _mm256_slli_epi32 (_mm256_add_epi32 (q,
-                                                         _mm256_set1_epi32 (1)),
-                                       30), vn0)), vnan, is_inf);
+      _mm256_and_ps ((__m256)
+                     _mm256_slli_epi32 (_mm256_add_epi32 (q,
+                                                          _mm256_set1_epi32
+                                                          (1)), 30), vn0)),
+     vnan, is_inf);
 }
 
 /**
@@ -7456,9 +7477,8 @@ jbm_8xf32_sinh (const __m256 x) ///< __m256 vector.
 static inline __m256
 jbm_8xf32_cosh (const __m256 x) ///< __m256 vector.
 {
-  const __m256 h
-    = jbm_8xf32_exp (_mm256_sub_ps (jbm_8xf32_abs (x),
-                                    _mm256_set1_ps (M_LN2f)));
+  const __m256 h = jbm_8xf32_exp (_mm256_sub_ps (jbm_8xf32_abs (x),
+                                                 _mm256_set1_ps (M_LN2f)));
   return _mm256_add_ps (h, _mm256_div_ps (_mm256_set1_ps (0.25f), h));
 }
 
@@ -8364,13 +8384,17 @@ static inline __m256d
 jbm_4xf64_mod (const __m256d x, ///< dividend (__m256d).
                const __m256d d) ///< divisor (__m256d).
 {
-  __m256d r;
-  r = _mm256_floor_pd (_mm256_div_pd (x, d));
+  const __m256d r = _mm256_floor_pd (_mm256_div_pd (x, d));
+  __m256d rem = _mm256_fnmadd_pd (d, r, x);
+  rem
+    = _mm256_add_pd (rem,
+                     _mm256_and_pd (d, _mm256_cmp_pd (rem, _mm256_setzero_pd (),
+                                    _CMP_LT_OQ)));
+  rem = _mm256_andnot_pd (_mm256_cmp_pd (rem, d, _CMP_EQ_OQ), rem);
   return
-    _mm256_blendv_pd (_mm256_fnmadd_pd (r, d, x),
-                      _mm256_mul_pd (d, _mm256_set1_pd (0.5)),
-                      _mm256_cmp_pd (jbm_4xf64_abs (r), _mm256_set1_pd (0x1p52),
-                                     _CMP_GT_OQ));
+    _mm256_blendv_pd (rem, _mm256_mul_pd (_mm256_set1_pd (0.5), d),
+                      _mm256_cmp_pd (jbm_4xf64_abs (r),
+                                     _mm256_set1_pd (0x1p52), _CMP_GT_OQ));
 }
 
 /**
@@ -8480,12 +8504,12 @@ jbm_4xf64_ldexp (const __m256d x,       ///< __m256d vector.
   eb = _mm256_blendv_epi8 (eb, v4090, _mm256_cmpgt_epi64 (eb, v4090));
   s1.i
     = _mm256_slli_epi64
-      (_mm256_add_epi64 (_mm256_sub_epi64 (_mm256_srli_epi64 (eb, 1), v1022),
-                         v1023), 52);
+    (_mm256_add_epi64 (_mm256_sub_epi64 (_mm256_srli_epi64 (eb, 1), v1022),
+                       v1023), 52);
   s2.i
     = _mm256_slli_epi64
-      (_mm256_add_epi64 (_mm256_sub_epi64 (_mm256_sub_epi64 (eb, v2044), e1),
-                         v1023), 52);
+    (_mm256_add_epi64 (_mm256_sub_epi64 (_mm256_sub_epi64 (eb, v2044), e1),
+                       v1023), 52);
   return _mm256_mul_pd (_mm256_mul_pd (x, s1.x), s2.x);
 #endif
 }
@@ -15254,11 +15278,22 @@ static inline __m256d
 jbm_4xf64_trig (const __m256d x,        ///< __m256d vector.
                 __m256i *q)     ///< quadrant (__m256i).
 {
-  __m256d y;
-  y = _mm256_round_pd (_mm256_mul_pd (x, _mm256_set1_pd (M_2_PI)),
-                       _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-  *q = _mm256_cvtpd_epi64 (y);
-  return _mm256_fnmadd_pd (y, _mm256_set1_pd (M_PI_2), x);
+  const __m256d r = _mm256_round_pd (_mm256_mul_pd (x, _mm256_set1_pd (M_2_PI)),
+                                     _MM_FROUND_TO_NEAREST_INT
+                                       | _MM_FROUND_NO_EXC);
+  const __m256d m
+    = _mm256_cmp_pd (jbm_4xf64_abs (r), _mm256_set1_pd (0x1p51), _CMP_GT_OQ);
+  const __m256d rc = _mm256_andnot_pd (m, r);
+#if JBM_AVX512
+  *q = _mm256_cvtpd_epi64 (rc);
+#else
+  *q = _mm256_cvtepi32_epi64 (_mm256_cvtpd_epi32 (rc));
+#endif
+  return
+    _mm256_andnot_pd (m,
+                      _mm256_fnmadd_pd (rc, JBM_4xF64_PI_2_LO,
+                                        _mm256_fnmadd_pd (rc, JBM_4xF64_PI_2_HI,
+                                                          x)));
 }
 
 /**

@@ -46,6 +46,10 @@
 ///< cbrt(2) for doubles.
 #define JBM_F64_CBRT4 1.5874010519681994747517056392723083
 ///< cbrt(4) for doubles.
+#define JBM_F64_PI_2_HI 0x1.921fb54442d18p+0
+///< high part of \f$\pi/2\f$ for Cody-Waite range reduction (double).
+#define JBM_F64_PI_2_LO 0x1.1a62633145c07p-54
+///< low part of \f$\pi/2\f$ for Cody-Waite range reduction (double).
 #define JBM_LOG10_2 3.0102999566398119521373889472449303e-1
 ///< \f$\log_{10}(2)\f$ for floats.
 #define JBM_LOG2_10 3.3219280948873623478703194294893902
@@ -381,9 +385,15 @@ static inline double
 jbm_f64_mod (const double x,    ///< dividend (double).
              const double d)    ///< divisor (double).
 {
-  double r;
-  r = floor (x / d);
-  return (jbm_f64_abs (r) > 0x1p52) ? 0.5 * d : x - d * r;
+  const double r = floor (x / d);
+  double rem = __builtin_fma (-d, r, x);
+  if (__builtin_expect (rem < 0., 0))
+    {
+      rem += d;
+      if (rem == d)
+        rem = 0.;
+    }
+  return (jbm_f64_abs (r) > 0x1p52) ? 0.5 * d : rem;
 }
 
 /**
@@ -4081,8 +4091,15 @@ static inline double
 jbm_f64_trig (const double x,   ///< double number.
               int64_t *q)       ///< quadrant.
 {
-  *q = (int64_t) nearbyint (x * 1. / M_PI_2);
-  return x - ((double) *q) * M_PI_2;
+  const double r = nearbyint (x * M_2_PI);
+  if (__builtin_expect (jbm_f64_abs (r) > 0x1p51, 0))
+    {
+      *q = 0;
+      return 0.;
+    }
+  *q = (int64_t) r;
+  return __builtin_fma (-r, JBM_F64_PI_2_LO,
+                        __builtin_fma (-r, JBM_F64_PI_2_HI, x));
 }
 
 /**
@@ -4136,7 +4153,7 @@ jbm_f64_sincos (const double x,
   int64_t q;
   if (__builtin_expect (!isfinite (x), 0))
     {
-      *s = *c =  x - x;
+      *s = *c = x - x;
       return;
     }
   y = jbm_f64_trig (x, &q);

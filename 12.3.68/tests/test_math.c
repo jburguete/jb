@@ -204,8 +204,8 @@ test_logn_##sfx (type (*f) (const type), type (*g) (const type), \
                                    eps, load, store) \
 int \
 check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
-                  const stype prec, const stype xmin, const stype xmax, \
-                  const unsigned int n) \
+                           const stype prec, const stype xmin, \
+			   const stype xmax, const unsigned int n) \
 { \
   stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
   stype xm, dx; \
@@ -234,8 +234,9 @@ check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
 } \
 \
 int \
-check_logn_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
-                   const stype prec, const stype x0) \
+check_logn_##lanes##x##sfx (vtype (*f) (const vtype), \
+                            stype (*g) (const stype), \
+                            const stype prec, const stype x0) \
 { \
   stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
   stype xn; \
@@ -277,8 +278,8 @@ break1: \
 } \
 \
 int \
-check_##lanes##x##sfx##_log (vtype (*f) (const vtype), stype (*g) (const stype), \
-                  const stype prec) \
+check_##lanes##x##sfx##_log (vtype (*f) (const vtype), \
+		             stype (*g) (const stype), const stype prec) \
 { \
   if (!check_logn_##lanes##x##sfx (f, g, prec, (stype) 1.)) \
     return 0; \
@@ -287,17 +288,19 @@ check_##lanes##x##sfx##_log (vtype (*f) (const vtype), stype (*g) (const stype),
 \
 unsigned int \
 test_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
-                 const stype xmin, const stype xmax) \
+                          const stype xmin, const stype xmax) \
 { \
   unsigned int n; \
   for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
-    if (check_uni_##lanes##x##sfx (f, g, (stype) n * eps, xmin, xmax, MAX_CHECKS)) \
+    if (check_uni_##lanes##x##sfx (f, g, (stype) n * eps, xmin, xmax, \
+                                   MAX_CHECKS)) \
       break; \
   return n; \
 } \
 \
 unsigned int \
-test_##lanes##x##sfx##_log (vtype (*f) (const vtype), stype (*g) (const stype)) \
+test_##lanes##x##sfx##_log (vtype (*f) (const vtype), \
+                            stype (*g) (const stype)) \
 { \
   unsigned int n; \
   for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
@@ -308,13 +311,85 @@ test_##lanes##x##sfx##_log (vtype (*f) (const vtype), stype (*g) (const stype)) 
 \
 unsigned int \
 test_logn_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
-                  const stype x0) \
+                           const stype x0) \
 { \
   unsigned int n; \
   for (n = 1; n < MAX_ITERATIONS; n <<= 1) \
     if (check_logn_##lanes##x##sfx (f, g, (stype) n * eps, x0)) \
       break; \
   return n; \
+} \
+int \
+check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
+                            stype (*g) (const stype), const stype *vx, \
+                            const size_t n, const stype prec, \
+                            const char *fmt) \
+{ \
+  stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED; \
+  size_t i, j; \
+  for (i = 0; i < n; i += (lanes)) \
+    { \
+      for (j = 0; j < (lanes); ++j) \
+        x[j] = vx[i + j]; \
+      store (f0, f (load (x))); \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          const stype g0 = g (x[j]); \
+          if (!check_##sfx (x[j], f0[j], g0, prec)) \
+            { \
+              printf ("FAIL %ux%s %s: x=", (unsigned int) (lanes), #sfx, \
+                      label); \
+              printf (fmt, x[j]); \
+              printf (" f="); \
+              printf (fmt, f0[j]); \
+              printf (" g="); \
+              printf (fmt, g0); \
+              printf ("\n"); \
+              return 0; \
+            } \
+        } \
+    } \
+  return 1; \
+} \
+\
+int \
+check_2_##lanes##x##sfx (const char *label, \
+                            vtype (*f) (const vtype, const vtype), \
+                            stype (*g) (const stype, const stype), \
+                            const stype *vx, const stype *vy, \
+                            const size_t n, const stype prec, \
+                            const char *fmt) \
+{ \
+  stype x[lanes] JB_ALIGNED, y[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED; \
+  size_t i, j; \
+  for (i = 0; i < n; i += (lanes)) \
+    { \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          x[j] = vx[i + j]; \
+          y[j] = vy[i + j]; \
+        } \
+      store (f0, f (load (x), load (y))); \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          const stype g0 = g (x[j], y[j]); \
+          if (!check_##sfx (x[j], f0[j], g0, prec)) \
+            { \
+              printf ("FAIL %ux%s %s: x=", (unsigned int) (lanes), #sfx, \
+                      label); \
+              printf (fmt, x[j]); \
+              printf (" y="); \
+              printf (fmt, y[j]); \
+              printf (" f="); \
+              printf (fmt, f0[j]); \
+              printf (" g="); \
+              printf (fmt, g0); \
+              printf ("\n"); \
+              return 0; \
+            } \
+        } \
+    } \
+  return 1; \
 }
 
 #define CHECK_1(sfx, label, x, f0, g0, prec, fmt) \
@@ -323,6 +398,9 @@ test_logn_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
       printf ("FAIL: %s x=" fmt " f=" fmt " g=" fmt "\n", (label), x, f0, g0); \
       return 1; \
     }
+
+#define N_ELEMENTS(a) (sizeof (a) / sizeof ((a)[0]))
+
 
 typedef struct
 {
@@ -1312,212 +1390,498 @@ main (void)
 {
   const double pd[] = {
     4. * DBL_EPSILON, 8. * DBL_EPSILON, 16. * DBL_EPSILON, 32. * DBL_EPSILON,
-    64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON };
-  const double hypot_dx[] = {
-    3., -3., 3., -3., 5., 8., 0., -0., 0., -5.,
-    DBL_MAX, DBL_MAX, DBL_MIN, DBL_TRUE_MIN,
-    INFINITY, -INFINITY, INFINITY, NAN, 1., NAN
+    64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON
   };
-  const double hypot_dy[] = {
-    4., 4., -4., -4., 12., 15., 0., -0., -5., 0.,
-    DBL_MAX, 1., DBL_MIN, DBL_TRUE_MIN,
-    1., -2., NAN, -INFINITY, NAN, 1.
+  const double hypot_dx[32] = {
+    3., -3., 3., -3.,
+    5., 8., 0., -0.,
+    0., -5., DBL_MAX, DBL_MAX,
+    DBL_MIN, DBL_TRUE_MIN, INFINITY, -INFINITY,
+    INFINITY, NAN, 1., NAN,
+    1e154, -1e154, 1e-154, -1e-154,
+    1e200, 1., 1e-200, 1e-200,
+    -DBL_MAX, -DBL_MIN, -DBL_TRUE_MIN, 0.5
   };
-  const double mod_dx[] = { 87., 0. };
-  const double mod_dy[] = { 4., 3. };
-  const double frexp_dv[] = {
-    0., -0., 0.5, -0.5, 1., -1., 2., -2., 2.5, -2.5,
-    2501., -2501., 1e-16, -1e-16, DBL_MIN, -DBL_MIN,
+  const double hypot_dy[32] = {
+    4., 4., -4., -4.,
+    12., 15., 0., -0.,
+    -5., 0., DBL_MAX, 1.,
+    DBL_MIN, DBL_TRUE_MIN, 1., -2.,
+    NAN, -INFINITY, NAN, 1.,
+    1e154, 1e154, 1e-154, -1e-154,
+    1., 1e200, 1e-200, -1e-200,
+    -DBL_MAX, -DBL_MIN, -DBL_TRUE_MIN, 1.2
+  };
+  const double mod_dx[32] = {
+    87., 0., 2., 10.,
+    2.5, 1., 0.5, 100.,
+    1e10, 1e-10, DBL_MAX, DBL_MAX,
+    NAN, DBL_TRUE_MIN, 7., 15.75,
+    0.1, 3.14, 123.456, 1024.,
+    DBL_MIN, DBL_TRUE_MIN, 4e15, 1e-50,
+    99., 42., 8., 16.,
+    33.3, 0.001, 500., 1.5
+  };
+  const double mod_dy[32] = {
+    4., 3., 2., 3.,
+    1.5, 1., 0.25, 7.,
+    3., 1e-11, DBL_MAX, 0.5 * DBL_MAX,
+    1., DBL_MIN, 2., 4.5,
+    0.03, 1., 10., 3.,
+    DBL_MIN, DBL_TRUE_MIN, 1., 1e-51,
+    10., 5., 8., 5.,
+    11.1, 0.0003, 13., 0.75
+  };
+  const double frexp_dv[32] = {
+    0., -0., 0.5, -0.5,
+    1., -1., 2., -2.,
+    2.5, -2.5, 2501., -2501.,
+    1e-16, -1e-16, DBL_MIN, -DBL_MIN,
     1e-320, -1e-320, DBL_TRUE_MIN, -DBL_TRUE_MIN,
-    DBL_MAX, -DBL_MAX, INFINITY, -INFINITY, NAN
+    DBL_MAX, -DBL_MAX, INFINITY, -INFINITY,
+    NAN, 4., -4., 0.25,
+    -0.25, 1e100, -1e100, 1e-300
   };
-  const int exp2n_dv[] = {
-    -1100, -1075, -1074, -1063, -1024, -1023, -1022, -1, 0, 1, 2,
-    1023, 1024, 1025, 1100
+  const int exp2n_dv[32] = {
+    -1100, -1075, -1074, -1063, -1024, -1023, -1022, -500,
+    -100, -53, -10, -2, -1, 0, 1, 2,
+    10, 53, 100, 500, 1020, 1021, 1022, 1023,
+    1024, 1025, 1100, -1073, -1050, -1025, 1026, 2000
   };
-  const double cbrt_dv[] = {
-    -INFINITY, -DBL_MAX, -1000., -27., -8., -2., -1., -0.5, -0.125,
-    -DBL_MIN, -1e-320, -DBL_TRUE_MIN, -0., 0., DBL_TRUE_MIN, 1e-320,
-    DBL_MIN, 0.125, 0.5, 1., 2., 8., 27., 1000., DBL_MAX,
-    INFINITY, NAN
+  const double cbrt_dv[32] = {
+    -INFINITY, -DBL_MAX, -1000., -27.,
+    -8., -2., -1., -0.5,
+    -0.125, -DBL_MIN, -1e-320, -DBL_TRUE_MIN,
+    -0., 0., DBL_TRUE_MIN, 1e-320,
+    DBL_MIN, 0.125, 0.5, 1.,
+    2., 8., 27., 1000.,
+    DBL_MAX, INFINITY, NAN, -64.,
+    64., -1e150, 1e150, 0.001
   };
-  const double exp2_dv[] = {
-    -INFINITY, -1100., -1075., -1074., -1063., -1022., -53., -0.5,
-    -0., 0., 0.5, 53., 1023., 1023.9999999999999, 1024., INFINITY, NAN
+  const double exp2_dv[32] = {
+    -INFINITY, -1100., -1075., -1074.,
+    -1063., -1022., -53., -0.5,
+    -0., 0., 0.5, 53.,
+    1023., 1023.9999999999999, 1024., INFINITY,
+    NAN, -1023., -1021., -100.,
+    -10., -2., -1., -1e-16,
+    1e-16, 1., 2., 10.,
+    100., 500., 1022., 1025.
   };
-  const double exp_dv[] = {
-    -INFINITY, -750., -745., -709., -2., -1e-15, -0., 0.,
-    1e-15, 2., 709., 710., 750., INFINITY, NAN
+  const double exp_dv[32] = {
+    -INFINITY, -750., -745., -709.,
+    -100., -20., -2., -1.,
+    -0.5, -0.1, -1e-8, -1e-15,
+    -0., 0., 1e-15, 1e-8,
+    0.1, 0.5, 1., 2.,
+    20., 100., 500., 700.,
+    708., 709., 709.7, 710.,
+    750., INFINITY, NAN, -300.
   };
-  const double exp10_dv[] = {
-    -INFINITY, -1e308, -330., -324., -320., -308., -2.,
-    -0., 0., 2., 308., 309., INFINITY, NAN
+  const double exp10_dv[32] = {
+    -INFINITY, -1e308, -330., -324.,
+    -320., -308., -100., -20.,
+    -2., -1., -0.5, -1e-15,
+    -0., 0., 1e-15, 0.5,
+    1., 2., 10., 20.,
+    50., 100., 200., 300.,
+    307., 308., 308.2, 309.,
+    320., INFINITY, NAN, -200.
   };
-  const double expm1_dv[] = {
-    -INFINITY, -750., -2., -0.1, -1e-8, -1e-16, -0., 0.,
-    1e-16, 1e-8, 0.01, 2., 709., 750., INFINITY, NAN
+  const double expm1_dv[32] = {
+    -INFINITY, -750., -100., -20.,
+    -2., -0.5, -0.1, -1e-4,
+    -1e-8, -1e-12, -1e-16, -0.,
+    0., 1e-16, 1e-12, 1e-8,
+    1e-4, 0.01, 0.1, 0.5,
+    1., 2., 20., 100.,
+    500., 700., 709., 709.7,
+    710., 750., INFINITY, NAN
   };
-  const double log_dv[] = {
-    -INFINITY, -1., -0., 0., DBL_TRUE_MIN, 1e-320, DBL_MIN,
-    0.1, 1. / M_E, 0.5, 1., 2., M_E, 10., DBL_MAX, INFINITY, NAN
+  const double log_dv[32] = {
+    -INFINITY, -1., -0., 0.,
+    DBL_TRUE_MIN, 1e-320, DBL_MIN, 0.1,
+    1. / M_E, 0.5, 1., 2.,
+    M_E, 10., DBL_MAX, INFINITY,
+    NAN, -DBL_MAX, -0.5, 1e-300,
+    1e-100, 1e-10, 0.25, 0.75,
+    0.9999999999999999, 1.0000000000000002, 4., 8.,
+    100., 1e100, 1e200, 1e300
   };
-  const int pown_de[] = {
-    -400, -324, -321, -308, -31, -1, 0, 1, 2, 31, 308, 309
+  const int pown_de[32] = {
+    -400, -324, -323, -321, -308, -200, -100, -50,
+    -31, -10, -2, -1, 0, 1, 2, 10,
+    31, 50, 100, 200, 300, 307, 308, 309,
+    -320, -310, -15, -3, 3, 15, 250, 305
   };
-  const double pow_dx[] = {
-    10., 10., 10., 10., 10., 10., 10., 10., 10.,
-    0., 0., 1., 1., INFINITY, INFINITY
+  const double pow_dx[32] = {
+    10., 10., 10., 10.,
+    10., 10., 10., 10.,
+    10., 0., 0., 1.,
+    1., INFINITY, INFINITY, 2.,
+    2., 2., 0.5, 0.5,
+    3., 3., M_E, M_E,
+    10., 10., 100., 0.01,
+    DBL_MAX, DBL_MIN, 1.0001, 0.9999
   };
-  const double pow_dy[] = {
-    321.5, 31.5, 31., 0., -31., -31.5, -321., -321.5, -400.5,
-    -3., 2., 0., 5., 2., -2.
+  const double pow_dy[32] = {
+    321.5, 31.5, 31., 0.,
+    -31., -31.5, -321., -321.5,
+    -400.5, 3., 2., 0.,
+    5., 2., -2., 10.,
+    -10., 0.5, 10., -10.,
+    4., -4., 10., -10.,
+    100., -100., 50., 50.,
+    0.5, 0.5, 1000., 1000.
   };
-  const double trig_dsp[] = { -0., 0., INFINITY, -INFINITY, NAN };
-  const double atan_dv[] = {
-    -INFINITY, -1e100, -sqrt (3.), -1., -1. / sqrt (3.), -1e-300,
-    -0., 0., 1e-300, 1. / sqrt (3.), 1., sqrt (3.), 1e100,
-    INFINITY, NAN
+  const double trig_dsp[32] = {
+    -0., 0., INFINITY, -INFINITY,
+    NAN, -100., -10., -1.,
+    -0.5, -1e-10, 1e-10, 0.5,
+    1., 10., 100., DBL_MAX,
+    -DBL_MAX, -1e5, 1e5, -M_PI,
+    M_PI, -M_PI_2, M_PI_2, -M_PI_4,
+    M_PI_4, -0.1, 0.1, -1e-5,
+    1e-5, -25., 25., 50.
   };
-  const double atan2_dy[] = {
-    1., 1., -1., -1., 0., -0., 0., -0., 1., -1.,
-    1., -1., INFINITY, -INFINITY, 1., -1., NAN, 1.
+  const double atan_dv[32] = {
+    -INFINITY, -1e100, -sqrt (3.), -1.,
+    -1. / sqrt (3.), -1e-300, -0., 0.,
+    1e-300, 1. / sqrt (3.), 1., sqrt (3.),
+    1e100, INFINITY, NAN, 0.5,
+    -0.5, -2., 2., -10.,
+    10., -100., 100., -1e-10,
+    1e-10, -0.25, 0.25, -0.75,
+    0.75, -DBL_MAX, DBL_MAX, 3.
   };
-  const double atan2_dx[] = {
-    1., -1., 1., -1., 1., 1., -1., -1., 0., -0.,
-    INFINITY, -INFINITY, 1., -1., NAN, NAN, 1., 0.
+  const double atan2_dy[32] = {
+    1., 1., -1., -1.,
+    0., -0., 0., -0.,
+    1., -1., 1., -1.,
+    INFINITY, -INFINITY, 1., -1.,
+    NAN, 1., 0.5, -0.5,
+    2., -2., INFINITY, -INFINITY,
+    0., -0., DBL_MAX, -DBL_MAX,
+    DBL_MIN, -DBL_MIN, NAN, 0.
   };
-  const double arc_dv[] = {
-    -1.5, -1., -0.999999999999, -0.5, -1e-100, -0., 0.,
-    1e-100, 0.5, 0.999999999999, 1., 1.5, -INFINITY, INFINITY, NAN
+  const double atan2_dx[32] = {
+    1., -1., 1., -1.,
+    1., 1., -1., -1.,
+    0., -0., INFINITY, -INFINITY,
+    1., -1., NAN, NAN,
+    1., 0., 2., 2.,
+    0.5, 0.5, 0., -0.,
+    INFINITY, -INFINITY, DBL_MAX, DBL_MAX,
+    DBL_MIN, -DBL_MIN, NAN, -1.
   };
-  const double hyp_dv[] = {
-    -INFINITY, -1024., -710., -709., -40., -1., -0.5 * M_LN2,
-    -1e-12, -0., 0., 1e-12, 0.5 * M_LN2, 1., 40., 709., 710.,
-    1024., INFINITY, NAN
+  const double arc_dv[32] = {
+    -1.5, -1., -0.999999999999, -0.5,
+    -1e-100, -0., 0., 1e-100,
+    0.5, 0.999999999999, 1., 1.5,
+    -INFINITY, INFINITY, NAN, 0.25,
+    -0.25, -0.75, 0.75, -0.9,
+    0.9, -0.99, 0.99, -0.1,
+    0.1, -1e-10, 1e-10, -2.,
+    2., -DBL_MAX, DBL_MAX, 0.6
   };
-  const double asinh_dv[] = {
-    -INFINITY, -DBL_MAX, -1e150, -100., -10., -1., -0.5, -1e-8,
-    -1e-100, -0., 0., 1e-100, 1e-8, 0.5, 1., 10., 100., 1e150,
-    DBL_MAX, INFINITY, NAN
+  const double hyp_dv[32] = {
+    -INFINITY, -1024., -710., -709.,
+    -40., -1., -0.5 * M_LN2, -1e-12,
+    -0., 0., 1e-12, 0.5 * M_LN2,
+    1., 40., 709., 710.,
+    1024., INFINITY, NAN, -100.,
+    -10., -5., -2., -0.1,
+    -1e-6, 1e-6, 0.1, 2.,
+    5., 10., 100., DBL_MAX
   };
-  const double acosh_dv[] = {
-    -INFINITY, -1., -0., 0., 0.5, 0.999999, 1., 1.000001, 1.001,
-    1.5, 2., 10., 100., 1e150, DBL_MAX, INFINITY, NAN
+  const double asinh_dv[32] = {
+    -INFINITY, -DBL_MAX, -1e150, -100.,
+    -10., -1., -0.5, -1e-8,
+    -1e-100, -0., 0., 1e-100,
+    1e-8, 0.5, 1., 10.,
+    100., 1e150, DBL_MAX, INFINITY,
+    NAN, -1e50, -1e10, -5.,
+    -2., -0.1, -1e-15, 1e-15,
+    0.1, 2., 5., 1e10
   };
-  const double atanh_dv[] = {
-    -INFINITY, -2., -1.0001, -1., -0.999999, -0.99, -0.5, -0.1,
-    -1e-9, -1e-100, -0., 0., 1e-100, 1e-9, 0.1, 0.5, 0.99,
-    0.999999, 1., 1.0001, 2., INFINITY, NAN
+  const double acosh_dv[32] = {
+    -INFINITY, -1., -0., 0.,
+    0.5, 0.999999, 1., 1.000001,
+    1.001, 1.5, 2., 10.,
+    100., 1e150, DBL_MAX, INFINITY,
+    NAN, -DBL_MAX, -10., 0.9,
+    1.00000001, 1.01, 1.1, 1.25,
+    3., 5., 20., 50.,
+    1000., 1e50, 1e100, 1e250
   };
-  const double erf_dv[] = {
-    -INFINITY, -30., -10., -4., -1.5, -1., -0.5, -1e-100,
-    -0., 0., 1e-100, 0.5, 1., 1.5, 4., 10., 30.,
-    INFINITY, NAN
+  const double atanh_dv[32] = {
+    -INFINITY, -2., -1.0001, -1.,
+    -0.999999, -0.99, -0.5, -0.1,
+    -1e-9, -1e-100, -0., 0.,
+    1e-100, 1e-9, 0.1, 0.5,
+    0.99, 0.999999, 1., 1.0001,
+    2., INFINITY, NAN, -DBL_MAX,
+    -10., -0.75, -0.25, -1e-4,
+    1e-4, 0.25, 0.75, DBL_MAX
+  };
+  const double erf_dv[32] = {
+    -INFINITY, -30., -10., -4.,
+    -1.5, -1., -0.5, -1e-100,
+    -0., 0., 1e-100, 0.5,
+    1., 1.5, 4., 10.,
+    30., INFINITY, NAN, -DBL_MAX,
+    -6., -3., -2., -0.75,
+    -0.25, -1e-5, 1e-5, 0.25,
+    0.75, 2., 3., 6.
   };
   const float p[] = {
     4.f * FLT_EPSILON, 8.f * FLT_EPSILON, 16.f * FLT_EPSILON,
     32.f * FLT_EPSILON, 64.f * FLT_EPSILON
   };
-  const float hypot_x[] = {
-    3.f, -3.f, 3.f, -3.f, 5.f, 8.f, 0.f, -0.f, 0.f, -5.f,
-    FLT_MAX, FLT_MAX, FLT_MIN, FLT_TRUE_MIN,
-    INFINITY, -INFINITY, INFINITY, NAN, 1.f, NAN
+  const float hypot_x[32] = {
+    3.f, -3.f, 3.f, -3.f,
+    5.f, 8.f, 0.f, -0.f,
+    0.f, -5.f, FLT_MAX, FLT_MAX,
+    FLT_MIN, FLT_TRUE_MIN, INFINITY, -INFINITY,
+    INFINITY, NAN, 1.f, NAN,
+    1e19f, -1e19f, 1e-19f, -1e-19f,
+    1e25f, 1.f, 1e-25f, 1e-25f,
+    -FLT_MAX, -FLT_MIN, -FLT_TRUE_MIN, 0.5f
   };
-  const float hypot_y[] = {
-    4.f, 4.f, -4.f, -4.f, 12.f, 15.f, 0.f, -0.f, -5.f, 0.f,
-    FLT_MAX, 1.f, FLT_MIN, FLT_TRUE_MIN,
-    1.f, -2.f, NAN, -INFINITY, NAN, 1.f
+  const float hypot_y[32] = {
+    4.f, 4.f, -4.f, -4.f,
+    12.f, 15.f, 0.f, -0.f,
+    -5.f, 0.f, FLT_MAX, 1.f,
+    FLT_MIN, FLT_TRUE_MIN, 1.f, -2.f,
+    NAN, -INFINITY, NAN, 1.f,
+    1e19f, 1e19f, 1e-19f, -1e-19f,
+    1.f, 1e25f, 1e-25f, -1e-25f,
+    -FLT_MAX, -FLT_MIN, -FLT_TRUE_MIN, 1.2f
   };
-  const float mod_x[] = { 87.f, 0.f };
-  const float mod_y[] = { 4.f, 3.f };
-  const float frexp_v[] = {
-    0.f, -0.f, 0.5f, -0.5f, 1.f, -1.f, 2.f, -2.f, 2.5f, -2.5f,
-    2501.f, -2501.f, 1e-16f, -1e-16f, FLT_MIN, -FLT_MIN,
-    1e-40f, -1e-40f, 1e-44f, -1e-44f, FLT_TRUE_MIN, -FLT_TRUE_MIN,
-    FLT_MAX, -FLT_MAX, INFINITY, -INFINITY, NAN
+  const float mod_x[32] = {
+    87.f, 0.f, 2.f, 10.f,
+    2.5f, 1.f, 0.5f, 100.f,
+    1e5f, 1e-5f, FLT_MAX, FLT_MAX,
+    NAN, FLT_TRUE_MIN, 7.f, 15.75f,
+    0.1f, 3.14f, 123.456f, 1024.f,
+    FLT_MIN, FLT_TRUE_MIN, 8e6f, 1e-10f,
+    99.f, 42.f, 8.f, 16.f,
+    33.3f, 0.001f, 500.f, 1.5f
   };
-  const int exp2n_v[] = {
-    -160, -150, -149, -140, -127, -126, -1, 0, 1, 2, 127, 128, 160
+  const float mod_y[32] = {
+    4.f, 3.f, 2.f, 3.f,
+    1.5f, 1.f, 0.25f, 7.f,
+    3.f, 1e-6f, FLT_MAX, 0.5f * FLT_MAX,
+    1.f, FLT_MIN, 2.f, 4.5f,
+    0.03f, 1.f, 10.f, 3.f,
+    FLT_MIN, FLT_TRUE_MIN, 1.f, 1e-11f,
+    10.f, 5.f, 8.f, 5.f,
+    11.1f, 0.0003f, 13.f, 0.75f
   };
-  const float cbrt_v[] = {
-    -INFINITY, -FLT_MAX, -1000.f, -27.f, -8.f, -2.f, -1.f, -0.5f, -0.125f,
-    -FLT_MIN, -1e-40f, -FLT_TRUE_MIN, -0.f, 0.f, FLT_TRUE_MIN, 1e-40f,
-    FLT_MIN, 0.125f, 0.5f, 1.f, 2.f, 8.f, 27.f, 1000.f, FLT_MAX,
-    INFINITY, NAN
+  const float frexp_v[32] = {
+    0.f, -0.f, 0.5f, -0.5f,
+    1.f, -1.f, 2.f, -2.f,
+    2.5f, -2.5f, 2501.f, -2501.f,
+    1e-16f, -1e-16f, FLT_MIN, -FLT_MIN,
+    1e-40f, -1e-40f, FLT_TRUE_MIN, -FLT_TRUE_MIN,
+    FLT_MAX, -FLT_MAX, INFINITY, -INFINITY,
+    NAN, 4.f, -4.f, 0.25f,
+    -0.25f, 1e20f, -1e20f, 1e-35f
   };
-  const float exp2_v[] = {
-    -INFINITY, -160.f, -150.f, -149.f, -130.f, -126.f, -53.f, -0.5f,
-    -0.f, 0.f, 0.5f, 53.f, 127.f, 127.99999f, 128.f, INFINITY, NAN
+  const int exp2n_v[32] = {
+    -160, -150, -149, -140, -127, -126, -125, -100,
+    -53, -20, -10, -2, -1, 0, 1, 2,
+    10, 20, 53, 100, 124, 125, 126, 127,
+    128, 129, 160, -148, -135, -128, 130, 300
   };
-  const float exp_v[] = {
-    -INFINITY, -110.f, -103.f, -88.f, -2.f, -1e-7f, -0.f, 0.f,
-    1e-7f, 2.f, 88.f, 89.f, 100.f, INFINITY, NAN
+  const float cbrt_v[32] = {
+    -INFINITY, -FLT_MAX, -1000.f, -27.f,
+    -8.f, -2.f, -1.f, -0.5f,
+    -0.125f, -FLT_MIN, -1e-40f, -FLT_TRUE_MIN,
+    -0.f, 0.f, FLT_TRUE_MIN, 1e-40f,
+    FLT_MIN, 0.125f, 0.5f, 1.f,
+    2.f, 8.f, 27.f, 1000.f,
+    FLT_MAX, INFINITY, NAN, -64.f,
+    64.f, -1e20f, 1e20f, 0.001f
   };
-  const float exp10_v[] = {
-    -INFINITY, -1.7014118e38f, -50.f, -45.f, -40.f, -38.f, -2.f,
-    -0.f, 0.f, 2.f, 38.f, 39.f, INFINITY, NAN
+  const float exp2_v[32] = {
+    -INFINITY, -160.f, -150.f, -149.f,
+    -130.f, -126.f, -53.f, -0.5f,
+    -0.f, 0.f, 0.5f, 53.f,
+    127.f, 127.99999f, 128.f, INFINITY,
+    NAN, -127.f, -125.f, -100.f,
+    -10.f, -2.f, -1.f, -1e-7f,
+    1e-7f, 1.f, 2.f, 10.f,
+    50.f, 100.f, 126.f, 130.f
   };
-  const float expm1_v[] = {
-    -INFINITY, -100.f, -2.f, -0.1f, -1e-5f, -1e-8f, -0.f, 0.f,
-    1e-8f, 1e-5f, 0.01f, 2.f, 88.f, 100.f, INFINITY, NAN
+  const float exp_v[32] = {
+    -INFINITY, -110.f, -103.f, -88.f,
+    -50.f, -20.f, -2.f, -1.f,
+    -0.5f, -0.1f, -1e-4f, -1e-7f,
+    -0.f, 0.f, 1e-7f, 1e-4f,
+    0.1f, 0.5f, 1.f, 2.f,
+    20.f, 50.f, 70.f, 85.f,
+    87.f, 88.f, 88.7f, 89.f,
+    100.f, INFINITY, NAN, -40.f
   };
-  const float log_v[] = {
-    -INFINITY, -1.f, -0.f, 0.f, FLT_TRUE_MIN, 1e-40f, FLT_MIN,
-    0.1f, 1.f / M_Ef, 0.5f, 1.f, 2.f, M_Ef, 10.f, FLT_MAX, INFINITY, NAN
+  const float exp10_v[32] = {
+    -INFINITY, -1.7014118e38f, -50.f, -45.f,
+    -40.f, -38.f, -20.f, -10.f,
+    -2.f, -1.f, -0.5f, -1e-7f,
+    -0.f, 0.f, 1e-7f, 0.5f,
+    1.f, 2.f, 5.f, 10.f,
+    20.f, 30.f, 35.f, 37.f,
+    38.f, 38.5f, 39.f, 40.f,
+    50.f, INFINITY, NAN, -25.f
   };
-  const int pown_e[] = { -51, -50, -40, -31, -1, 0, 1, 2, 31, 38, 40 };
-  const float pow_x[] = {
-    10.f, 10.f, 10.f, 10.f, 10.f, 10.f, 10.f, 10.f, 10.f,
-    0.f, 0.f, 1.f, 1.f, INFINITY, INFINITY
+  const float expm1_v[32] = {
+    -INFINITY, -100.f, -50.f, -20.f,
+    -2.f, -0.5f, -0.1f, -1e-3f,
+    -1e-5f, -1e-7f, -1e-9f, -0.f,
+    0.f, 1e-9f, 1e-7f, 1e-5f,
+    1e-3f, 0.01f, 0.1f, 0.5f,
+    1.f, 2.f, 20.f, 50.f,
+    70.f, 85.f, 88.f, 88.7f,
+    89.f, 100.f, INFINITY, NAN
   };
-  const float pow_y[] = {
-    40.5f, 31.5f, 31.f, 0.f, -31.f, -31.5f, -40.f, -40.5f, -50.f,
-    -3.f, 2.f, 0.f, 5.f, 2.f, -2.f
+  const float log_v[32] = {
+    -INFINITY, -1.f, -0.f, 0.f,
+    FLT_TRUE_MIN, 1e-40f, FLT_MIN, 0.1f,
+    1.f / M_Ef, 0.5f, 1.f, 2.f,
+    M_Ef, 10.f, FLT_MAX, INFINITY,
+    NAN, -FLT_MAX, -0.5f, 1e-35f,
+    1e-20f, 1e-10f, 0.25f, 0.75f,
+    0.99999994f, 1.0000001f, 4.f, 8.f,
+    100.f, 1e10f, 1e20f, 1e35f
   };
-  const float trig_sp[] = { -0.f, 0.f, INFINITY, -INFINITY, NAN };
-  const float atan_v[] = {
-    -INFINITY, -1e20f, -sqrtf (3.f), -1.f, -1.f / sqrtf (3.f), -1e-40f,
-    -0.f, 0.f, 1e-40f, 1.f / sqrtf (3.f), 1.f, sqrtf (3.f), 1e20f,
-    INFINITY, NAN
+  const int pown_e[32] = {
+    -51, -50, -45, -40, -38, -35, -31, -20,
+    -10, -5, -2, -1, 0, 1, 2, 5,
+    10, 20, 31, 35, 37, 38, 39, 40,
+    -44, -39, -15, -3, 3, 15, 25, 36
   };
-  const float atan2_y[] = {
+  const float pow_x[32] = {
+    10.f, 10.f, 10.f, 10.f,
+    10.f, 10.f, 10.f, 10.f,
+    10.f, 0.f, 0.f, 1.f,
+    1.f, INFINITY, INFINITY, 2.f,
+    2.f, 2.f, 0.5f, 0.5f,
+    3.f, 3.f, M_Ef, M_Ef,
+    10.f, 10.f, 100.f, 0.01f,
+    FLT_MAX, FLT_MIN, 1.0001f, 0.9999f
+  };
+  const float pow_y[32] = {
+    40.5f, 31.5f, 31.f, 0.f,
+    -31.f, -31.5f, -40.f, -40.5f,
+    -50.f, 3.f, 2.f, 0.f,
+    5.f, 2.f, -2.f, 10.f,
+    -10.f, 0.5f, 10.f, -10.f,
+    4.f, -4.f, 10.f, -10.f,
+    20.f, -20.f, 10.f, 10.f,
+    0.5f, 0.5f, 100.f, 100.f
+  };
+  const float trig_sp[32] = {
+    -0.f, 0.f, INFINITY, -INFINITY,
+    NAN, -100.f, -10.f, -1.f,
+    -0.5f, -1e-6f, 1e-6f, 0.5f,
+    1.f, 10.f, 100.f, FLT_MAX,
+    -FLT_MAX, -1e3f, 1e3f, -M_PIf,
+    M_PIf, -M_PI_2f, M_PI_2f, -M_PI_4f,
+    M_PI_4f, -0.1f, 0.1f, -1e-4f,
+    1e-4f, -25.f, 25.f, 50.f
+  };
+  const float atan_v[32] = {
+    -INFINITY, -1e20f, -sqrtf (3.f), -1.f,
+    -1.f / sqrtf (3.f), -1e-40f, -0.f, 0.f,
+    1e-40f, 1.f / sqrtf (3.f), 1.f, sqrtf (3.f),
+    1e20f, INFINITY, NAN, 0.5f,
+    -0.5f, -2.f, 2.f, -10.f,
+    10.f, -100.f, 100.f, -1e-6f,
+    1e-6f, -0.25f, 0.25f, -0.75f,
+    0.75f, -FLT_MAX, FLT_MAX, 3.f
+  };
+  const float atan2_y[32] = {
     1.f, 1.f, -1.f, -1.f,
-    0.f, -0.f, 0.f, -0.f, 1.f, -1.f,
-    1.f, -1.f, INFINITY, -INFINITY, 1.f, -1.f, NAN, 1.f
-  };
-  const float atan2_x[] = {
+    0.f, -0.f, 0.f, -0.f,
     1.f, -1.f, 1.f, -1.f,
-    1.f, 1.f, -1.f, -1.f, 0.f, -0.f,
-    INFINITY, -INFINITY, 1.f, -1.f, NAN, NAN, 1.f, 0.f
+    INFINITY, -INFINITY, 1.f, -1.f,
+    NAN, 1.f, 0.5f, -0.5f,
+    2.f, -2.f, INFINITY, -INFINITY,
+    0.f, -0.f, FLT_MAX, -FLT_MAX,
+    FLT_MIN, -FLT_MIN, NAN, 0.f
   };
-  const float arc_v[] = {
-    -1.5f, -1.f, -0.9999f, -0.5f, -1e-20f, -0.f, 0.f,
-    1e-20f, 0.5f, 0.9999f, 1.f, 1.5f, -INFINITY, INFINITY, NAN
+  const float atan2_x[32] = {
+    1.f, -1.f, 1.f, -1.f,
+    1.f, 1.f, -1.f, -1.f,
+    0.f, -0.f, INFINITY, -INFINITY,
+    1.f, -1.f, NAN, NAN,
+    1.f, 0.f, 2.f, 2.f,
+    0.5f, 0.5f, 0.f, -0.f,
+    INFINITY, -INFINITY, FLT_MAX, FLT_MAX,
+    FLT_MIN, -FLT_MIN, NAN, -1.f
   };
-  const float hyp_v[] = {
-    -INFINITY, -128.f, -89.f, -88.f, -20.f, -1.f, -0.5f * M_LN2f,
-    -1e-6f, -0.f, 0.f, 1e-6f, 0.5f * M_LN2f, 1.f, 20.f, 88.f, 89.f,
-    128.f, INFINITY, NAN
+  const float arc_v[32] = {
+    -1.5f, -1.f, -0.9999f, -0.5f,
+    -1e-20f, -0.f, 0.f, 1e-20f,
+    0.5f, 0.9999f, 1.f, 1.5f,
+    -INFINITY, INFINITY, NAN, 0.25f,
+    -0.25f, -0.75f, 0.75f, -0.9f,
+    0.9f, -0.99f, 0.99f, -0.1f,
+    0.1f, -1e-6f, 1e-6f, -2.f,
+    2.f, -FLT_MAX, FLT_MAX, 0.6f
   };
-  const float asinh_v[] = {
-    -INFINITY, -FLT_MAX, -1e20f, -100.f, -10.f, -1.f, -0.5f, -1e-5f,
-    -1e-20f, -0.f, 0.f, 1e-20f, 1e-5f, 0.5f, 1.f, 10.f, 100.f, 1e20f,
-    FLT_MAX, INFINITY, NAN
+  const float hyp_v[32] = {
+    -INFINITY, -128.f, -89.f, -88.f,
+    -20.f, -1.f, -0.5f * M_LN2f, -1e-6f,
+    -0.f, 0.f, 1e-6f, 0.5f * M_LN2f,
+    1.f, 20.f, 88.f, 89.f,
+    128.f, INFINITY, NAN, -50.f,
+    -10.f, -5.f, -2.f, -0.1f,
+    -1e-4f, 1e-4f, 0.1f, 2.f,
+    5.f, 10.f, 50.f, FLT_MAX
   };
-  const float acosh_v[] = {
-    -INFINITY, -1.f, -0.f, 0.f, 0.5f, 0.9999f, 1.f, 1.00001f, 1.001f,
-    1.5f, 2.f, 10.f, 100.f, 1e20f, FLT_MAX, INFINITY, NAN
+  const float asinh_v[32] = {
+    -INFINITY, -FLT_MAX, -1e20f, -100.f,
+    -10.f, -1.f, -0.5f, -1e-5f,
+    -1e-20f, -0.f, 0.f, 1e-20f,
+    1e-5f, 0.5f, 1.f, 10.f,
+    100.f, 1e20f, FLT_MAX, INFINITY,
+    NAN, -1e10f, -1e5f, -5.f,
+    -2.f, -0.1f, -1e-8f, 1e-8f,
+    0.1f, 2.f, 5.f, 1e5f
   };
-  const float atanh_v[] = {
-    -INFINITY, -2.f, -1.0001f, -1.f, -0.9999f, -0.99f, -0.5f, -0.1f,
-    -1e-6f, -1e-20f, -0.f, 0.f, 1e-20f, 1e-6f, 0.1f, 0.5f, 0.99f,
-    0.9999f, 1.f, 1.0001f, 2.f, INFINITY, NAN
+  const float acosh_v[32] = {
+    -INFINITY, -1.f, -0.f, 0.f,
+    0.5f, 0.9999f, 1.f, 1.00001f,
+    1.001f, 1.5f, 2.f, 10.f,
+    100.f, 1e20f, FLT_MAX, INFINITY,
+    NAN, -FLT_MAX, -10.f, 0.9f,
+    1.0001f, 1.01f, 1.1f, 1.25f,
+    3.f, 5.f, 20.f, 50.f,
+    1000.f, 1e10f, 1e15f, 1e30f
   };
-  const float erf_v[] = {
-    -INFINITY, -20.f, -10.f, -4.f, -1.5f, -1.f, -0.5f, -1e-20f,
-    -0.f, 0.f, 1e-20f, 0.5f, 1.f, 1.5f, 4.f, 10.f, 20.f,
-    INFINITY, NAN
+  const float atanh_v[32] = {
+    -INFINITY, -2.f, -1.0001f, -1.f,
+    -0.9999f, -0.99f, -0.5f, -0.1f,
+    -1e-6f, -1e-20f, -0.f, 0.f,
+    1e-20f, 1e-6f, 0.1f, 0.5f,
+    0.99f, 0.9999f, 1.f, 1.0001f,
+    2.f, INFINITY, NAN, -FLT_MAX,
+    -10.f, -0.75f, -0.25f, -1e-3f,
+    1e-3f, 0.25f, 0.75f, FLT_MAX
   };
+  const float erf_v[32] = {
+    -INFINITY, -20.f, -10.f, -4.f,
+    -1.5f, -1.f, -0.5f, -1e-20f,
+    -0.f, 0.f, 1e-20f, 0.5f,
+    1.f, 1.5f, 4.f, 10.f,
+    20.f, INFINITY, NAN, -FLT_MAX,
+    -6.f, -3.f, -2.f, -0.75f,
+    -0.25f, -1e-4f, 1e-4f, 0.25f,
+    0.75f, 2.f, 3.f, 6.f
+  };
+  double trig_dv[32], tan_dv[32];
+  float trig_v[32], tan_v[32];
   MatrixDouble cd[4], czd[5];
   MatrixFloat cf[4], czf[5];
   JBDOUBLE darray[15], darray2[15], kd[3];
@@ -1567,10 +1931,11 @@ main (void)
   unsigned int n, us, us2;
 
   // constants
-  printf ("FLT_MIN=%g FLT_MAX=%g FLT_EPSILON=%g\n",
-          FLT_MIN, FLT_MAX, FLT_EPSILON);
-  printf ("DBL_MIN=%lg DBL_MAX=%lg DBL_EPSILON=%lg\n",
-          DBL_MIN, DBL_MAX, DBL_EPSILON);
+  printf ("FLT_MIN=%.7e FLT_MAX=%.7e\n", FLT_MIN, FLT_MAX);
+  printf ("FLT_EPSILON=%.7e FLT_TRUE_MIN=%.7e\n", FLT_EPSILON, FLT_TRUE_MIN);
+  printf ("DBL_MIN=%.16le DBL_MAX=%.16le\n", DBL_MIN, DBL_MAX);
+  printf ("DBL_EPSILON=%.16le DBL_TRUE_MIN=%.16le\n",
+          DBL_EPSILON, DBL_TRUE_MIN);
 
   // extreme values
   printf ("max x for exp2=%.7e=%.7e\n",
@@ -2374,6 +2739,21 @@ no_length:
 
 #endif
 
+  // init some vectors
+  for (i = 0; i < 32; ++i)
+    {
+      trig_v[i] = (float) (i - 16) * M_PIf / 6.f;
+      trig_dv[i] = (double) (i - 16) * M_PI / 6.;
+    }
+  is = 0;
+  for (i = -18; i < 20; ++i)
+    if (i % 3 != 0 || i % 6 == 0)
+      {
+        tan_v[is] = (float) i *M_PIf / 6.f;
+        tan_dv[is] = (double) i *M_PI / 6.;
+        ++is;
+      }
+
   // tests
   printf ("Checking 32 bits functions\n");
 
@@ -2426,7 +2806,7 @@ no_length:
   for (i = 0; i < (int) (sizeof (exp_v) / sizeof (float)); ++i)
     {
       xf = exp_v[i];
-      CHECK_1 (f32, "exp", xf, jbm_f32_exp (xf), expf (xf), p[2], "%.8g");
+      CHECK_1 (f32, "exp", xf, jbm_f32_exp (xf), expf (xf), p[3], "%.8g");
     }
 
   // exp10
@@ -2440,7 +2820,7 @@ no_length:
   for (i = 0; i < (int) (sizeof (expm1_v) / sizeof (float)); ++i)
     {
       xf = expm1_v[i];
-      CHECK_1 (f32, "expm1", xf, jbm_f32_expm1 (xf), expm1f (xf), p[2], "%.8g");
+      CHECK_1 (f32, "expm1", xf, jbm_f32_expm1 (xf), expm1f (xf), p[3], "%.8g");
     }
 
   // log2, log, log10
@@ -2474,18 +2854,18 @@ no_length:
   // sin, cos, tan
   for (i = -12; i <= 12; ++i)
     {
-      xf = (float) i * M_PIf / 6.f;
-      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[0], "%.8g");
-      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[0], "%.8g");
+      xf = (float) i *M_PIf / 6.f;
+      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[3], "%.8g");
+      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[2], "%.8g");
       if (i % 3 != 0 || i % 6 == 0)
-        CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[1], "%.8g");
+        CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[3], "%.8g");
     }
   for (i = 0; i < (int) (sizeof (trig_sp) / sizeof (float)); ++i)
     {
       xf = trig_sp[i];
-      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[0], "%.8g");
-      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[0], "%.8g");
-      CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[3], "%.8g");
+      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[2], "%.8g");
+      CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[3], "%.8g");
     }
 
   // atan
@@ -2549,7 +2929,7 @@ no_length:
       CHECK_1 (f32, "erf", xf, jbm_f32_erf (xf), erff (xf), p[0], "%.8g");
       CHECK_1 (f32, "erfc", xf, jbm_f32_erfc (xf), erfcf (xf), p[1], "%.8g");
     }
-  
+
   printf ("Checking 64 bits functions\n");
 
   // hypot
@@ -2573,7 +2953,7 @@ no_length:
   for (i = 0; i < (int) (sizeof (frexp_dv) / sizeof (double)); ++i)
     if (!check_frexp_ldexp_f64 (frexp_dv[i], pd[0]))
       return 1;
-  
+
   // exp2n
   for (i = 0; i < (int) (sizeof (exp2n_dv) / sizeof (int)); ++i)
     {
@@ -2647,7 +3027,7 @@ no_length:
   // sin, cos, tan
   for (i = -12; i <= 12; ++i)
     {
-      x = (double) i * M_PI / 6.;
+      x = (double) i *M_PI / 6.;
       CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd[0], "%.17lg");
       CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd[0], "%.17lg");
       if (i % 3 != 0 || i % 6 == 0)
@@ -2722,7 +3102,191 @@ no_length:
       CHECK_1 (f64, "erf", x, jbm_f64_erf (x), erf (x), pd[0], "%.17lg");
       CHECK_1 (f64, "erfc", x, jbm_f64_erfc (x), erfc (x), pd[1], "%.17lg");
     }
-  
+
+#if JBM_VECTORIZED
+
+  printf ("Checking 4x32 bits functions\n");
+
+  if (!check_2_4xf32 ("hypot", jbm_4xf32_hypot, hypotf,
+                       hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
+    return 1;
+  if (!check_2_4xf32 ("mod", jbm_4xf32_mod, fmodf,
+                       mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("cbrt", jbm_4xf32_cbrt, cbrtf,
+                       cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("exp2", jbm_4xf32_exp2, exp2f,
+                       exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("exp", jbm_4xf32_exp, expf,
+                       exp_v, N_ELEMENTS (exp_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("exp10", jbm_4xf32_exp10, exp10f,
+                       exp10_v, N_ELEMENTS (exp10_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("expm1", jbm_4xf32_expm1, expm1f,
+                       expm1_v, N_ELEMENTS (expm1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("log2", jbm_4xf32_log2, log2f,
+                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("log", jbm_4xf32_log, logf,
+                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("log10", jbm_4xf32_log10, log10f,
+                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_2_4xf32 ("pow", jbm_4xf32_pow, powf,
+                       pow_x, pow_y, N_ELEMENTS (pow_x), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("sin", jbm_4xf32_sin, sinf,
+                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("cos", jbm_4xf32_cos, cosf,
+                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("tan", jbm_4xf32_tan, tanf,
+                       tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("sin_sp", jbm_4xf32_sin, sinf,
+                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("cos_sp", jbm_4xf32_cos, cosf,
+                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("tan_sp", jbm_4xf32_tan, tanf,
+                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("atan", jbm_4xf32_atan, atanf,
+                       atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
+    return 1;
+  if (!check_2_4xf32 ("atan2", jbm_4xf32_atan2, atan2f,
+                       atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("asin", jbm_4xf32_asin, asinf,
+                       arc_v, N_ELEMENTS (arc_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("acos", jbm_4xf32_acos, acosf,
+                       arc_v, N_ELEMENTS (arc_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("sinh", jbm_4xf32_sinh, sinhf,
+                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("cosh", jbm_4xf32_cosh, coshf,
+                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("tanh", jbm_4xf32_tanh, tanhf,
+                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("asinh", jbm_4xf32_asinh, asinhf,
+                       asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("acosh", jbm_4xf32_acosh, acoshf,
+                       acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("atanh", jbm_4xf32_atanh, atanhf,
+                       atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("erf", jbm_4xf32_erf, erff,
+                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("erfc", jbm_4xf32_erfc, erfcf,
+                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+    return 1;
+
+  printf ("Checking 2x64 bits functions\n");
+
+  if (!check_2_2xf64 ("hypot", jbm_2xf64_hypot, hypot, hypot_dx, hypot_dy,
+                      N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_2xf64 ("mod", jbm_2xf64_mod, fmod,
+                       mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("cbrt", jbm_2xf64_cbrt, cbrt,
+                       cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("exp2", jbm_2xf64_exp2, exp2,
+                       exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("exp", jbm_2xf64_exp, exp,
+                       exp_dv, N_ELEMENTS (exp_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("exp10", jbm_2xf64_exp10, exp10,
+                       exp10_dv, N_ELEMENTS (exp10_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("expm1", jbm_2xf64_expm1, expm1,
+                       expm1_dv, N_ELEMENTS (expm1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("log2", jbm_2xf64_log2, log2,
+                       log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("log", jbm_2xf64_log, log,
+                       log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("log10", jbm_2xf64_log10, log10,
+                       log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_2xf64 ("pow", jbm_2xf64_pow, pow,
+                       pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("sin", jbm_2xf64_sin, sin,
+                       trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("cos", jbm_2xf64_cos, cos,
+                       trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("tan", jbm_2xf64_tan, tan,
+                       tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("sin_sp", jbm_2xf64_sin, sin,
+                       trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("cos_sp", jbm_2xf64_cos, cos,
+                       trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("tan_sp", jbm_2xf64_tan, tan,
+                       trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("atan", jbm_2xf64_atan, atan,
+                       atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_2xf64 ("atan2", jbm_2xf64_atan2, atan2, atan2_dy, atan2_dx,
+                      N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("asin", jbm_2xf64_asin, asin,
+                       arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("acos", jbm_2xf64_acos, acos,
+                       arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("sinh", jbm_2xf64_sinh, sinh,
+                       hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("cosh", jbm_2xf64_cosh, cosh,
+                       hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("tanh", jbm_2xf64_tanh, tanh,
+                       hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("asinh", jbm_2xf64_asinh, asinh,
+                       asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("acosh", jbm_2xf64_acosh, acosh,
+                       acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("atanh", jbm_2xf64_atanh, atanh,
+                       atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("erf", jbm_2xf64_erf, erf,
+                       erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("erfc", jbm_2xf64_erfc, erfc,
+                       erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+    return 1;
+
+ #endif
+
   for (i = 0; i < 3; ++i)
     cf[i].C = Cf[i], cf[i].E = Ef[i];
   for (i = 0; i < 4; ++i)

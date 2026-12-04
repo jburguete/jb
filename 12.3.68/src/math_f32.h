@@ -43,6 +43,10 @@
 ///< cbrt(2) for floats.
 #define JBM_F32_CBRT4 1.5874010519681994747517056392723083f
 ///< cbrt(4) for floats.
+#define JBM_F32_PI_2_HI 0x1.921fb6p+0f
+///< high part of \f$\pi/2\f$ for Cody-Waite range reduction (float).
+#define JBM_F32_PI_2_LO -0x1.777a5cp-25f
+///< low part of \f$\pi/2\f$ for Cody-Waite range reduction (float).
 #define JBM_LOG10_2f 3.0102999566398119521373889472449303e-1f
 ///< \f$\log_{10}(2)\f$ for floats.
 #define JBM_LOG2_10f 3.3219280948873623478703194294893902f
@@ -336,9 +340,15 @@ static inline float
 jbm_f32_mod (const float x,     ///< dividend (float).
              const float d)     ///< divisor (float).
 {
-  float r;
-  r = floorf (x / d);
-  return (jbm_f32_abs (r) > 0x1p23f) ? 0.5f * d : x - d * r;
+  const float r = floorf (x / d);
+  float rem = __builtin_fmaf (-d, r, x);
+  if (__builtin_expect (rem < 0.f, 0))
+    {
+      rem += d;
+      if (rem == d)
+        rem = 0.f;
+    }
+  return (jbm_f32_abs (r) > 0x1p23f) ? 0.5f * d : rem;
 }
 
 /**
@@ -4039,8 +4049,15 @@ static inline float
 jbm_f32_trig (const float x,    ///< float number.
               int32_t *q)       ///< quadrant.
 {
-  *q = (int32_t) nearbyintf (x * 1.f / M_PI_2f);
-  return x - ((float) *q) * M_PI_2f;
+  const float r = nearbyintf (x * M_2_PIf);
+  if (__builtin_expect (jbm_f32_abs (r) > 0x1p22f, 0))
+    {
+      *q = 0;
+      return 0.f;
+    }
+  *q = (int32_t) r;
+  return __builtin_fmaf (-r, JBM_F32_PI_2_LO,
+                         __builtin_fmaf (-r, JBM_F32_PI_2_HI, x));
 }
 
 /**
@@ -4094,7 +4111,7 @@ jbm_f32_sincos (const float x,
   int32_t q;
   if (__builtin_expect (!isfinite (x), 0))
     {
-      *s = *c =  x - x;
+      *s = *c = x - x;
       return;
     }
   y = jbm_f32_trig (x, &q);

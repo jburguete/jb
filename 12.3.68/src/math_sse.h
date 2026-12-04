@@ -57,36 +57,44 @@ typedef union
 // float constants
 
 #define JBM_4xF32_BIAS _mm_set1_epi32 (JBM_F32_BIAS)
-///< bias for floats.
+///< bias for __m128.
 #define JBM_4xF32_BITS_1 _mm_set1_epi32 (JBM_F32_BITS_1)
-///< 1 bits for floats.
+///< 1 bits for __m128.
 #define JBM_4xF32_BITS_EXPONENT _mm_set1_epi32 (JBM_F32_BITS_EXPONENT)
-///< exponent bits for floats.
+///< exponent bits for __m128.
 #define JBM_4xF32_BITS_MANTISSA _mm_set1_epi32 (JBM_F32_BITS_MANTISSA)
-///< mantissa bits for floats.
+///< mantissa bits for __m128.
 #define JBM_4xF32_BITS_SIGN _mm_set1_epi32 (JBM_F32_BITS_SIGN)
-///< sign bits for floats.
+///< sign bits for __m128.
 #define JBM_4xF32_CBRT2 _mm_set1_ps (JBM_F32_CBRT2)
-///< cbrt(2) for floats.
+///< cbrt(2) for __m128.
 #define JBM_4xF32_CBRT4 _mm_set1_ps (JBM_F32_CBRT4)
-///< cbrt(4) for floats.
+///< cbrt(4) for __m128.
+#define JBM_4xF32_PI_2_HI _mm_set1_ps (JBM_F32_PI_2_HI)
+///< JBM_F32_PI_2_HI for __m128.
+#define JBM_4xF32_PI_2_LO _mm_set1_ps (JBM_F32_PI_2_LO)
+///< JBM_F32_PI_2_LO for __m128.
 
 // double constants
 
 #define JBM_2xF64_BIAS _mm_set1_epi64x (JBM_F64_BIAS)
-///< bias for doubles.
+///< bias for __m128d.
 #define JBM_2xF64_BITS_1 _mm_set1_epi64x (JBM_F64_BITS_1)
-///< 1 bits for doubles.
+///< 1 bits for __m128d.
 #define JBM_2xF64_BITS_EXPONENT _mm_set1_epi64x (JBM_F64_BITS_EXPONENT)
-///< exponent bits for doubles.
+///< exponent bits for __m128d.
 #define JBM_2xF64_BITS_MANTISSA _mm_set1_epi64x (JBM_F64_BITS_MANTISSA)
-///< mantissa bits for doubles.
+///< mantissa bits for __m128d.
 #define JBM_2xF64_BITS_SIGN _mm_set1_epi64x (JBM_F64_BITS_SIGN)
-///< sign bits for floats.
+///< sign bits for __m128.
 #define JBM_2xF64_CBRT2 _mm_set1_pd (JBM_F64_CBRT2)
-///< cbrt(2) for doubles.
+///< cbrt(2) for __m128d.
 #define JBM_2xF64_CBRT4 _mm_set1_pd (JBM_F64_CBRT4)
-///< cbrt(4) for doubles.
+///< cbrt(4) for __m128d.
+#define JBM_2xF64_PI_2_HI _mm_set1_pd (JBM_F64_PI_2_HI)
+///< JBM_F64_PI_2_HI for __m128d.
+#define JBM_2xF64_PI_2_LO _mm_set1_pd (JBM_F64_PI_2_LO)
+///< JBM_F64_PI_2_LO for __m128d.
 
 // Debug functions
 
@@ -406,11 +414,13 @@ static inline __m128
 jbm_4xf32_mod (const __m128 x,  ///< dividend (__m128).
                const __m128 d)  ///< divisor (__m128).
 {
-  __m128 r;
-  r = _mm_floor_ps (_mm_div_ps (x, d));
+  const __m128 r = _mm_floor_ps (_mm_div_ps (x, d));
+  __m128 rem = _mm_fnmadd_ps (d, r, x);
+  rem = _mm_add_ps (rem, _mm_and_ps (d, _mm_cmplt_ps (rem, _mm_setzero_ps ())));
+  rem = _mm_andnot_ps (_mm_cmpeq_ps (rem, d), rem);
   return
-    _mm_blendv_ps (_mm_fnmadd_ps (r, d, x), _mm_mul_ps (d, _mm_set1_ps (0.5f)),
-                   _mm_cmpgt_ps (jbm_4xf32_abs (r), _mm_set1_ps (0x1p23)));
+    _mm_blendv_ps (rem, _mm_mul_ps (_mm_set1_ps (0.5f), d),
+                   _mm_cmpgt_ps (jbm_4xf32_abs (r), _mm_set1_ps (0x1p23f)));
 }
 
 /**
@@ -7812,13 +7822,15 @@ static inline __m128
 jbm_4xf32_trig (const __m128 x, ///< __m128 vector.
                 __m128i *q)     ///< quadrant (__m128i).
 {
-  __m128 y;
-  y =
-    _mm_round_ps (_mm_mul_ps
-                  (x, _mm_set1_ps (M_2_PIf)),
-                  _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-  *q = _mm_cvtps_epi32 (y);
-  return _mm_fnmadd_ps (y, _mm_set1_ps (M_PI_2f), x);
+  const __m128 r = _mm_round_ps (_mm_mul_ps (x, _mm_set1_ps (M_2_PIf)),
+                                 _MM_FROUND_TO_NEAREST_INT
+                                   | _MM_FROUND_NO_EXC);
+  const __m128 m = _mm_cmpgt_ps (jbm_4xf32_abs (r), _mm_set1_ps (0x1p22f));
+  const __m128 rc = _mm_andnot_ps (m, r);
+  *q = _mm_cvtps_epi32 (rc);
+  return
+    _mm_andnot_ps (m, _mm_fnmadd_ps (rc, JBM_4xF32_PI_2_LO,
+                                     _mm_fnmadd_ps (rc, JBM_4xF32_PI_2_HI, x)));
 }
 
 /**
@@ -8753,10 +8765,12 @@ static inline __m128d
 jbm_2xf64_mod (const __m128d x, ///< dividend (__m128d).
                const __m128d d) ///< divisor (__m128d).
 {
-  __m128d r;
-  r = _mm_floor_pd (_mm_div_pd (x, d));
+  const __m128d r = _mm_floor_pd (_mm_div_pd (x, d));
+  __m128d rem = _mm_fnmadd_pd (d, r, x);
+  rem = _mm_add_pd (rem, _mm_and_pd (d, _mm_cmplt_pd (rem, _mm_setzero_pd ())));
+  rem = _mm_andnot_pd (_mm_cmpeq_pd (rem, d), rem);
   return
-    _mm_blendv_pd (_mm_fnmadd_pd (r, d, x), _mm_mul_pd (d, _mm_set1_pd (0.5)),
+    _mm_blendv_pd (rem, _mm_mul_pd (_mm_set1_pd (0.5), d),
                    _mm_cmpgt_pd (jbm_2xf64_abs (r), _mm_set1_pd (0x1p52)));
 }
 
@@ -16002,13 +16016,20 @@ static inline __m128d
 jbm_2xf64_trig (const __m128d x,        ///< __m128d vector.
                 __m128i *q)     ///< quadrant (__m128i).
 {
-  __m128d y;
-  y =
-    _mm_round_pd (_mm_mul_pd
-                  (x, _mm_set1_pd (M_2_PI)),
-                  _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-  *q = _mm_cvtpd_epi64 (y);
-  return _mm_fnmadd_pd (y, _mm_set1_pd (M_PI_2), x);
+  const __m128d r = _mm_round_pd (_mm_mul_pd (x, _mm_set1_pd (M_2_PI)),
+                                  _MM_FROUND_TO_NEAREST_INT
+                                    | _MM_FROUND_NO_EXC);
+  const __m128d m
+    = _mm_cmpgt_pd (jbm_2xf64_abs (r), _mm_set1_pd (0x1p51));
+  const __m128d rc = _mm_andnot_pd (m, r);
+#if JBM_AVX512
+  *q = _mm_cvtpd_epi64 (rc);
+#else
+  *q = _mm_cvtepi32_epi64 (_mm_cvtpd_epi32 (rc));
+#endif
+  return
+    _mm_andnot_pd (m, _mm_fnmadd_pd (rc, JBM_2xF64_PI_2_HI,
+                                     _mm_fnmadd_pd (rc, JBM_2xF64_PI_2_LO, x)));
 }
 
 /**
@@ -16048,7 +16069,7 @@ jbm_2xf64_cos (const __m128d x) ///< __m128d vector.
     _mm_blendv_pd
     (_mm_xor_pd
      (_mm_blendv_pd (c, s,
-		     (__m128d) _mm_slli_epi64 (_mm_and_si128 (q, v1), 63)),
+                     (__m128d) _mm_slli_epi64 (_mm_and_si128 (q, v1), 63)),
       _mm_and_pd ((__m128d) _mm_slli_epi64 (_mm_add_epi64 (q, v1), 62),
                   _mm_set1_pd (-0.))), _mm_sub_pd (x, x),
      _mm_cmpeq_pd (jbm_2xf64_abs (x), _mm_set1_pd (INFINITY)));

@@ -845,9 +845,12 @@ jbm_nxf32_mod (const svbool_t pg,       ///< predicate.
                const svfloat32_t x,     ///< dividend (svfloat32_t).
                const svfloat32_t d)     ///< divisor (svfloat32_t).
 {
-  svfloat32_t q = svdiv_f32_x (pg, x, d);
-  q = svcvt_f32_s32_x (pg, jbm_nxf32_floor (pg, q));
-  return svmls_f32_x (pg, x, q, d);
+  const svfloat32_t r = svrintm_f32_x (pg, svdiv_f32_x (pg, x, d));
+  svfloat32_t rem = svmls_f32_x (pg, x, d, r);
+  rem = svadd_f32_m (svcmplt_n_f32 (pg, rem, 0.f), rem, d);
+  rem = svsel_f32 (svcmpeq_f32 (pg, rem, d), svdup_n_f32 (0.f), rem);
+  return svsel_f32 (svcmpgt_n_f32 (pg, jbm_nxf32_abs (pg, r), 0x1p23f),
+                    svmul_n_f32_x (pg, d, 0.5f), rem);
 }
 
 /**
@@ -9692,9 +9695,12 @@ jbm_nxf64_mod (const svbool_t pg,       ///< predicate.
                const svfloat64_t x,     ///< dividend (svfloat64_t).
                const svfloat64_t d)     ///< divisor (svfloat64_t).
 {
-  svfloat64_t q = svdiv_f64_x (pg, x, d);
-  q = svcvt_f64_s64_x (pg, jbm_nxf64_floor (pg, q));
-  return svmls_f64_x (pg, x, q, d);
+  const svfloat64_t r = svrintm_f64_x (pg, svdiv_f64_x (pg, x, d));
+  svfloat64_t rem = svmls_f64_x (pg, x, d, r);
+  rem = svadd_f64_m (svcmplt_n_f64 (pg, rem, 0.), rem, d);
+  rem = svsel_f64 (svcmpeq_f64 (pg, rem, d), svdup_n_f64 (0.), rem);
+  return svsel_f64 (svcmpgt_n_f64 (pg, jbm_nxf64_abs (pg, r), 0x1p52),
+                    svmul_n_f64_x (pg, d, 0.5), rem);
 }
 
 /**
