@@ -1,6 +1,6 @@
 # Header
 AC_PREREQ([2.69])
-AC_INIT([jb],[12.3.28],[https://github.com/jburguete/jb])
+AC_INIT([jb],[12.3.68],[https://github.com/jburguete/jb])
 
 # Checks for operative systems
 AC_CANONICAL_HOST
@@ -8,53 +8,39 @@ AM_INIT_AUTOMAKE
 AC_MSG_NOTICE([Build: $build])
 AC_MSG_NOTICE([Host: $host])
 AC_MSG_NOTICE([CPU: $host_cpu])
+AC_MSG_NOTICE([Host OS: $host_os])
+font_path="/usr/share"
 win=0
-win32=0
 mac=0
 haiku=0
-if test $host = "x86_64-w64-mingw32"; then
-    AC_MSG_NOTICE([Microsoft Windows 64 bits + MinGW])
-    win=1
-elif test $host = "i686-w64-mingw32"; then
-    AC_MSG_NOTICE([Microsoft Windows 32 bits + MinGW])
-    win=1
-    win32=1
-elif test $host = "x86_64-pc-cygwin"; then
-    AC_MSG_NOTICE([Microsoft Windows 64 bits + Cygwin])
-    win=1
-elif test $host = "i686-pc-cygwin"; then
-    AC_MSG_NOTICE([Microsoft Windows 32 bits + Cygwin])
-    win=1
-    win32=1
-elif test `uname -s` = "Darwin"; then
-    AC_MSG_NOTICE([MacOS])
-    AC_MSG_NOTICE([Remember:])
-    AC_MSG_NOTICE("echo 'export PATH=''/usr/local/opt/llvm/bin:$PATH''' >> ./zshrc")
-    LDFLAGS="$LDFLAGS -L/usr/local/opt/llvm/lib -L/System/Library/Frameworks -framework OpenGL"
-    CPPFLAGS="$CPPFLAGS -I/usr/local/opt/llvm/include"
-    mac=1
-elif test `uname -s` = "FreeBSD"; then
-    AC_MSG_NOTICE([FreeBSD])
-    LDFLAGS="$LDFLAGS -L/usr/local/lib"
-elif test `uname -s` = "NetBSD"; then
-    AC_MSG_NOTICE([NetBSD])
-    LDFLAGS="$LDFLAGS -L/usr/pkg/lib -L/usr/X11R7/lib"
-    CPPFLAGS="$CPPFLAGS -I/usr/X11R7/include"
-elif test `uname -s` = "OpenBSD"; then
-    AC_MSG_NOTICE([OpenBSD])
-    LDFLAGS="$LDFLAGS -L/usr/X11R6/lib"
-    CPPFLAGS="$CPPFLAGS -I/usr/X11R6/include"
-elif test `uname -s` = "DragonFly"; then
-    AC_MSG_NOTICE([DragonFly BSD])
-    LDFLAGS="$LDFLAGS -L/usr/local/lib"
-    CPPFLAGS="$CPPFLAGS -I/usr/local/include"
-elif test `uname -s` = "SunOS"; then
-    AC_MSG_NOTICE([SunOS])
-    AC_SUBST(gnu, [/usr/gnu/bin/])
-elif test `uname -s` = "Haiku"; then
-    AC_MSG_NOTICE([Haiku])
-    haiku=1
-fi
+case $host_os in
+    *freebsd* | *openbsd* | *dragonfly*)
+        font_path="/usr/local/share"
+        ;;
+    *netbsd*)
+        font_path="/usr/pkg/share"
+        ;;
+    *solaris*)
+        LDFLAGS_RELEASE="-s"
+        AC_SUBST(gnu, [/usr/gnu/bin/])
+        ;;
+    *darwin*)
+        DARWIN_FRAMEWORKS="-framework OpenGL -framework Cocoa"
+        LDFLAGS_RELEASE="-Wl,-dead_strip -Wl,-x -Wl,-S"
+        font_path="/opt/local/share/fonts"
+        mac=1
+        ;;
+    *haiku*)
+        font_path="/boot/system/data/fonts"
+        haiku=1
+        ;;
+    *mingw*)
+        font_path="/ucrt64/share/fonts"
+        win=1
+        ;;
+    *)
+        ;;
+esac
 if test $mac = 0; then
     AC_SUBST(RPATH, [-rpath=])
     AC_SUBST(BIN, [bin/])
@@ -309,45 +295,16 @@ AS_CASE([$host_cpu],
 
 # Check for font
 if test "x$gtk" = "x1"; then
-    AC_MSG_NOTICE([Searching fixed-width font...])
-    font=""
-    if command -v fc-match >/dev/null 2>&1; then
-        for family in "Liberation Mono" "DejaVu Sans Mono"; do
-            candidate=`fc-match -f '%{file}' "$family" 2>/dev/null`
-            case "$candidate" in
-                *LiberationMono*|*DejaVuSansMono*)
-                    if test -f "$candidate"; then
-                        font="$candidate"
-                        break
-                    fi
-                    ;;
-            esac
-        done
-    fi
+    AC_MSG_NOTICE([Searching font in $font_path...])
+    font=`find -L "$font_path" -type f -name "LiberationMono-Regular.[ot]tf" 2>/dev/null | head -n 1`
     if test "x$font" = "x"; then
-        if test "x$win" = "x1"; then
-            dirs="/ucrt64/share/fonts"
-        elif test "x$mac" = "x1"; then
-            dirs="/opt/local/share/fonts /Library/Fonts"
-        elif test "x$haiku" = "x1"; then
-            dirs="/boot/system/data/fonts /boot/home/config/non-packaged/data/fonts"
-        else
-            dirs="/usr/share/fonts /usr/local/share/fonts /opt/local/share/fonts"
+        font=`find -L "$font_path" -type f -name "DejaVuSansMono.ttf" 2>/dev/null | head -n 1`
+        if test "x$font" = "x"; then
+            AC_MSG_ERROR([LiberationMono or DejaVuSansMono font not found in $font_path])
         fi
-        for pattern in "LiberationMono-Regular.[ot]tf" "DejaVuSansMono.ttf"; do
-            for d in $dirs; do
-                if test -d "$d"; then
-                    font=`find "$d" -type f -name "$pattern" 2>/dev/null | head -n 1`
-                    test "x$font" != "x" && break 2
-                fi
-            done
-        done
-    fi
-    if test "x$font" = "x"; then
-        AC_MSG_ERROR([LiberationMono or DejaVuSansMono font not found])
     fi
     AC_MSG_NOTICE([Font: $font])
-    AC_SUBST(FONT, "-DFONT=\\\"$font\\\"")
+    AC_SUBST([FONT], ["-DFONT=\\\"$font\\\""])
 fi
 
 # Set precision
