@@ -4147,6 +4147,8 @@ jbm_f32_tan (const float x)     ///< float number.
 {
   float y;
   int32_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x - x;
   y = jbm_f32_tanwc (jbm_f32_trig (x, &q));
   return (q & 1) ? -1.f / y : y;
 }
@@ -4283,7 +4285,13 @@ jbm_f32_tanh (const float x)    ///< float number.
 static inline float
 jbm_f32_asinh (const float x)   ///< float number.
 {
-  return jbm_f32_log (x + sqrtf (x * x + 1.f));
+  const float ax = jbm_f32_abs (x);
+  float y;
+  if (__builtin_expect (ax > 0x1p64f, 0))
+    y = jbm_f32_log (ax) + M_LN2f;
+  else
+    y = jbm_f32_log (ax + sqrtf (ax * ax + 1.f));
+  return jbm_f32_copysign (y, x);
 }
 
 /**
@@ -4294,7 +4302,11 @@ jbm_f32_asinh (const float x)   ///< float number.
 static inline float
 jbm_f32_acosh (const float x)   ///< float number.
 {
-  return jbm_f32_log (x + sqrtf (x * x - 1.f));
+  if (__builtin_expect (x < 1.f, 0))
+    return NAN;
+  if (__builtin_expect (x > 0x1p64f, 0))
+    return jbm_f32_log (x) + M_LN2f;
+  return jbm_f32_log (x + sqrtf ((x - 1.f) * (x + 1.f)));
 }
 
 /**

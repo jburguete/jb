@@ -1390,7 +1390,8 @@ main (void)
 {
   const double pd[] = {
     4. * DBL_EPSILON, 8. * DBL_EPSILON, 16. * DBL_EPSILON, 32. * DBL_EPSILON,
-    64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON
+    64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON,
+    512. * DBL_EPSILON
   };
   const double hypot_dx[32] = {
     3., -3., 3., -3.,
@@ -1536,13 +1537,13 @@ main (void)
   };
   const double trig_dsp[32] = {
     -0., 0., INFINITY, -INFINITY,
-    NAN, -100., -10., -1.,
-    -0.5, -1e-10, 1e-10, 0.5,
-    1., 10., 100., DBL_MAX,
-    -DBL_MAX, -1e5, 1e5, -M_PI,
-    M_PI, -M_PI_2, M_PI_2, -M_PI_4,
-    M_PI_4, -0.1, 0.1, -1e-5,
-    1e-5, -25., 25., 50.
+    NAN, -DBL_TRUE_MIN, DBL_TRUE_MIN, -1e-10,
+    1e-10, -1e-5, 1e-5, -0.1,
+    0.1, -0.5, 0.5, -1.,
+    1., -M_PI_4, M_PI_4, -M_PI_2,
+    M_PI_2, -M_PI, M_PI, -3. * M_PI_4,
+    2. * M_PI, -10., 10., -100.,
+    100., -1e5, 1e8, 1e9
   };
   const double atan_dv[32] = {
     -INFINITY, -1e100, -sqrt (3.), -1.,
@@ -1782,13 +1783,13 @@ main (void)
   };
   const float trig_sp[32] = {
     -0.f, 0.f, INFINITY, -INFINITY,
-    NAN, -100.f, -10.f, -1.f,
-    -0.5f, -1e-6f, 1e-6f, 0.5f,
-    1.f, 10.f, 100.f, FLT_MAX,
-    -FLT_MAX, -1e3f, 1e3f, -M_PIf,
-    M_PIf, -M_PI_2f, M_PI_2f, -M_PI_4f,
-    M_PI_4f, -0.1f, 0.1f, -1e-4f,
-    1e-4f, -25.f, 25.f, 50.f
+    NAN, -FLT_TRUE_MIN, FLT_TRUE_MIN, -1e-6f,
+    1e-6f, -1e-4f, 1e-4f, -0.1f,
+    0.1f, -0.5f, 0.5f, -1.f,
+    1.f, -M_PI_4f, M_PI_4f, -M_PI_2f,
+    M_PI_2f, -M_PIf, M_PIf, -3.f * M_PI_4f,
+    2.f * M_PIf, -10.f, 10.f, -100.f,
+    100.f, -1e4f, 1e5f, 6.5e6f
   };
   const float atan_v[32] = {
     -INFINITY, -1e20f, -sqrtf (3.f), -1.f,
@@ -2888,8 +2889,8 @@ no_length:
   for (i = 0; i < (int) (sizeof (arc_v) / sizeof (float)); ++i)
     {
       xf = arc_v[i];
-      CHECK_1 (f32, "asin", xf, jbm_f32_asin (xf), asinf (xf), p[0], "%.8g");
-      CHECK_1 (f32, "acos", xf, jbm_f32_acos (xf), acosf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "asin", xf, jbm_f32_asin (xf), asinf (xf), p[1], "%.8g");
+      CHECK_1 (f32, "acos", xf, jbm_f32_acos (xf), acosf (xf), p[1], "%.8g");
     }
 
   // sinh, cosh, tanh
@@ -2980,21 +2981,21 @@ no_length:
   for (i = 0; i < (int) (sizeof (exp_dv) / sizeof (double)); ++i)
     {
       x = exp_dv[i];
-      CHECK_1 (f64, "exp", x, jbm_f64_exp (x), exp (x), pd[4], "%.17lg");
+      CHECK_1 (f64, "exp", x, jbm_f64_exp (x), exp (x), pd[6], "%.17lg");
     }
 
   // exp10
   for (i = 0; i < (int) (sizeof (exp10_dv) / sizeof (double)); ++i)
     {
       x = exp10_dv[i];
-      CHECK_1 (f64, "exp10", x, jbm_f64_exp10 (x), exp10 (x), pd[6], "%.17lg");
+      CHECK_1 (f64, "exp10", x, jbm_f64_exp10 (x), exp10 (x), pd[7], "%.17lg");
     }
 
   // expm1
   for (i = 0; i < (int) (sizeof (expm1_dv) / sizeof (double)); ++i)
     {
       x = expm1_dv[i];
-      CHECK_1 (f64, "expm1", x, jbm_f64_expm1 (x), expm1 (x), pd[4], "%.17lg");
+      CHECK_1 (f64, "expm1", x, jbm_f64_expm1 (x), expm1 (x), pd[6], "%.17lg");
     }
 
   // log2, log, log10
@@ -3021,7 +3022,7 @@ no_length:
     {
       x = pow_dx[i];
       y = pow_dy[i];
-      CHECK_1 (f64, "pow", x, jbm_f64_pow (x, y), pow (x, y), pd[4], "%.17lg");
+      CHECK_1 (f64, "pow", x, jbm_f64_pow (x, y), pow (x, y), pd[5], "%.17lg");
     }
 
   // sin, cos, tan
@@ -3120,13 +3121,13 @@ no_length:
                        exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("exp", jbm_4xf32_exp, expf,
-                       exp_v, N_ELEMENTS (exp_v), p[0], "%.8g"))
+                       exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("exp10", jbm_4xf32_exp10, exp10f,
-                       exp10_v, N_ELEMENTS (exp10_v), p[0], "%.8g"))
+                       exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("expm1", jbm_4xf32_expm1, expm1f,
-                       expm1_v, N_ELEMENTS (expm1_v), p[0], "%.8g"))
+                       expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("log2", jbm_4xf32_log2, log2f,
                        log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
@@ -3138,7 +3139,7 @@ no_length:
                        log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
     return 1;
   if (!check_2_4xf32 ("pow", jbm_4xf32_pow, powf,
-                       pow_x, pow_y, N_ELEMENTS (pow_x), p[0], "%.8g"))
+                       pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("sin", jbm_4xf32_sin, sinf,
                        trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))

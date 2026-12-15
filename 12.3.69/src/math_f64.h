@@ -4188,6 +4188,8 @@ jbm_f64_tan (const double x)    ///< double number.
 {
   double y;
   int64_t q;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x - x;
   y = jbm_f64_tanwc (jbm_f64_trig (x, &q));
   return (q & 1) ? -1. / y : y;
 }
@@ -4322,7 +4324,13 @@ jbm_f64_tanh (const double x)   ///< double number.
 static inline double
 jbm_f64_asinh (const double x)  ///< double number.
 {
-  return jbm_f64_log (x + sqrt (x * x + 1.));
+  const double ax = jbm_f64_abs (x);
+  double y;
+  if (__builtin_expect (ax > 0x1p512, 0))
+    y = jbm_f64_log (ax) + M_LN2;
+  else
+    y = jbm_f64_log (ax + sqrt (ax * ax + 1.));
+  return jbm_f64_copysign (y, x);
 }
 
 /**
@@ -4333,7 +4341,11 @@ jbm_f64_asinh (const double x)  ///< double number.
 static inline double
 jbm_f64_acosh (const double x)  ///< double number.
 {
-  return jbm_f64_log (x + sqrt (x * x - 1.));
+  if (__builtin_expect (x < 1., 0))
+    return NAN;
+  if (__builtin_expect (x > 0x1p512, 0))
+    return jbm_f64_log (x) + M_LN2;
+  return jbm_f64_log (x + sqrt ((x - 1.) * (x + 1.)));
 }
 
 /**
