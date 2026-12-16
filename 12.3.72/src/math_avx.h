@@ -7171,7 +7171,7 @@ jbm_8xf32_log2 (const __m256 x) ///< __m256 vector.
     _mm256_blendv_ps (y, x,
                       _mm256_or_ps (_mm256_cmp_ps (x, x, _CMP_UNORD_Q),
                                     _mm256_cmp_ps (x, _mm256_set1_ps (INFINITY),
-                                                   _CMP_EQ_OQ));
+                                                   _CMP_EQ_OQ)));
 #endif
 }
 
@@ -7246,9 +7246,10 @@ jbm_8xf32_log2p1 (const __m256 x)
   ei = _mm256_add_epi32 (ei, (__m256i) lt_sqrt);
   const __m256 e = _mm256_andnot_ps (in_wc, _mm256_cvtepi32_ps (ei));
   const __m256 arg = _mm256_blendv_ps (_mm256_sub_ps (m, v1), x, in_wc);
-  __m256 y = _mm256_blendv_ps (jbm_8xf32_log2wc (arg), e),
-                               _mm256_set1_ps (-INFINITY),
-                               _mm256_cmp_ps (x, vm1, _CMP_EQ_OQ);
+  __m256 y
+    = _mm256_blendv_ps (_mm256_add_ps (jbm_8xf32_log2wc (arg), e),
+                        _mm256_set1_ps (-INFINITY),
+                        _mm256_cmp_ps (x, vm1, _CMP_EQ_OQ));
   y = _mm256_blendv_ps (y, _mm256_set1_ps (NAN),
                         _mm256_cmp_ps (x, vm1, _CMP_LT_OQ));
   return
@@ -15705,11 +15706,11 @@ bm_4xf64_sincos (const __m256d x,
 {
   const __m256d vnan = _mm256_set1_pd (NAN);
   const __m256i v1 = _mm256_set1_epi64x (1);
-  const __m256i v2 = _mm256_set1_epi64x (2);
   __m256d sr, cr, ys, yc;
   __m256i q;
   jbm_4xf64_sincoswc (jbm_4xf64_trig (x, &q), &sr, &cr);
 #if JBM_AVX512
+  const __m256i v2 = _mm256_set1_epi64x (2);
   const __mmask8 bad = _mm256_fpclass_pd_mask (x, 0x99);
   const __mmask8 mo = _mm256_test_epi64_mask (q, v1);
   ys = _mm256_mask_blend_pd (mo, sr, cr);

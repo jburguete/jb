@@ -16427,8 +16427,7 @@ jbm_2xf64_tan (const __m128d x) ///< __m128d vector.
   const __m128d odd = (__m128d) _mm_slli_epi64 (q, 63);
   y = _mm_blendv_pd (y, _mm_div_pd (_mm_set1_pd (-1.), y), odd);
   const __m128d diff = _mm_sub_pd (x, x);
-  const __m128d bad =
-    return _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmpunord_pd (diff, diff));
+  return _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmpunord_pd (diff, diff));
 #endif
 }
 
