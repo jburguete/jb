@@ -3912,11 +3912,11 @@ jbm_f32_log2 (const float x)    ///< float number.
 {
   float y;
   int e, m;
-  if (x < 0.f)
+  if (__builtin_expect (x < 0.f, 0))
     return NAN;
-  if (x == 0.f)
+  if (__builtin_expect (x == 0.f, 0))
     return -INFINITY;
-  if (!isfinite (x))
+  if (__builtin_expect (!isfinite (x), 0))
     return x;
   y = jbm_f32_frexp (x, &e);
   m = y < M_SQRT1_2f;
@@ -3945,6 +3945,54 @@ static inline float
 jbm_f32_log10 (const float x)   ///< float number.
 {
   return jbm_f32_log2 (x) * JBM_LOG10_2f;
+}
+
+/**
+ * Function to calculate the function log2(1+x) using jbm_f32_log2wc,
+ * jbm_f32_log2 and jbm_f32_frexp (float).
+ *
+ * \return function value (float).
+ */
+static inline float
+jbm_f32_log2p1 (const float x)  ///< float number.
+{
+  if (__builtin_expect (x >= (M_SQRT1_2f - 1.f) && x <= (M_SQRT2f - 1.f), 1))
+    return jbm_f32_log2wc (x);
+  if (__builtin_expect (x < -1.f, 0))
+    return NAN;
+  if (__builtin_expect (x == -1.f, 0))
+    return -INFINITY;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x;
+  const float u = (x > 0x1p24f) ? x : 1.f + x;
+  int e, m;
+  float y = jbm_f32_frexp (u, &e);
+  m = y < M_SQRT1_2f;
+  y += (float) m *y;
+  e -= m;
+  return jbm_f32_log2wc (y - 1.f) + (float) e;
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_f32_log2p1 (float).
+ *
+ * \return function value (float).
+ */
+static inline float
+jbm_f32_log1p (const float x)   ///< float number.
+{
+  return jbm_f32_log2p1 (x) * M_LN2f;
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_f32_log2p1 (float).
+ *
+ * \return function value (float).
+ */
+static inline float
+jbm_f32_log10p1 (const float x) ///< float number.
+{
+  return jbm_f32_log2p1 (x) * JBM_LOG10_2f;
 }
 
 /**
@@ -4290,7 +4338,10 @@ jbm_f32_asinh (const float x)   ///< float number.
   if (__builtin_expect (ax > 0x1p64f, 0))
     y = jbm_f32_log (ax) + M_LN2f;
   else
-    y = jbm_f32_log (ax + sqrtf (ax * ax + 1.f));
+    {
+      const float ax2 = ax * ax;
+      y = jbm_f32_log1p (ax + ax2 / (sqrtf (ax2 + 1.f) + 1.f));
+    }
   return jbm_f32_copysign (y, x);
 }
 
@@ -4306,7 +4357,8 @@ jbm_f32_acosh (const float x)   ///< float number.
     return NAN;
   if (__builtin_expect (x > 0x1p64f, 0))
     return jbm_f32_log (x) + M_LN2f;
-  return jbm_f32_log (x + sqrtf ((x - 1.f) * (x + 1.f)));
+  const float x1 = x - 1.f;
+  return jbm_f32_log1p (x1 + sqrtf (__builtin_fmaf (x1, x, x1)));
 }
 
 /**
@@ -4317,7 +4369,10 @@ jbm_f32_acosh (const float x)   ///< float number.
 static inline float
 jbm_f32_atanh (const float x)   ///< float number.
 {
-  return 0.5f * jbm_f32_log ((1.f + x) / (1.f - x));
+  const float ax = jbm_f32_abs (x);
+  if (__builtin_expect (ax > 1.f, 0))
+    return NAN;
+  return jbm_f32_copysign (0.5f * jbm_f32_log1p ((2.f * ax) / (1.f - ax)), x);
 }
 
 /**

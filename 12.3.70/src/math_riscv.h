@@ -9392,26 +9392,23 @@ jbm_nxf32_log2 (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
                 const size_t vl)        ///< array size.
 {
   vfloat32m1_t y;
-  vint32m1_t e, e1;
-  vbool32_t m;
+  vint32m1_t e;
   y = jbm_nxf32_frexp (x, &e, vl);
-  m = __riscv_vmflt_vf_f32m1_b32 (y, M_SQRT1_2f, vl);
-  y = __riscv_vmerge_vvm_f32m1 (y, __riscv_vfadd_vv_f32m1 (y, y, vl), m, vl);
-  e1 = __riscv_vsub_vx_i32m1 (e, 1, vl);
-  e = __riscv_vmerge_vvm_i32m1 (e, e1, m, vl);
-  y =
-    __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (__riscv_vfsub_vf_f32m1 (y, 1.f,
-                                                                      vl), vl),
-                            __riscv_vfcvt_f_x_v_f32m1 (e, vl), vl);
-  y = __riscv_vfmerge_vfm_f32m1 (y, -INFINITY,
-                                 __riscv_vmfeq_vf_f32m1_b32 (x, 0.f, vl), vl);
-  y = __riscv_vfmerge_vfm_f32m1 (y, INFINITY,
-                                 __riscv_vmfeq_vf_f32m1_b32 (x, INFINITY, vl),
-                                 vl);
-  y = __riscv_vfmerge_vfm_f32m1 (y, NAN,
-                                 __riscv_vmflt_vf_f32m1_b32 (x, 0.f, vl), vl);
-  return __riscv_vmerge_vvm_f32m1 (y, x,
-                                   __riscv_vmfne_vv_f32m1_b32 (x, x, vl), vl);
+  const vbool32_t m = __riscv_vmflt_vf_f32m1_b32 (y, M_SQRT1_2f, vl);
+  y = __riscv_vfadd_vv_f32m1_mu (m, y, y, y, vl);
+  e = __riscv_vsub_vx_i32m1_mu (m, e, e, 1, vl);
+  y = __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (__riscv_vfsub_vf_f32m1 (y, 1.f,
+                                                                       vl), vl),
+                              __riscv_vfcvt_f_x_v_f32m1 (e, vl), vl);
+  y = __riscv_vmerge_vfm_f32m1 (y, -INFINITY,
+                                __riscv_vmfeq_vf_f32m1_b32 (x, 0.f, vl), vl);
+  y = __riscv_vmerge_vfm_f32m1 (y, NAN,
+                                __riscv_vmflt_vf_f32m1_b32 (x, 0.f, vl), vl);
+  return
+    __riscv_vmerge_vvm_f32m1
+    (y, x, __riscv_vmsne_vx_u32m1_b32
+           (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x380, vl),
+            0, vl), vl);
 }
 
 /**
@@ -9437,6 +9434,73 @@ jbm_nxf32_log10 (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
                  const size_t vl)       ///< array size.
 {
   return __riscv_vfmul_vf_f32m1 (jbm_nxf32_log2 (x, vl), JBM_LOG10_2f, vl);
+}
+
+/**
+ * Function to calculate the function log2(1+x) using jbm_nxf32_log2wc and
+ * jbm_nxf32_frexp (vfloat32m1_t).
+ *
+ * \return function value (vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_nxf32_log2p1 (const vfloat32m1_t x, ///< vfloat32m1_t vector.
+                  const size_t vl)      ///< vector size.
+{
+  const vbool32_t in_wc
+    = __riscv_vmand_mm_b32 (__riscv_vmfge_vf_f32m1_b32 (x, M_SQRT1_2f - 1.f,
+                                                        vl),
+                            __riscv_vmfle_vf_f32m1_b32 (x, M_SQRT2f - 1.f, vl),
+                            vl);
+  const vbool32_t huge = __riscv_vmfgt_vf_f32m1_b32 (x, 0x1p24f, vl);
+  const vfloat32m1_t u
+    = __riscv_vmerge_vvm_f32m1 (__riscv_vfadd_vf_f32m1 (x, 1.f, vl), x, huge,
+                                vl);
+  vint32m1_t ei;
+  vfloat32m1_t m = jbm_nxf32_frexp (u, &ei, vl);
+  const vbool32_t lt_sqrt = __riscv_vmflt_vf_f32m1_b32 (m, M_SQRT1_2f, vl);
+  m = __riscv_vfadd_vv_f32m1_mu (lt_sqrt, m, m, m, vl);
+  ei = __riscv_vsub_vx_i32m1_mu (lt_sqrt, ei, ei, 1, vl);
+  const vfloat32m1_t e
+    = __riscv_vmerge_vfm_f32m1 (__riscv_vfcvt_f_x_v_f32m1 (ei, vl), 0.f, in_wc,
+  const vfloat32m1_t arg
+    = __riscv_vmerge_vvm_f32m1 (__riscv_vfsub_vf_f32m1 (m, 1.f, vl), x, in_wc,
+                                vl);
+  vfloat32m1_t y = __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (arg, vl), e, vl);
+  y = __riscv_vmerge_vfm_f32m1 (y, -INFINITY,
+                                __riscv_vmfeq_vf_f32m1_b32 (x, -1.f, vl), vl);
+  y = __riscv_vmerge_vfm_f32m1 (y, NAN,
+                                __riscv_vmflt_vf_f32m1_b32 (x, -1.f, vl), vl);
+  return
+    __riscv_vmerge_vvm_f32m1
+    (y, x, __riscv_vmsne_vx_u32m1_b32
+           (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x380, vl),
+            0, vl), vl);
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_nxf32_log2p1
+ * (vfloat32m1_t).
+ *
+ * \return function value (vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_nxf32_log1p (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
+                 const size_t vl)       ///< vector size.
+{
+  return __riscv_vfmul_vf_f32m1 (jbm_nxf32_log2p1 (x, vl), M_LN2f, vl);
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_nxf32_log2p1
+ * (vfloat32m1_t).
+ *
+ * \return function value (vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_nxf32_log10p1 (const vfloat32m1_t x,        ///< vfloat32m1_t vector.
+                   const size_t vl)     ///< vector size.
+{
+  return __riscv_vfmul_vf_f32m1 (jbm_nxf32_log2p1 (x, vl), JBM_LOG10_2f, vl);
 }
 
 /**
@@ -9821,57 +9885,75 @@ jbm_nxf32_tanh (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_nxf32_log1p
+ * (vfloat32m1_t).
  *
  * \return function value (vfloat32m1_t).
  */
 static inline vfloat32m1_t
 jbm_nxf32_asinh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
-                 const size_t vl)       ///< array size.
+                 const size_t vl)       ///< vector size.
 {
-  return
-    jbm_nxf32_log
-    (__riscv_vfadd_vv_f32m1
-     (x,
-      __riscv_vfsqrt_v_f32m1 (__riscv_vfmacc_vv_f32m1
-                              (__riscv_vfmv_v_f_f32m1 (1.f, vl), x, x, vl), vl),
-      vl), vl);
+  const vfloat32m1_t ax = jbm_nxf32_abs (x, vl);
+  const vbool32_t big = __riscv_vmfgt_vf_f32m1_b32 (ax, 0x1p64f, vl);
+  const vfloat32m1_t ax2 = __riscv_vfmul_vv_f32m1 (ax, ax, vl);
+  const vfloat32m1_t d
+    = __riscv_vfadd_vf_f32m1 (__riscv_vfsqrt_v_f32m1
+                              (__riscv_vfadd_vf_f32m1 (ax2, 1.f, vl), vl),
+                              1.f, vl);
+  const vfloat32m1_t num
+    = __riscv_vfadd_vv_f32m1 (ax, __riscv_vfdiv_vv_f32m1 (ax2, d, vl), vl);
+  const vfloat32m1_t arg = __riscv_vmerge_vvm_f32m1 (num, ax, big, vl);
+  vfloat32m1_t y = jbm_nxf32_log1p (arg, vl);
+  y = __riscv_vfadd_vf_f32m1_mu (big, y, y, M_LN2f, vl);
+  return __riscv_vfsgnj_vv_f32m1 (y, x, vl);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_nxf32_log1p
+ * (vfloat32m1_t).
  *
  * \return function value (vfloat32m1_t).
  */
 static inline vfloat32m1_t
 jbm_nxf32_acosh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
-                 const size_t vl)       ///< array size.
+                 const size_t vl)       ///< vector size.
 {
+  const vbool32_t big = __riscv_vmfgt_vf_f32m1_b32 (x, 0x1p64f, vl);
+  const vfloat32m1_t t = __riscv_vfsub_vf_f32m1 (x, 1.f, vl);
+  const vfloat32m1_t num
+    = __riscv_vfadd_vv_f32m1 (t,
+                              __riscv_vfsqrt_v_f32m1
+                              (__riscv_vfmacc_vv_f32m1 (t, t, x, vl), vl),
+                              vl);
+  const vfloat32m1_t arg = __riscv_vmerge_vvm_f32m1 (num, x, big, vl);
+  vfloat32m1_t y = jbm_nxf32_log1p (arg, vl);
+  y = __riscv_vfadd_vf_f32m1_mu (big, y, y, M_LN2f, vl);
   return
-    jbm_nxf32_log
-    (__riscv_vfadd_vv_f32m1
-     (x,
-      __riscv_vfsqrt_v_f32m1 (__riscv_vfsub_vf_f32m1
-                              (jbm_nxf32_sqr (x, vl), 1.f, vl), vl), vl), vl);
+    __riscv_vmerge_vfm_f32m1 (y, NAN, __riscv_vmflt_vf_f32m1_b32 (x, 1.f, vl),
+                              vl);
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_nxf32_log1p
+ * (vfloat32m1_t).
  *
  * \return function value (vfloat32m1_t).
  */
 static inline vfloat32m1_t
 jbm_nxf32_atanh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
-                 const size_t vl)       ///< array size.
+                 const size_t vl)       ///< vector size.
 {
-  vfloat32m1_t u;
-  u = __riscv_vfmv_v_f_f32m1 (1.f, vl);
+  const vfloat32m1_t ax = jbm_nxf32_abs (x, vl);
+  const vfloat32m1_t y
+    = __riscv_vfmul_vf_f32m1 (jbm_nxf32_log1p
+                              (__riscv_vfdiv_vv_f32m1
+                               (__riscv_vfadd_vv_f32m1 (ax, ax, vl),
+                                __riscv_vfrsub_vf_f32m1 (ax, 1.f, vl), vl),
+                               vl), 0.5f, vl);
   return
-    __riscv_vfmul_vf_f32m1 (jbm_nxf32_log
-                            (__riscv_vfdiv_vv_f32m1
-                             (__riscv_vfadd_vv_f32m1 (u, x, vl),
-                              __riscv_vfsub_vv_f32m1 (u, x, vl), vl), vl),
-                            0.5f, vl);
+    __riscv_vmerge_vfm_f32m1 (__riscv_vfsgnj_vv_f32m1 (y, x, vl), NAN,
+                              __riscv_vmfgt_vf_f32m1_b32 (ax, 1.f, vl), vl);
 }
 
 /**
@@ -20727,28 +20809,24 @@ static inline vfloat64m1_t
 jbm_nxf64_log2 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
                 const size_t vl)        ///< array size.
 {
-  vfloat64m1_t y, y2;
-  vint64m1_t e, e1;
-  vbool64_t m;
+  vfloat64m1_t y;
+  vint64m1_t e;
   y = jbm_nxf64_frexp (x, &e, vl);
-  m = __riscv_vmflt_vf_f64m1_b64 (y, M_SQRT1_2, vl);
-  y2 = __riscv_vfadd_vv_f64m1 (y, y, vl);
-  y = __riscv_vmerge_vvm_f64m1 (y, y2, m, vl);
-  e1 = __riscv_vsub_vx_i64m1 (e, 1ll, vl);
-  e = __riscv_vmerge_vvm_i64m1 (e, e1, m, vl);
-  y =
-    __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (__riscv_vfsub_vf_f64m1 (y, 1.,
-                                                                      vl), vl),
-                            __riscv_vfcvt_f_x_v_f64m1 (e, vl), vl);
-  y = __riscv_vfmerge_vfm_f64m1 (y, -INFINITY,
-                                 __riscv_vmfeq_vf_f64m1_b64 (x, 0., vl), vl);
-  y = __riscv_vfmerge_vfm_f64m1 (y, INFINITY,
-                                 __riscv_vmfeq_vf_f64m1_b64 (x, INFINITY, vl),
-                                 vl);
-  y = __riscv_vfmerge_vfm_f64m1 (y, NAN,
-                                 __riscv_vmflt_vf_f64m1_b64 (x, 0., vl), vl);
-  return __riscv_vmerge_vvm_f64m1 (y, x,
-                                   __riscv_vmfne_vv_f64m1_b64 (x, x, vl), vl);
+  const vbool64_t m = __riscv_vmflt_vf_f64m1_b64 (y, M_SQRT1_2, vl);
+  y = __riscv_vfadd_vv_f64m1_mu (m, y, y, y, vl);
+  e = __riscv_vsub_vx_i64m1_mu (m, e, e, 1, vl);
+  y = __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (__riscv_vfsub_vf_f64m1 (y, 1.,
+                                                                       vl), vl),
+                              __riscv_vfcvt_f_x_v_f64m1 (e, vl), vl);
+  y = __riscv_vmerge_vfm_f64m1 (y, -INFINITY,
+                                __riscv_vmfeq_vf_f64m1_b64 (x, 0., vl), vl);
+  y = __riscv_vmerge_vfm_f64m1 (y, NAN,
+                                __riscv_vmflt_vf_f64m1_b64 (x, 0., vl), vl);
+  return
+    __riscv_vmerge_vvm_f64m1
+    (y, x, __riscv_vmsne_vx_u64m1_b64
+           (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x380, vl),
+	    0, vl), vl);
 }
 
 /**
@@ -20775,6 +20853,73 @@ jbm_nxf64_log10 (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
                  const size_t vl)       ///< array size.
 {
   return __riscv_vfmul_vf_f64m1 (jbm_nxf64_log2 (x, vl), JBM_LOG10_2, vl);
+}
+
+/**
+ * Function to calculate the function log2(1+x) using jbm_nxf64_log2wc and
+ * jbm_nxf64_frexp (vfloat64m1_t).
+ *
+ * \return function value (vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_nxf64_log2p1 (const vfloat64m1_t x, ///< vfloat64m1_t vector.
+                  const size_t vl)      ///< vector size.
+{
+  const vbool64_t in_wc
+    = __riscv_vmand_mm_b64 (__riscv_vmfge_vf_f64m1_b64 (x, M_SQRT1_2 - 1.,
+                                                        vl),
+                            __riscv_vmfle_vf_f64m1_b64 (x, M_SQRT2 - 1., vl),
+                            vl);
+  const vbool64_t huge = __riscv_vmfgt_vf_f64m1_b64 (x, 0x1p53, vl);
+  const vfloat64m1_t u
+    = __riscv_vmerge_vvm_f64m1 (__riscv_vfadd_vf_f64m1 (x, 1., vl), x, huge,
+                                vl);
+  vint64m1_t ei;
+  vfloat64m1_t m = jbm_nxf64_frexp (u, &ei, vl);
+  const vbool64_t lt_sqrt = __riscv_vmflt_vf_f64m1_b64 (m, M_SQRT1_2, vl);
+  m = __riscv_vfadd_vv_f64m1_mu (lt_sqrt, m, m, m, vl);
+  ei = __riscv_vsub_vx_i64m1_mu (lt_sqrt, ei, ei, 1, vl);
+  const vfloat64m1_t e
+    = __riscv_vmerge_vfm_f64m1 (__riscv_vfcvt_f_x_v_f64m1 (ei, vl), 0., in_wc,
+  const vfloat64m1_t arg
+    = __riscv_vmerge_vvm_f64m1 (__riscv_vfsub_vf_f64m1 (m, 1., vl), x, in_wc,
+                                vl);
+  vfloat64m1_t y = __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (arg, vl), e, vl);
+  y = __riscv_vmerge_vfm_f64m1 (y, -INFINITY,
+                                __riscv_vmfeq_vf_f64m1_b64 (x, -1., vl), vl);
+  y = __riscv_vmerge_vfm_f64m1 (y, NAN,
+                                __riscv_vmflt_vf_f64m1_b64 (x, -1., vl), vl);
+  return
+    __riscv_vmerge_vvm_f64m1
+    (y, x, __riscv_vmsne_vx_u64m1_b64
+           (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x380, vl),
+            0, vl), vl);
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_nxf64_log2p1
+ * (vfloat64m1_t).
+ *
+ * \return function value (vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_nxf64_log1p (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
+                 const size_t vl)       ///< vector size.
+{
+  return __riscv_vfmul_vf_f64m1 (jbm_nxf64_log2p1 (x, vl), M_LN2, vl);
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_nxf64_log2p1
+ * (vfloat64m1_t).
+ *
+ * \return function value (vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_nxf64_log10p1 (const vfloat64m1_t x,        ///< vfloat64m1_t vector.
+                   const size_t vl)     ///< vector size.
+{
+  return __riscv_vfmul_vf_f64m1 (jbm_nxf64_log2p1 (x, vl), JBM_LOG10_2, vl);
 }
 
 /**
@@ -21160,57 +21305,75 @@ jbm_nxf64_tanh (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_nxf64_log1p
+ * (vfloat64m1_t).
  *
  * \return function value (vfloat64m1_t).
  */
 static inline vfloat64m1_t
 jbm_nxf64_asinh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
-                 const size_t vl)       ///< array size.
+                 const size_t vl)       ///< vector size.
 {
-  return
-    jbm_nxf64_log
-    (__riscv_vfadd_vv_f64m1
-     (x,
-      __riscv_vfsqrt_v_f64m1 (__riscv_vfmacc_vv_f64m1
-                              (__riscv_vfmv_v_f_f64m1 (1.f, vl), x, x, vl), vl),
-      vl), vl);
+  const vfloat64m1_t ax = jbm_nxf64_abs (x, vl);
+  const vbool64_t big = __riscv_vmfgt_vf_f64m1_b64 (ax, 0x1p512, vl);
+  const vfloat64m1_t ax2 = __riscv_vfmul_vv_f64m1 (ax, ax, vl);
+  const vfloat64m1_t d
+    = __riscv_vfadd_vf_f64m1 (__riscv_vfsqrt_v_f64m1
+                              (__riscv_vfadd_vf_f64m1 (ax2, 1., vl), vl),
+                              1., vl);
+  const vfloat64m1_t num
+    = __riscv_vfadd_vv_f64m1 (ax, __riscv_vfdiv_vv_f64m1 (ax2, d, vl), vl);
+  const vfloat64m1_t arg = __riscv_vmerge_vvm_f64m1 (num, ax, big, vl);
+  vfloat64m1_t y = jbm_nxf64_log1p (arg, vl);
+  y = __riscv_vfadd_vf_f64m1_mu (big, y, y, M_LN2, vl);
+  return __riscv_vfsgnj_vv_f64m1 (y, x, vl);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_nxf64_log1p
+ * (vfloat64m1_t).
  *
  * \return function value (vfloat64m1_t).
  */
 static inline vfloat64m1_t
 jbm_nxf64_acosh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
-                 const size_t vl)       ///< array size.
+                 const size_t vl)       ///< vector size.
 {
+  const vbool64_t big = __riscv_vmfgt_vf_f64m1_b64 (x, 0x1p512, vl);
+  const vfloat64m1_t t = __riscv_vfsub_vf_f64m1 (x, 1., vl);
+  const vfloat64m1_t num
+    = __riscv_vfadd_vv_f64m1 (t,
+                              __riscv_vfsqrt_v_f64m1
+                              (__riscv_vfmacc_vv_f64m1 (t, t, x, vl), vl),
+                              vl);
+  const vfloat64m1_t arg = __riscv_vmerge_vvm_f64m1 (num, x, big, vl);
+  vfloat64m1_t y = jbm_nxf64_log1p (arg, vl);
+  y = __riscv_vfadd_vf_f64m1_mu (big, y, y, M_LN2, vl);
   return
-    jbm_nxf64_log
-    (__riscv_vfadd_vv_f64m1
-     (x,
-      __riscv_vfsqrt_v_f64m1 (__riscv_vfsub_vf_f64m1
-                              (jbm_nxf64_sqr (x, vl), 1., vl), vl), vl), vl);
+    __riscv_vmerge_vfm_f64m1 (y, NAN, __riscv_vmflt_vf_f64m1_b64 (x, 1., vl),
+                              vl);
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_nxf64_log1p
+ * (vfloat64m1_t).
  *
  * \return function value (vfloat64m1_t).
  */
 static inline vfloat64m1_t
 jbm_nxf64_atanh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
-                 const size_t vl)       ///< array size.
+                 const size_t vl)       ///< vector size.
 {
-  vfloat64m1_t u;
-  u = __riscv_vfmv_v_f_f64m1 (1., vl);
+  const vfloat64m1_t ax = jbm_nxf64_abs (x, vl);
+  const vfloat64m1_t y
+    = __riscv_vfmul_vf_f64m1 (jbm_nxf64_log1p
+                              (__riscv_vfdiv_vv_f64m1
+                               (__riscv_vfadd_vv_f64m1 (ax, ax, vl),
+                                __riscv_vfrsub_vf_f64m1 (ax, 1., vl), vl),
+                               vl), 0.5, vl);
   return
-    __riscv_vfmul_vf_f64m1 (jbm_nxf64_log
-                            (__riscv_vfdiv_vv_f64m1
-                             (__riscv_vfadd_vv_f64m1 (u, x, vl),
-                              __riscv_vfsub_vv_f64m1 (u, x, vl), vl), vl),
-                            0.5, vl);
+    __riscv_vmerge_vfm_f64m1 (__riscv_vfsgnj_vv_f64m1 (y, x, vl),
+                              NAN, __riscv_vmfgt_vf_f64m1_b64 (ax, 1., vl), vl);
 }
 
 /**

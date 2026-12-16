@@ -8846,7 +8846,8 @@ jbm_nxf32_tanh (const svbool_t pg,      ///< predicate.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_nxf32_log1p and
+ * jbm_nxf32_copysign (svfloat32_t).
  *
  * \return function value (svfloat32_t).
  */
@@ -8854,17 +8855,21 @@ static inline svfloat32_t
 jbm_nxf32_asinh (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  return
-    jbm_nxf32_log (pg,
-                   svadd_f32_x (pg, x,
-                                svsqrt_f32_x (pg,
-                                              svmla_f32_x (pg,
-                                                           svdup_n_f32 (1.f), x,
-                                                           x))));
+  const svfloat32_t ax = jbm_nxf32_abs (pg, x);
+  const svbool_t big = svcmpgt_n_f32 (pg, ax, 0x1p64f);
+  const svfloat32_t ax2 = svmul_f32_x (pg, ax, ax);
+  const svfloat32_t d
+    = svadd_n_f32_x (pg, svsqrt_f32_x (pg, svadd_n_f32_x (pg, ax2, 1.f)), 1.f);
+  const svfloat32_t num = svadd_f32_x (pg, ax, svdiv_f32_x (pg, ax2, d));
+  const svfloat32_t arg = svsel_f32 (big, ax, num);
+  svfloat32_t y = jbm_nxf32_log1p (pg, arg);
+  y = svadd_n_f32_m (big, y, M_LN2f);
+  return jbm_nxf32_copysign (pg, y, x);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_nxf32_log1p
+ * (svfloat32_t).
  *
  * \return function value (svfloat32_t).
  */
@@ -8872,18 +8877,19 @@ static inline svfloat32_t
 jbm_nxf32_acosh (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  return
-    jbm_nxf32_log (pg,
-                   svadd_f32_x (pg, x,
-                                svsqrt_f32_x (pg,
-                                              svsub_n_f32_x (pg,
-                                                             jbm_nxf32_sqr (pg,
-                                                                            x),
-                                                             1.f))));
+  const svbool_t big = svcmpgt_n_f32 (pg, x, 0x1p64f);
+  const svfloat32_t t = svsub_n_f32_x (pg, x, 1.f);
+  const svfloat32_t num
+    = svadd_f32_x (pg, t, svsqrt_f32_x (pg, svmad_f32_x (pg, t, x, t)));
+  const svfloat32_t arg = svsel_f32 (big, x, num);
+  svfloat32_t y = jbm_nxf32_log1p (pg, arg);
+  y = svadd_n_f32_m (big, y, M_LN2f);
+  return svsel_f32 (svcmplt_n_f32 (pg, x, 1.f), svdup_n_f32 (NAN), y);
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_nxf32_log1p and
+ * jbm_nxf32_copysign (svfloat32_t).
  *
  * \return function value (svfloat32_t).
  */
@@ -8891,12 +8897,19 @@ static inline svfloat32_t
 jbm_nxf32_atanh (const svbool_t pg,     ///< predicate.
                  const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  const svfloat32_t u = svdup_n_f32 (1.f);
-  return
-    svmul_n_f32_x (pg, jbm_nxf32_log (pg,
-                                      svdiv_f32_x (pg, svadd_f32_x (pg, u, x),
-                                                   svsub_f32_x (pg, u, x))),
-                   0.5f);
+  const svfloat32_t ax = jbm_nxf32_abs (pg, x);
+  const svfloat32_t y = svmul_n_f32_x (pg,
+                                       jbm_nxf32_log1p (pg,
+                                                        svdiv_f32_x (pg,
+                                                                     svadd_f32_x
+                                                                     (pg, ax,
+                                                                      ax),
+                                                                     svsubr_n_f32_x
+                                                                     (pg, ax,
+                                                                      1.f))),
+                                       0.5f);
+  return svsel_f32 (svcmpgt_n_f32 (pg, ax, 1.f),
+                    svdup_n_f32 (NAN), jbm_nxf32_copysign (pg, y, x));
 }
 
 /**
@@ -17655,7 +17668,8 @@ jbm_nxf64_tanh (const svbool_t pg,      ///< predicate.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_nxf64_log1p and
+ * jbm_nxf64_copysign (svfloat64_t).
  *
  * \return function value (svfloat64_t).
  */
@@ -17663,13 +17677,21 @@ static inline svfloat64_t
 jbm_nxf64_asinh (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  const svfloat64_t t
-    = svsqrt_f64_x (pg, svmla_f64_x (pg, svdup_n_f64 (1.), x, x));
-  return jbm_nxf64_log (pg, svadd_f64_x (pg, x, t));
+  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
+  const svbool_t big = svcmpgt_n_f64 (pg, ax, 0x1p512);
+  const svfloat64_t ax2 = svmul_f64_x (pg, ax, ax);
+  const svfloat64_t d
+    = svadd_n_f64_x (pg, svsqrt_f64_x (pg, svadd_n_f64_x (pg, ax2, 1.)), 1.);
+  const svfloat64_t num = svadd_f64_x (pg, ax, svdiv_f64_x (pg, ax2, d));
+  const svfloat64_t arg = svsel_f64 (big, ax, num);
+  svfloat64_t y = jbm_nxf64_log1p (pg, arg);
+  y = svadd_n_f64_m (big, y, M_LN2);
+  return jbm_nxf64_copysign (pg, y, x);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_nxf64_log1p
+ * (svfloat64_t).
  *
  * \return function value (svfloat64_t).
  */
@@ -17677,13 +17699,19 @@ static inline svfloat64_t
 jbm_nxf64_acosh (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  const svfloat64_t t
-    = svsqrt_f64_x (pg, svsub_n_f64_x (pg, jbm_nxf64_sqr (pg, x), 1.));
-  return jbm_nxf64_log (pg, svadd_f64_x (pg, x, t));
+  const svbool_t big = svcmpgt_n_f64 (pg, x, 0x1p512);
+  const svfloat64_t t = svsub_n_f64_x (pg, x, 1.);
+  const svfloat64_t num
+    = svadd_f64_x (pg, t, svsqrt_f64_x (pg, svmad_f64_x (pg, t, x, t)));
+  const svfloat64_t arg = svsel_f64 (big, x, num);
+  svfloat64_t y = jbm_nxf64_log1p (pg, arg);
+  y = svadd_n_f64_m (big, y, M_LN2);
+  return svsel_f64 (svcmplt_n_f64 (pg, x, 1.), svdup_n_f64 (NAN), y);
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_nxf64_log1p and
+ * jbm_nxf64_copysign (svfloat64_t).
  *
  * \return function value (svfloat64_t).
  */
@@ -17691,13 +17719,19 @@ static inline svfloat64_t
 jbm_nxf64_atanh (const svbool_t pg,     ///< predicate.
                  const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  const svfloat64_t u = svdup_n_f64 (1.);
-  return
-    svmul_n_f64_x
-    (pg,
-     jbm_nxf64_log (pg,
-                    svdiv_f64_x (pg, svadd_f64_x (pg, u, x),
-                                 svsub_f64_x (pg, u, x))), 0.5);
+  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
+  const svfloat64_t y = svmul_n_f64_x (pg,
+                                       jbm_nxf64_log1p (pg,
+                                                        svdiv_f64_x (pg,
+                                                                     svadd_f64_x
+                                                                     (pg, ax,
+                                                                      ax),
+                                                                     svsubr_n_f64_x
+                                                                     (pg, ax,
+                                                                      1.))),
+                                       0.5);
+  return svsel_f64 (svcmpgt_n_f64 (pg, ax, 1.),
+                    svdup_n_f64 (NAN), jbm_nxf64_copysign (pg, y, x));
 }
 
 /**

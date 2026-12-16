@@ -3951,19 +3951,17 @@ static inline double
 jbm_f64_log2 (const double x)   ///< double number.
 {
   double y;
-  int e;
-  if (x < 0.)
+  int e, m;
+  if (__builtin_expect (x < 0., 0))
     return NAN;
-  if (x == 0.)
+  if (__builtin_expect (x == 0., 0))
     return -INFINITY;
-  if (!isfinite (x))
+  if (__builtin_expect (!isfinite (x), 0))
     return x;
   y = jbm_f64_frexp (x, &e);
-  if (y < M_SQRT1_2)
-    {
-      y *= 2.;
-      e -= 1;
-    }
+  m = y < M_SQRT1_2;
+  y += (float) m *y;
+  e -= m;
   return jbm_f64_log2wc (y - 1.) + (double) e;
 }
 
@@ -3987,6 +3985,54 @@ static inline double
 jbm_f64_log10 (const double x)  ///< double number.
 {
   return jbm_f64_log2 (x) * JBM_LOG10_2;
+}
+
+/**
+ * Function to calculate the function log2(1+x) using jbm_f64_log2wc,
+ * jbm_f64_log2 and jbm_f64_frexp (double).
+ *
+ * \return function value (double).
+ */
+static inline double
+jbm_f64_log2p1 (const double x) ///< double number.
+{
+  if (__builtin_expect (x >= (M_SQRT1_2 - 1.0) && x <= (M_SQRT2 - 1.0), 1))
+    return jbm_f64_log2wc (x);
+  if (__builtin_expect (x < -1., 0))
+    return NAN;
+  if (__builtin_expect (x == -1., 0))
+    return -INFINITY;
+  if (__builtin_expect (!isfinite (x), 0))
+    return x;
+  const double u = (x > 0x1p53) ? x : 1. + x;
+  int e, m;
+  double y = jbm_f64_frexp (u, &e);
+  m = y < M_SQRT1_2;
+  y += (double) m *y;
+  e -= m;
+  return jbm_f64_log2wc (y - 1.) + (double) e;
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_f64_log2p1 (double).
+ *
+ * \return function value (double).
+ */
+static inline double
+jbm_f64_log1p (const double x)  ///< double number.
+{
+  return jbm_f64_log2p1 (x) * M_LN2;
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_f64_log2p1 (double).
+ *
+ * \return function value (double).
+ */
+static inline double
+jbm_f64_log10p1 (const double x)        ///< double number.
+{
+  return jbm_f64_log2p1 (x) * JBM_LOG10_2;
 }
 
 /**
@@ -4329,7 +4375,10 @@ jbm_f64_asinh (const double x)  ///< double number.
   if (__builtin_expect (ax > 0x1p512, 0))
     y = jbm_f64_log (ax) + M_LN2;
   else
-    y = jbm_f64_log (ax + sqrt (ax * ax + 1.));
+    {
+      const double ax2 = ax * ax;
+      y = jbm_f64_log1p (ax + ax2 / (sqrt (ax2 + 1.) + 1.));
+    }
   return jbm_f64_copysign (y, x);
 }
 
@@ -4345,7 +4394,8 @@ jbm_f64_acosh (const double x)  ///< double number.
     return NAN;
   if (__builtin_expect (x > 0x1p512, 0))
     return jbm_f64_log (x) + M_LN2;
-  return jbm_f64_log (x + sqrt ((x - 1.) * (x + 1.)));
+  const double x1 = x - 1.;
+  return jbm_f64_log1p (x1 + sqrt (__builtin_fma (x1, x, x1)));
 }
 
 /**

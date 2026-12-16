@@ -7681,9 +7681,7 @@ static inline __m128
 jbm_4xf32_expm1 (const __m128 x)        ///< __m128 vector.
 {
   return
-    _mm_blendv_ps (_mm_sub_ps
-                   (jbm_4xf32_exp (x),
-                    _mm_set1_ps (1.f)),
+    _mm_blendv_ps (_mm_sub_ps (jbm_4xf32_exp (x), _mm_set1_ps (1.f)),
                    jbm_4xf32_expm1wc (x),
                    _mm_cmplt_ps (jbm_4xf32_abs (x),
                                  _mm_set1_ps (M_LN2f / 2.f)));
@@ -7710,20 +7708,35 @@ jbm_4xf32_log2wc (const __m128 x)       ///< __m128 vector.
 static inline __m128
 jbm_4xf32_log2 (const __m128 x) ///< __m128 vector.
 {
+  const __m128 v1 = _mm_set1_ps (1.f);
   const __m128 z = _mm_setzero_ps ();
-  __m128 y, m;
+#if JBM_AVX512
+  __m128 e = _mm_getexp_ps (x);
+  __m128 m = _mm_getmant_ps (x, _MM_MANT_NORM_1_2, _MM_MANT_SIGN_zero);
+  const __mmask8 gt = _mm_cmp_ps_mask (m, _mm_set1_ps (M_SQRT2f), _CMP_GT_OQ);
+  m = _mm_mask_mul_ps (m, gt, m, _mm_set1_ps (0.5f));
+  e = _mm_mask_add_ps (e, gt, e, v1);
+  const __m128
+    y = _mm_mask_mov_ps (_mm_add_ps (jbm_4xf32_log2wc (_mm_sub_ps (m, v1)), e),
+                         _mm_cmp_ps_mask (x, z, _CMP_EQ_OQ),
+                         _mm_set1_ps (-INFINITY));
+  return _mm_mask_mov_ps (y, _mm_cmp_ps_mask (x, z, _CMP_LT_OQ),
+                          _mm_set1_ps (NAN));
+#else
+  __m128 y;
   __m128i e;
   y = jbm_4xf32_frexp (x, &e);
-  m = _mm_cmplt_ps (y, _mm_set1_ps (M_SQRT1_2f));
+  const __m128 m = _mm_cmplt_ps (y, _mm_set1_ps (M_SQRT1_2f));
   y = _mm_add_ps (y, _mm_and_ps (m, y));
-  e = _mm_sub_epi32 (e, _mm_and_si128 ((__m128i) m, _mm_set1_epi32 (1)));
-  y =
-    _mm_add_ps (jbm_4xf32_log2wc
-                (_mm_sub_ps (y, _mm_set1_ps (1.f))), _mm_cvtepi32_ps (e));
+  e = _mm_add_epi32 (e, (__m128i) m);
+  y = _mm_add_ps (jbm_4xf32_log2wc (_mm_sub_ps (y, v1)), _mm_cvtepi32_ps (e));
   y = _mm_blendv_ps (y, _mm_set1_ps (-INFINITY), _mm_cmpeq_ps (x, z));
   y = _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmplt_ps (x, z));
-  y = _mm_blendv_ps (y, x, _mm_cmpeq_ps (x, _mm_set1_ps (INFINITY)));
-  return _mm_blendv_ps (y, x, _mm_cmpunord_ps (x, x));
+  return
+    _mm_blendv_ps (y, x,
+                   _mm_or_ps (_mm_cmpunord_ps (x, x),
+                              _mm_cmpeq_ps (x, _mm_set1_ps (INFINITY))));
+#endif
 }
 
 /**
@@ -7746,6 +7759,82 @@ static inline __m128
 jbm_4xf32_log10 (const __m128 x)        ///< __m128 vector.
 {
   return _mm_mul_ps (jbm_4xf32_log2 (x), _mm_set1_ps (JBM_LOG10_2f));
+}
+
+/**
+ * Function to calculate the function log2(1+x) using jbm_4xf32_log2wc
+ * (__m128).
+ *
+ * \return function value (__m128).
+ */
+static inline __m128
+jbm_4xf32_log2p1 (const __m128 x)       ///< __m128 vector.
+{
+  const __m128 v1 = _mm_set1_ps (1.f);
+  const __m128 vm1 = _mm_set1_ps (-1.f);
+#if JBM_AVX512
+  const __mmask8 in_wc
+    = _mm_cmp_ps_mask (x, _mm_set1_ps (M_SQRT1_2f - 1.f), _CMP_GE_OQ)
+    & _mm_cmp_ps_mask (x, _mm_set1_ps (M_SQRT2f - 1.f), _CMP_LE_OQ);
+  const __mmask8 huge = _mm_cmp_ps_mask (x, _mm_set1_ps (0x1p24f), _CMP_GT_OQ);
+  const __m128 u = _mm_mask_add_ps (x, ~huge, x, v1);
+  __m128 e = _mm_maskz_getexp_ps (~in_wc, u);
+  __m128 m = _mm_getmant_ps (u, _MM_MANT_NORM_1_2, _MM_MANT_SIGN_zero);
+  const __mmask8 gt = _mm_cmp_ps_mask (m, _mm_set1_ps (M_SQRT2f), _CMP_GT_OQ);
+  m = _mm_mask_mul_ps (m, gt, m, _mm_set1_ps (0.5f));
+  e = _mm_mask_add_ps (e, gt, e, v1);
+  e = _mm_maskz_mov_ps (~in_wc, e);
+  const __m128 arg = _mm_mask_blend_ps (in_wc, _mm_sub_ps (m, v1), x);
+  const __m128 y = _mm_mask_mov_ps (_mm_add_ps (jbm_4xf32_log2wc (arg), e),
+                                    _mm_cmp_ps_mask (x, vm1, _CMP_EQ_OQ),
+                                    _mm_set1_ps (-INFINITY));
+  return _mm_mask_mov_ps (y, _mm_cmp_ps_mask (x, vm1, _CMP_LT_OQ),
+                          _mm_set1_ps (NAN));
+#else
+  const __m128 in_wc
+    = _mm_and_ps (_mm_cmpge_ps (x, _mm_set1_ps (M_SQRT1_2f - 1.f)),
+                  _mm_cmple_ps (x, _mm_set1_ps (M_SQRT2f - 1.f)));
+  const __m128 huge = _mm_cmpgt_ps (x, _mm_set1_ps (0x1p24f));
+  const __m128 u = _mm_blendv_ps (_mm_add_ps (x, v1), x, huge);
+  __m128i ei;
+  __m128 m = jbm_4xf32_frexp (u, &ei);
+  const __m128 lt_sqrt = _mm_cmplt_ps (m, _mm_set1_ps (M_SQRT1_2f));
+  m = _mm_add_ps (m, _mm_and_ps (m, lt_sqrt));
+  ei = _mm_add_epi32 (ei, (__m128i) lt_sqrt);
+  const __m128 e = _mm_andnot_ps (in_wc, _mm_cvtepi32_ps (ei));
+  const __m128 arg = _mm_blendv_ps (_mm_sub_ps (m, v1), x, in_wc);
+  __m128 y = _mm_add_ps (jbm_4xf32_log2wc (arg), e);
+  y = _mm_blendv_ps (y, _mm_set1_ps (-INFINITY), _mm_cmpeq_ps (x, vm1));
+  y = _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmplt_ps (x, vm1));
+  return
+    _mm_blendv_ps (y, x,
+                   _mm_or_ps (_mm_cmpunord_ps (x, x),
+                              _mm_cmpeq_ps (x, _mm_set1_ps (INFINITY))));
+#endif
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_4xf32_log2p1
+ * (__m128).
+ *
+ * \return function value (__m128).
+ */
+static inline __m128
+jbm_4xf32_log1p (const __m128 x)        ///< __m128 vector.
+{
+  return _mm_mul_ps (jbm_4xf32_log2p1 (x), _mm_set1_ps (M_LN2f));
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_4xf32_log2p1
+ * (__m128).
+ *
+ * \return function value (__m128).
+ */
+static inline __m128
+jbm_4xf32_log10p1 (const __m128 x)      ///< __m128 vector.
+{
+  return _mm_mul_ps (jbm_4xf32_log2p1 (x), _mm_set1_ps (JBM_LOG10_2f));
 }
 
 /**
@@ -7823,14 +7912,25 @@ jbm_4xf32_trig (const __m128 x, ///< __m128 vector.
                 __m128i *q)     ///< quadrant (__m128i).
 {
   const __m128 r = _mm_round_ps (_mm_mul_ps (x, _mm_set1_ps (M_2_PIf)),
-                                 _MM_FROUND_TO_NEAREST_INT
-                                   | _MM_FROUND_NO_EXC);
-  const __m128 m = _mm_cmpgt_ps (jbm_4xf32_abs (r), _mm_set1_ps (0x1p22f));
-  const __m128 rc = _mm_andnot_ps (m, r);
+                                 _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
+#if JBM_AVX512
+  const __mmask8 m
+    = _mm_cmp_ps_mask (jbm_4xf32_abs (r), _mm_set1_ps (0x1p22f), _CMP_LE_OQ);
+  const __m128 rc = _mm_maskz_mov_ps (m, r);
   *q = _mm_cvtps_epi32 (rc);
   return
-    _mm_andnot_ps (m, _mm_fnmadd_ps (rc, JBM_4xF32_PI_2_LO,
+    _mm_maskz_mov_ps (m,
+                      _mm_fnmadd_ps (rc, JBM_4xF32_PI_2_LO,
                                      _mm_fnmadd_ps (rc, JBM_4xF32_PI_2_HI, x)));
+#else
+  const __m128 m = _mm_cmple_ps (jbm_4xf32_abs (r), _mm_set1_ps (0x1p22f));
+  const __m128 rc = _mm_and_ps (m, r);
+  *q = _mm_cvtps_epi32 (rc);
+  return
+    _mm_and_ps (m,
+                _mm_sub_ps (_mm_sub_ps (x, _mm_mul_ps (rc, JBM_4xF32_PI_2_HI)),
+                            _mm_mul_ps (rc, JBM_4xF32_PI_2_LO)));
+#endif
 }
 
 /**
@@ -7842,15 +7942,25 @@ jbm_4xf32_trig (const __m128 x, ///< __m128 vector.
 static inline __m128
 jbm_4xf32_sin (const __m128 x)  ///< __m128 vector.
 {
-  __m128 s, c;
+  __m128 s, c, y;
   __m128i q;
   jbm_4xf32_sincoswc (jbm_4xf32_trig (x, &q), &s, &c);
-  return
-    _mm_blendv_ps
-    (_mm_xor_ps (_mm_blendv_ps (s, c, (__m128) _mm_slli_epi32 (q, 31)),
-                 _mm_and_ps ((__m128) _mm_slli_epi32 (q, 30),
-                             _mm_set1_ps (-0.f))), _mm_sub_ps (x, x),
-     _mm_cmpeq_ps (jbm_4xf32_abs (x), _mm_set1_ps (INFINITY)));
+#if JBM_AVX512
+  y = _mm_mask_blend_ps (_mm_test_epi32_mask (q, _mm_set1_epi32 (1)), s, c);
+  y = (__m128)
+    _mm_mask_xor_epi32 ((__m128i) y,
+                        _mm_test_epi32_mask (q, _mm_set1_epi32 (2)),
+                        (__m128i) y,
+                        _mm_set1_epi32 ((int32_t) JBM_F32_BITS_SIGN));
+  return _mm_mask_mov_ps (y, _mm_fpclass_ps_mask (x, 0x99), _mm_set1_ps (NAN));
+#else
+  y = _mm_blendv_ps (s, c, (__m128) _mm_slli_epi32 (q, 31));
+  y = _mm_xor_ps (y,
+                  _mm_and_ps ((__m128) _mm_slli_epi32 (q, 30),
+                              _mm_set1_ps (-0.f)));
+  const __m128 diff = _mm_sub_ps (x, x);
+  return _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmpunord_ps (diff, diff));
+#endif
 }
 
 /**
@@ -7862,17 +7972,27 @@ jbm_4xf32_sin (const __m128 x)  ///< __m128 vector.
 static inline __m128
 jbm_4xf32_cos (const __m128 x)  ///< __m128 vector.
 {
-  const __m128i v1 = _mm_set1_epi32 (1);
-  __m128 s, c;
+  __m128 s, c, y;
   __m128i q;
   jbm_4xf32_sincoswc (jbm_4xf32_trig (x, &q), &s, &c);
-  return
-    _mm_blendv_ps
-    (_mm_xor_ps
-     (_mm_blendv_ps (c, s, (__m128) _mm_slli_epi32 (_mm_and_si128 (q, v1), 31)),
-      _mm_and_ps ((__m128) _mm_slli_epi32 (_mm_add_epi32 (q, v1), 30),
-                  _mm_set1_ps (-0.f))), _mm_sub_ps (x, x),
-     _mm_cmpeq_ps (jbm_4xf32_abs (x), _mm_set1_ps (INFINITY)));
+#if JBM_AVX512
+  y = _mm_mask_blend_ps (_mm_test_epi32_mask (q, _mm_set1_epi32 (1)), c, s);
+  y = (__m128)
+    _mm_mask_xor_epi32
+    ((__m128i) y,
+     _mm_test_epi32_mask (_mm_add_epi32 (q, _mm_set1_epi32 (1)),
+                          _mm_set1_epi32 (2)),
+     (__m128i) y, JBM_4xF32_BITS_SIGN);
+  return _mm_mask_mov_ps (y, _mm_fpclass_ps_mask (x, 0x99), _mm_set1_ps (NAN));
+#else
+  y = _mm_blendv_ps (c, s, (__m128) _mm_slli_epi32 (q, 31));
+  const __m128i q1 = _mm_add_epi32 (q, _mm_set1_epi32 (1));
+  y = _mm_xor_ps (y,
+                  _mm_and_ps ((__m128) _mm_slli_epi32 (q1, 30),
+                              _mm_set1_ps (-0.f)));
+  const __m128 diff = _mm_sub_ps (x, x);
+  return _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmpunord_ps (diff, diff));
+#endif
 }
 
 /**
@@ -7885,23 +8005,39 @@ jbm_4xf32_sincos (const __m128 x,
                   __m128 *s,    ///< pointer to the sin function value (__m128).
                   __m128 *c)    ///< pointer to the cos function value (__m128).
 {
-  const __m128 vn0 = _mm_set1_ps (-0.f);
-  const __m128 vnan = _mm_sub_ps (x, x);
-  const __m128 is_inf
-    = _mm_cmpeq_ps (jbm_4xf32_abs (x), _mm_set1_ps (INFINITY));
-  __m128 sr, cr, m;
+  const __m128i v1 = _mm_set1_epi32 (1);
+  const __m128 vnan = _mm_set1_ps (NAN);
+  __m128 sr, cr, ys, yc;
   __m128i q;
   jbm_4xf32_sincoswc (jbm_4xf32_trig (x, &q), &sr, &cr);
-  m = (__m128) _mm_slli_epi32 (q, 31);
-  *s = _mm_blendv_ps (_mm_xor_ps (_mm_blendv_ps (sr, cr, m),
-                                  _mm_and_ps ((__m128) _mm_slli_epi32 (q, 30),
-                                              vn0)), vnan, is_inf);
-  *c = _mm_blendv_ps
-    (_mm_xor_ps
-     (_mm_blendv_ps (cr, sr, m),
-      _mm_and_ps ((__m128)
-                  _mm_slli_epi32 (_mm_add_epi32 (q, _mm_set1_epi32 (1)), 30),
-                  vn0)), vnan, is_inf);
+#if JBM_AVX512
+  const __m128i v2 = _mm_set1_epi32 (2);
+  const __mmask8 bad = _mm_fpclass_ps_mask (x, 0x99);
+  const __mmask8 mo = _mm_test_epi32_mask (q, v1);
+  ys = _mm_mask_blend_ps (mo, sr, cr);
+  yc = _mm_mask_blend_ps (mo, cr, sr);
+  ys = (__m128)
+    _mm_mask_xor_epi32 ((__m128i) ys, _mm_test_epi32_mask (q, v2),
+                        (__m128i) ys, JBM_4xF32_BITS_SIGN);
+  yc = (__m128)
+    _mm_mask_xor_epi32 ((__m128i) yc,
+                        _mm_test_epi32_mask (_mm_add_epi32 (q, v1), v2),
+                        (__m128i) yc, JBM_4xF32_BITS_SIGN);
+  *s = _mm_mask_mov_ps (ys, bad, vnan);
+  *c = _mm_mask_mov_ps (yc, bad, vnan);
+#else
+  const __m128 vs = _mm_set1_ps (-0.f);
+  const __m128 diff = _mm_sub_ps (x, x);
+  const __m128 bad = _mm_cmpunord_ps (diff, diff);
+  const __m128 mo = (__m128) _mm_slli_epi32 (q, 31);
+  ys = _mm_blendv_ps (sr, cr, mo);
+  yc = _mm_blendv_ps (cr, sr, mo);
+  ys = _mm_xor_ps (ys, _mm_and_ps ((__m128) _mm_slli_epi32 (q, 30), vs));
+  const __m128i q1 = _mm_add_epi32 (q, _v1);
+  yc = _mm_xor_ps (yc, _mm_and_ps ((__m128) _mm_slli_epi32 (q1, 30), vs));
+  *s = _mm_blendv_ps (ys, vnan, bad);
+  *c = _mm_blendv_ps (yc, vnan, bad);
+#endif
 }
 
 /**
@@ -7916,10 +8052,16 @@ jbm_4xf32_tan (const __m128 x)  ///< __m128 vector.
   __m128 y;
   __m128i q;
   y = jbm_4xf32_tanwc (jbm_4xf32_trig (x, &q));
-  return
-    _mm_blendv_ps
-    (y, _mm_div_ps (_mm_set1_ps (-1.f), y),
-     (__m128) _mm_slli_epi32 (_mm_and_si128 (q, _mm_set1_epi32 (1)), 31));
+#if JBM_AVX512
+  const __mmask8 odd = _mm_test_epi32_mask (q, _mm_set1_epi32 (1));
+  y = _mm_mask_div_ps (y, odd, _mm_set1_ps (-1.f), y);
+  return _mm_mask_mov_ps (y, _mm_fpclass_ps_mask (x, 0x99), _mm_set1_ps (NAN));
+#else
+  const __m128 odd = (__m128) _mm_slli_epi32 (q, 31);
+  y = _mm_blendv_ps (y, _mm_div_ps (_mm_set1_ps (-1.f), y), odd);
+  const __m128 diff = _mm_sub_ps (x, x);
+  return _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmpunord_ps (diff, diff));
+#endif
 }
 
 /**
@@ -7967,11 +8109,7 @@ jbm_4xf32_atan2 (const __m128 y,        ///< __m128 y component.
   __m128 f, g;
   f = jbm_4xf32_atan (_mm_div_ps (y, x));
   g = _mm_add_ps (f, jbm_4xf32_copysign (_mm_set1_ps (M_PIf), y));
-  return
-    _mm_blendv_ps (f, g,
-                   _mm_and_ps (x,
-                               (__m128)
-                               _mm_set1_epi32 ((int) JBM_F32_BITS_SIGN)));
+  return _mm_blendv_ps (f, g, _mm_and_ps (x, (__m128) JBM_4xF32_BITS_SIGN));
 }
 
 /**
@@ -8058,43 +8196,85 @@ jbm_4xf32_tanh (const __m128 x) ///< __m128 vector.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_4xf32_log1p and
+ * jbm_4xf32_copysign (__m128).
  *
  * \return function value (__m128).
  */
 static inline __m128
 jbm_4xf32_asinh (const __m128 x)        ///< __m128 vector.
 {
-  return
-    jbm_4xf32_log (_mm_add_ps
-                   (x, _mm_sqrt_ps (_mm_fmadd_ps (x, x, _mm_set1_ps (1.f)))));
+  const __m128 ax = jbm_4xf32_abs (x);
+  const __m128 v1 = _mm_set1_ps (1.f);
+  const __m128 ax2 = _mm_mul_ps (ax, ax);
+  const __m128 d = _mm_add_ps (_mm_sqrt_ps (_mm_add_ps (ax2, v1)), v1);
+  const __m128 num = _mm_add_ps (ax, _mm_div_ps (ax2, d));
+#if JBM_AVX512
+  const __mmask8 big = _mm_cmp_ps_mask (ax, _mm_set1_ps (0x1p64f), _CMP_GT_OQ);
+  const __m128 arg = _mm_mask_blend_ps (big, num, ax);
+  __m128 y = jbm_4xf32_log1p (arg);
+  y = _mm_mask_add_ps (y, big, y, _mm_set1_ps (M_LN2f));
+#else
+  const __m128 big = _mm_cmpgt_ps (ax, _mm_set1_ps (0x1p64f));
+  const __m128 arg = _mm_blendv_ps (num, ax, big);
+  __m128 y = jbm_4xf32_log1p (arg);
+  y = _mm_add_ps (y, _mm_and_ps (big, _mm_set1_ps (M_LN2f)));
+#endif
+  return jbm_4xf32_copysign (y, x);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_4xf32_log1p
+ * (__m128).
  *
  * \return function value (__m128).
  */
 static inline __m128
 jbm_4xf32_acosh (const __m128 x)        ///< __m128 vector.
 {
-  return
-    jbm_4xf32_log (_mm_add_ps
-                   (x, _mm_sqrt_ps (_mm_fmsub_ps (x, x, _mm_set1_ps (1.f)))));
+  const __m128 v1 = _mm_set1_ps (1.f);
+  const __m128 t = _mm_sub_ps (x, v1);
+#if JBM_AVX512
+  const __m128 num = _mm_add_ps (t, _mm_sqrt_ps (_mm_fmadd_ps (t, x, t)));
+  const __mmask8 big = _mm_cmp_ps_mask (x, _mm_set1_ps (0x1p64f), _CMP_GT_OQ);
+  const __m128 arg = _mm_mask_blend_ps (big, num, x);
+  __m128 y = jbm_4xf32_log1p (arg);
+  y = _mm_mask_add_ps (y, big, y, _mm_set1_ps (M_LN2f));
+  return _mm_mask_mov_ps (y, _mm_cmp_ps_mask (x, v1, _CMP_LT_OQ),
+                          _mm_set1_ps (NAN));
+#else
+  const __m128 num
+    = _mm_add_ps (t, _mm_sqrt_ps (_mm_add_ps (_mm_mul_ps (t, x), t)));
+  const __m128 big = _mm_cmpgt_ps (x, _mm_set1_ps (0x1p64f));
+  const __m128 arg = _mm_blendv_ps (num, x, big);
+  __m128 y = jbm_4xf32_log1p (arg);
+  y = _mm_add_ps (y, _mm_and_ps (big, _mm_set1_ps (M_LN2f)));
+  return _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmplt_ps (x, v1));
+#endif
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_4xf32_log1p and
+ * jbm_4xf32_copysign (__m128).
  *
  * \return function value (__m128).
  */
 static inline __m128
 jbm_4xf32_atanh (const __m128 x)        ///< __m128 vector.
 {
-  const __m128 u = _mm_set1_ps (1.f);
-  return _mm_mul_ps (_mm_set1_ps (0.5f),
-                     jbm_4xf32_log (_mm_div_ps
-                                    (_mm_add_ps (u, x), _mm_sub_ps (u, x))));
+  const __m128 ax = jbm_4xf32_abs (x);
+  const __m128 v1 = _mm_set1_ps (1.f);
+  const __m128 y = _mm_mul_ps (_mm_set1_ps (0.5f),
+                               jbm_4xf32_log1p (_mm_div_ps (_mm_add_ps (ax, ax),
+                                                            _mm_sub_ps (v1,
+                                                                        ax))));
+  const __m128 res = jbm_4xf32_copysign (y, x);
+#if JBM_AVX512
+  return _mm_mask_mov_ps (res, _mm_cmp_ps_mask (ax, v1, _CMP_GT_OQ),
+                          _mm_set1_ps (NAN));
+#else
+  return _mm_blendv_ps (res, _mm_set1_ps (NAN), _mm_cmpgt_ps (ax, v1));
+#endif
 }
 
 /**
@@ -15874,9 +16054,7 @@ static inline __m128d
 jbm_2xf64_expm1 (const __m128d x)       ///< __m128d vector.
 {
   return
-    _mm_blendv_pd (_mm_sub_pd
-                   (jbm_2xf64_exp (x),
-                    _mm_set1_pd (1.)),
+    _mm_blendv_pd (_mm_sub_pd (jbm_2xf64_exp (x), _mm_set1_pd (1.)),
                    jbm_2xf64_expm1wc (x),
                    _mm_cmplt_pd (jbm_2xf64_abs (x), _mm_set1_pd (M_LN2 / 2.)));
 }
@@ -15902,20 +16080,37 @@ jbm_2xf64_log2wc (const __m128d x)      ///< __m128d vector \f$\in[0.5,1]\f$.
 static inline __m128d
 jbm_2xf64_log2 (const __m128d x)        ///< __m128d vector.
 {
+  const __m128d v1 = _mm_set1_pd (1.);
   const __m128d z = _mm_setzero_pd ();
-  __m128d y, m;
+#if JBM_AVX512
+  __m128d e = _mm_getexp_pd (x);
+  __m128d m = _mm_getmant_pd (x, _MM_MANT_NORM_1_2, _MM_MANT_SIGN_zero);
+  const __mmask8 gt = _mm_cmp_pd_mask (m, _mm_set1_pd (M_SQRT2), _CMP_GT_OQ);
+  m = _mm_mask_mul_pd (m, gt, m, _mm_set1_pd (0.5));
+  e = _mm_mask_add_pd (e, gt, e, v1);
+  const __m128d y
+    = _mm_mask_mov_pd (_mm_add_pd (jbm_2xf64_log2wc (_mm_sub_pd (m, v1)), e),
+                       _mm_cmp_pd_mask (x, z, _CMP_EQ_OQ),
+                       _mm_set1_pd (-INFINITY));
+  return _mm_mask_mov_pd (y, _mm_cmp_pd_mask (x, z, _CMP_LT_OQ),
+                          _mm_set1_pd (NAN));
+#else
+  __m128d y;
   __m128i e;
   y = jbm_2xf64_frexp (x, &e);
-  m = _mm_cmplt_pd (y, _mm_set1_pd (M_SQRT1_2));
+  const __m128d m = _mm_cmplt_pd (y, _mm_set1_pd (M_SQRT1_2));
   y = _mm_add_pd (y, _mm_and_pd (m, y));
-  e = _mm_sub_epi64 (e, _mm_and_si128 ((__m128i) m, _mm_set1_epi64x (1ll)));
-  y =
-    _mm_add_pd (jbm_2xf64_log2wc
-                (_mm_sub_pd (y, _mm_set1_pd (1.))), _mm_cvtepi64_pd (e));
+  e = _mm_add_epi64 (e, (__m128i) m);
+  const __m128i pack = _mm_shuffle_epi32 (e, _MM_SHUFFLE (3, 1, 2, 0));
+  y = _mm_add_pd (jbm_2xf64_log2wc (_mm_sub_pd (y, v1)),
+                  _mm_cvtepi32_pd (pack));
   y = _mm_blendv_pd (y, _mm_set1_pd (-INFINITY), _mm_cmpeq_pd (x, z));
   y = _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmplt_pd (x, z));
-  y = _mm_blendv_pd (y, x, _mm_cmpeq_pd (x, _mm_set1_pd (INFINITY)));
-  return _mm_blendv_pd (y, x, _mm_cmpunord_pd (x, x));
+  return
+    _mm_blendv_pd (y, x,
+                   _mm_or_pd (_mm_cmpunord_pd (x, x),
+                              _mm_cmpeq_pd (x, _mm_set1_pd (INFINITY))));
+#endif
 }
 
 /**
@@ -15938,6 +16133,83 @@ static inline __m128d
 jbm_2xf64_log10 (const __m128d x)       ///< __m128d vector.
 {
   return _mm_mul_pd (jbm_2xf64_log2 (x), _mm_set1_pd (JBM_LOG10_2));
+}
+
+/**
+ * Function to calculate the function log2(1+x) using jbm_2xf64_log2wc
+ * (__m128d).
+ *
+ * \return function value (__m128d).
+ */
+static inline __m128d
+jbm_2xf64_log2p1 (const __m128d x)      ///< __m128d vector.
+{
+  const __m128d v1 = _mm_set1_pd (1.);
+  const __m128d vm1 = _mm_set1_pd (-1.);
+#if JBM_AVX512
+  const __mmask8 in_wc
+    = _mm_cmp_pd_mask (x, _mm_set1_pd (M_SQRT1_2 - 1.0), _CMP_GE_OQ)
+    & _mm_cmp_pd_mask (x, _mm_set1_pd (M_SQRT2 - 1.0), _CMP_LE_OQ);
+  const __mmask8 huge = _mm_cmp_pd_mask (x, _mm_set1_pd (0x1p53), _CMP_GT_OQ);
+  const __m128d u = _mm_mask_add_pd (x, ~huge, x, v1);
+  __m128d e = _mm_getexp_pd (u);
+  __m128d m = _mm_getmant_pd (u, _MM_MANT_NORM_1_2, _MM_MANT_SIGN_zero);
+  const __mmask8 gt = _mm_cmp_pd_mask (m, _mm_set1_pd (M_SQRT2), _CMP_GT_OQ);
+  m = _mm_mask_mul_pd (m, gt, m, _mm_set1_pd (0.5));
+  e = _mm_mask_add_pd (e, gt, e, v1);
+  e = _mm_maskz_mov_pd (~in_wc, e);
+  const __m128d arg = _mm_mask_blend_pd (in_wc, _mm_sub_pd (m, v1), x);
+  const __m128d y = _mm_mask_mov_pd (_mm_add_pd (jbm_2xf64_log2wc (arg), e),
+                                     _mm_cmp_pd_mask (x, vm1, _CMP_EQ_OQ),
+                                     _mm_set1_pd (-INFINITY));
+  return _mm_mask_mov_pd (y, _mm_cmp_pd_mask (x, vm1, _CMP_LT_OQ),
+                          _mm_set1_pd (NAN));
+#else
+  const __m128d in_wc
+    = _mm_and_pd (_mm_cmpge_pd (x, _mm_set1_pd (M_SQRT1_2 - 1.)),
+                  _mm_cmple_pd (x, _mm_set1_pd (M_SQRT2 - 1.)));
+  const __m128d huge = _mm_cmpgt_pd (x, _mm_set1_pd (0x1p53));
+  const __m128d u = _mm_blendv_pd (_mm_add_pd (x, v1), x, huge);
+  __m128i ei;
+  __m128d m = jbm_2xf64_frexp (u, &ei);
+  const __m128d lt_sqrt = _mm_cmplt_pd (m, _mm_set1_pd (M_SQRT1_2));
+  m = _mm_add_pd (m, _mm_and_pd (m, lt_sqrt));
+  ei = _mm_add_epi64 (ei, (__m128i) lt_sqrt);
+  const __m128i pack = _mm_shuffle_epi32 (ei, _MM_SHUFFLE (3, 1, 2, 0));
+  const __m128d e = _mm_andnot_pd (in_wc, _mm_cvtepi32_pd (pack));
+  const __m128d arg = _mm_blendv_pd (_mm_sub_pd (m, v1), x, in_wc);
+  __m128d y = _mm_add_pd (jbm_2xf64_log2wc (arg), e);
+  y = _mm_blendv_pd (y, _mm_set1_pd (-INFINITY), _mm_cmpeq_pd (x, vm1));
+  y = _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmplt_pd (x, vm1));
+  return
+    _mm_blendv_pd (y, x,
+                   _mm_or_pd (_mm_cmpunord_pd (x, x),
+                              _mm_cmpeq_pd (x, _mm_set1_pd (INFINITY))));
+#endif
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_2xf64_log2p1
+ * (__m128d).
+ *
+ * \return function value (__m128d).
+ */
+static inline __m128d
+jbm_2xf64_log1p (const __m128d x)       ///< __m128d vector.
+{
+  return _mm_mul_pd (jbm_2xf64_log2p1 (x), _mm_set1_pd (M_LN2));
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_2xf64_log2p1
+ * (__m128d).
+ *
+ * \return function value (__m128d).
+ */
+static inline __m128d
+jbm_2xf64_log10p1 (const __m128d x)     ///< __m128d vector.
+{
+  return _mm_mul_pd (jbm_2xf64_log2p1 (x), _mm_set1_pd (JBM_LOG10_2));
 }
 
 /**
@@ -16017,19 +16289,27 @@ jbm_2xf64_trig (const __m128d x,        ///< __m128d vector.
                 __m128i *q)     ///< quadrant (__m128i).
 {
   const __m128d r = _mm_round_pd (_mm_mul_pd (x, _mm_set1_pd (M_2_PI)),
-                                  _MM_FROUND_TO_NEAREST_INT
-                                    | _MM_FROUND_NO_EXC);
-  const __m128d m
-    = _mm_cmpgt_pd (jbm_2xf64_abs (r), _mm_set1_pd (0x1p51));
-  const __m128d rc = _mm_andnot_pd (m, r);
+                                  _MM_FROUND_TO_NEAREST_INT |
+                                  _MM_FROUND_NO_EXC);
 #if JBM_AVX512
+  const __mmask8 m
+    = _mm_cmp_pd_mask (jbm_2xf64_abs (r), _mm_set1_pd (0x1p51), _CMP_LE_OQ);
+  const __m128d rc = _mm_maskz_mov_pd (m, r);
   *q = _mm_cvtpd_epi64 (rc);
-#else
-  *q = _mm_cvtepi32_epi64 (_mm_cvtpd_epi32 (rc));
-#endif
   return
-    _mm_andnot_pd (m, _mm_fnmadd_pd (rc, JBM_2xF64_PI_2_HI,
-                                     _mm_fnmadd_pd (rc, JBM_2xF64_PI_2_LO, x)));
+    _mm_maskz_mov_pd (m,
+                      _mm_fnmadd_pd (rc, JBM_2xF64_PI_2_LO,
+                                     _mm_fnmadd_pd (rc, JBM_2xF64_PI_2_HI, x)));
+#else
+  // Límite 0x1p30 en SSE4.2 puro para evitar overflow en _mm_cvtpd_epi32
+  const __m128d m = _mm_cmple_pd (jbm_2xf64_abs (r), _mm_set1_pd (0x1p30));
+  const __m128d rc = _mm_and_pd (m, r);
+  *q = _mm_cvtepi32_epi64 (_mm_cvtpd_epi32 (rc));
+  return
+    _mm_and_pd (m,
+                _mm_sub_pd (_mm_sub_pd (x, _mm_mul_pd (rc, JBM_2xF64_PI_2_HI)),
+                            _mm_mul_pd (rc, JBM_2xF64_PI_2_LO)));
+#endif
 }
 
 /**
@@ -16041,15 +16321,25 @@ jbm_2xf64_trig (const __m128d x,        ///< __m128d vector.
 static inline __m128d
 jbm_2xf64_sin (const __m128d x) ///< __m128d vector.
 {
-  __m128d s, c;
+  __m128d s, c, y;
   __m128i q;
   jbm_2xf64_sincoswc (jbm_2xf64_trig (x, &q), &s, &c);
-  return
-    _mm_blendv_pd
-    (_mm_xor_pd (_mm_blendv_pd (s, c, (__m128d) _mm_slli_epi64 (q, 63)),
-                 _mm_and_pd ((__m128d) _mm_slli_epi64 (q, 62),
-                             _mm_set1_pd (-0.f))), _mm_sub_pd (x, x),
-     _mm_cmpeq_pd (jbm_2xf64_abs (x), _mm_set1_pd (INFINITY)));
+#if JBM_AVX512
+  y = _mm_mask_blend_pd (_mm_test_epi64_mask (q, _mm_set1_epi64x (1)), s, c);
+  y = (__m128d)
+    _mm_mask_xor_epi64 ((__m128i) y,
+                        _mm_test_epi64_mask (q, _mm_set1_epi64x (2)),
+                        (__m128i) y, JBM_2xF64_BITS_SIGN);
+  return _mm_mask_mov_pd (y, _mm_fpclass_pd_mask (x, 0x99), _mm_set1_pd (NAN));
+#else
+  y = _mm_blendv_pd (s, c, (__m128d) _mm_slli_epi64 (q, 63));
+  y = _mm_xor_pd (y,
+                  _mm_and_pd ((__m128d) _mm_slli_epi64 (q, 62),
+                              _mm_set1_pd (-0.)));
+  const __m128d diff = _mm_sub_pd (x, x);
+  const __m128d bad = _mm_cmpunord_pd (diff, diff);
+  return _mm_blendv_pd (y, _mm_set1_pd (NAN), bad);
+#endif
 }
 
 /**
@@ -16061,18 +16351,27 @@ jbm_2xf64_sin (const __m128d x) ///< __m128d vector.
 static inline __m128d
 jbm_2xf64_cos (const __m128d x) ///< __m128d vector.
 {
-  const __m128i v1 = _mm_set1_epi64x (1ll);
-  __m128d s, c;
+  __m128d s, c, y;
   __m128i q;
   jbm_2xf64_sincoswc (jbm_2xf64_trig (x, &q), &s, &c);
-  return
-    _mm_blendv_pd
-    (_mm_xor_pd
-     (_mm_blendv_pd (c, s,
-                     (__m128d) _mm_slli_epi64 (_mm_and_si128 (q, v1), 63)),
-      _mm_and_pd ((__m128d) _mm_slli_epi64 (_mm_add_epi64 (q, v1), 62),
-                  _mm_set1_pd (-0.))), _mm_sub_pd (x, x),
-     _mm_cmpeq_pd (jbm_2xf64_abs (x), _mm_set1_pd (INFINITY)));
+#if JBM_AVX512
+  y = _mm_mask_blend_pd (_mm_test_epi64_mask (q, _mm_set1_epi64x (1)), c, s);
+  y = (__m128d)
+    _mm_mask_xor_epi64
+    ((__m128i) y,
+     _mm_test_epi64_mask (_mm_add_epi64 (q, _mm_set1_epi64x (1)),
+                          _mm_set1_epi64x (2)),
+     (__m128i) y, JBM_2xF64_BITS_SIGN);
+  return _mm_mask_mov_pd (y, _mm_fpclass_pd_mask (x, 0x99), _mm_set1_pd (NAN));
+#else
+  y = _mm_blendv_pd (c, s, (__m128d) _mm_slli_epi64 (q, 63));
+  const __m128i q1 = _mm_add_epi64 (q, _mm_set1_epi64x (1));
+  y = _mm_xor_pd (y,
+                  _mm_and_pd ((__m128d) _mm_slli_epi64 (q1, 62),
+                              _mm_set1_pd (-0.)));
+  const __m128d diff = _mm_sub_pd (x, x);
+  return _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmpunord_pd (diff, diff));
+#endif
 }
 
 /**
@@ -16085,23 +16384,39 @@ jbm_2xf64_sincos (const __m128d x,
                   __m128d *s,   ///< pointer to the f64 function value (__m128d).
                   __m128d *c)   ///< pointer to the f64 function value (__m128d).
 {
-  const __m128d vn0 = _mm_set1_pd (-0.f);
-  const __m128d vnan = _mm_sub_pd (x, x);
-  const __m128d is_inf
-    = _mm_cmpeq_pd (jbm_2xf64_abs (x), _mm_set1_pd (INFINITY));
-  __m128d sr, cr, m;
+  const __m128i v1 = _mm_set1_epi64x (1);
+  const __m128d vnan = _mm_set1_pd (NAN);
+  __m128d sr, cr, ys, yc;
   __m128i q;
   jbm_2xf64_sincoswc (jbm_2xf64_trig (x, &q), &sr, &cr);
-  m = (__m128d) _mm_slli_epi64 (q, 63);
-  *s = _mm_blendv_pd (_mm_xor_pd (_mm_blendv_pd (sr, cr, m),
-                                  _mm_and_pd ((__m128d) _mm_slli_epi64 (q, 62),
-                                              vn0)), vnan, is_inf);
-  *c = _mm_blendv_pd
-    (_mm_xor_pd
-     (_mm_blendv_pd (cr, sr, m),
-      _mm_and_pd ((__m128d)
-                  _mm_slli_epi64 (_mm_add_epi64 (q, _mm_set1_epi64x (1ll)), 62),
-                  vn0)), vnan, is_inf);
+#if JBM_AVX512
+  const __m128i v2 = _mm_set1_epi64x (2);
+  const __mmask8 bad = _mm_fpclass_pd_mask (x, 0x99);
+  const __mmask8 mo = _mm_test_epi64_mask (q, v1);
+  ys = _mm_mask_blend_pd (mo, sr, cr);
+  yc = _mm_mask_blend_pd (mo, cr, sr);
+  ys = (__m128d)
+    _mm_mask_xor_epi64 ((__m128i) ys, _mm_test_epi64_mask (q, v2),
+                        (__m128i) ys, JBM_2xF64_BITS_SIGN);
+  yc = (__m128d)
+    _mm_mask_xor_epi64 ((__m128i) yc,
+                        _mm_test_epi64_mask (_mm_add_epi64 (q, v1), v2),
+                        (__m128i) yc, JBM_2xF64_BITS_SIGN);
+  *s = _mm_mask_mov_pd (ys, bad, vnan);
+  *c = _mm_mask_mov_pd (yc, bad, vnan);
+#else
+  const __m128d vs = _mm_set1_pd (-0.);
+  const __m128d diff = _mm_sub_pd (x, x);
+  const __m128d bad = _mm_cmpunord_pd (diff, diff);
+  const __m128d mo = (__m128d) _mm_slli_epi64 (q, 63);
+  ys = _mm_blendv_pd (sr, cr, mo);
+  yc = _mm_blendv_pd (cr, sr, mo);
+  ys = _mm_xor_pd (ys, _mm_and_pd ((__m128d) _mm_slli_epi64 (q, 62), vs));
+  const __m128i q1 = _mm_add_epi64 (q, v1);
+  yc = _mm_xor_pd (yc, _mm_and_pd ((__m128d) _mm_slli_epi64 (q1, 62), vs));
+  *s = _mm_blendv_pd (ys, vnan, bad);
+  *c = _mm_blendv_pd (yc, vnan, bad);
+#endif
 }
 
 /**
@@ -16116,10 +16431,17 @@ jbm_2xf64_tan (const __m128d x) ///< __m128d vector.
   __m128d y;
   __m128i q;
   y = jbm_2xf64_tanwc (jbm_2xf64_trig (x, &q));
-  return
-    _mm_blendv_pd
-    (y, _mm_div_pd (_mm_set1_pd (-1.), y),
-     (__m128d) _mm_slli_epi64 (_mm_and_si128 (q, _mm_set1_epi64x (1)), 63ll));
+#if JBM_AVX512
+  const __mmask8 odd = _mm_test_epi64_mask (q, _mm_set1_epi64x (1));
+  y = _mm_mask_div_pd (y, odd, _mm_set1_pd (-1.), y);
+  return _mm_mask_mov_pd (y, _mm_fpclass_pd_mask (x, 0x99), _mm_set1_pd (NAN));
+#else
+  const __m128d odd = (__m128d) _mm_slli_epi64 (q, 63);
+  y = _mm_blendv_pd (y, _mm_div_pd (_mm_set1_pd (-1.), y), odd);
+  const __m128d diff = _mm_sub_pd (x, x);
+  const __m128d bad =
+    return _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmpunord_pd (diff, diff));
+#endif
 }
 
 /**
@@ -16167,12 +16489,7 @@ jbm_2xf64_atan2 (const __m128d y,       ///< __m128d y component.
   __m128d f, g;
   f = jbm_2xf64_atan (_mm_div_pd (y, x));
   g = _mm_add_pd (f, jbm_2xf64_copysign (_mm_set1_pd (M_PI), y));
-  return
-    _mm_blendv_pd (f, g,
-                   _mm_and_pd (x,
-                               (__m128d)
-                               _mm_set1_epi64x
-                               ((long long int) JBM_F64_BITS_SIGN)));
+  return _mm_blendv_pd (f, g, _mm_and_pd (x, (__m128d) JBM_2xF64_BITS_SIGN));
 }
 
 /**
@@ -16261,43 +16578,85 @@ jbm_2xf64_tanh (const __m128d x)        ///< __m128d vector.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_2xf64_log1p and
+ * jbm_2xf64_copysign (__m128d).
  *
  * \return function value (__m128d).
  */
 static inline __m128d
 jbm_2xf64_asinh (const __m128d x)       ///< __m128d vector.
 {
-  return
-    jbm_2xf64_log (_mm_add_pd
-                   (x, _mm_sqrt_pd (_mm_fmadd_pd (x, x, _mm_set1_pd (1.)))));
+  const __m128d ax = jbm_2xf64_abs (x);
+  const __m128d v1 = _mm_set1_pd (1.0);
+  const __m128d ax2 = _mm_mul_pd (ax, ax);
+  const __m128d d = _mm_add_pd (_mm_sqrt_pd (_mm_add_pd (ax2, v1)), v1);
+  const __m128d num = _mm_add_pd (ax, _mm_div_pd (ax2, d));
+#if JBM_AVX512
+  const __mmask8 big = _mm_cmp_pd_mask (ax, _mm_set1_pd (0x1p512), _CMP_GT_OQ);
+  const __m128d arg = _mm_mask_blend_pd (big, num, ax);
+  __m128d y = jbm_2xf64_log1p (arg);
+  y = _mm_mask_add_pd (y, big, y, _mm_set1_pd (M_LN2));
+#else
+  const __m128d big = _mm_cmpgt_pd (ax, _mm_set1_pd (0x1p512));
+  const __m128d arg = _mm_blendv_pd (num, ax, big);
+  __m128d y = jbm_2xf64_log1p (arg);
+  y = _mm_add_pd (y, _mm_and_pd (big, _mm_set1_pd (M_LN2)));
+#endif
+  return jbm_2xf64_copysign (y, x);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_2xf64_log1p
+ * (__m128d).
  *
  * \return function value (__m128d).
  */
 static inline __m128d
 jbm_2xf64_acosh (const __m128d x)       ///< __m128d vector.
 {
-  return
-    jbm_2xf64_log (_mm_add_pd
-                   (x, _mm_sqrt_pd (_mm_fmsub_pd (x, x, _mm_set1_pd (1.)))));
+  const __m128d v1 = _mm_set1_pd (1.0);
+  const __m128d t = _mm_sub_pd (x, v1);
+#if JBM_AVX512
+  const __m128d num = _mm_add_pd (t, _mm_sqrt_pd (_mm_fmadd_pd (t, x, t)));
+  const __mmask8 big = _mm_cmp_pd_mask (x, _mm_set1_pd (0x1p512), _CMP_GT_OQ);
+  const __m128d arg = _mm_mask_blend_pd (big, num, x);
+  __m128d y = jbm_2xf64_log1p (arg);
+  y = _mm_mask_add_pd (y, big, y, _mm_set1_pd (M_LN2));
+  return _mm_mask_mov_pd (y, _mm_cmp_pd_mask (x, v1, _CMP_LT_OQ),
+                          _mm_set1_pd (NAN));
+#else
+  const __m128d num
+    = _mm_add_pd (t, _mm_sqrt_pd (_mm_add_pd (_mm_mul_pd (t, x), t)));
+  const __m128d big = _mm_cmpgt_pd (x, _mm_set1_pd (0x1p512));
+  const __m128d arg = _mm_blendv_pd (num, x, big);
+  __m128d y = jbm_2xf64_log1p (arg);
+  y = _mm_add_pd (y, _mm_and_pd (big, _mm_set1_pd (M_LN2)));
+  return _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmplt_pd (x, v1));
+#endif
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_2xf64_log1p and
+ * jbm_2xf64_copysign (__m128d).
  *
  * \return function value (__m128d).
  */
 static inline __m128d
 jbm_2xf64_atanh (const __m128d x)       ///< __m128d vector.
 {
-  const __m128d u = _mm_set1_pd (1.);
-  return _mm_mul_pd (_mm_set1_pd (0.5),
-                     jbm_2xf64_log (_mm_div_pd
-                                    (_mm_add_pd (u, x), _mm_sub_pd (u, x))));
+  const __m128d ax = jbm_2xf64_abs (x);
+  const __m128d v1 = _mm_set1_pd (1.0);
+  const __m128d y = _mm_mul_pd (_mm_set1_pd (0.5),
+                                jbm_2xf64_log1p (_mm_div_pd
+                                                 (_mm_add_pd (ax, ax),
+                                                  _mm_sub_pd (v1, ax))));
+  const __m128d res = jbm_2xf64_copysign (y, x);
+#if JBM_AVX512
+  return _mm_mask_mov_pd (res, _mm_cmp_pd_mask (ax, v1, _CMP_GT_OQ),
+                          _mm_set1_pd (NAN));
+#else
+  return _mm_blendv_pd (res, _mm_set1_pd (NAN), _mm_cmpgt_pd (ax, v1));
+#endif
 }
 
 /**

@@ -7720,45 +7720,67 @@ jbm_4xf32_tanh (const float32x4_t x)    ///< float32x4_t number.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_4xf32_log1p and
+ * jbm_4xf32_copysign (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
 static inline float32x4_t
-jbm_4xf32_asinh (const float32x4_t x)   ///< float32x4_t number.
+jbm_4xf32_asinh (const float32x4_t x)   ///< float32x4_t vector.
 {
-  return
-    jbm_4xf32_log (vaddq_f32
-                   (x, vsqrtq_f32 (vmlaq_f32 (vdupq_n_f32 (1.f), x, x))));
+  const float32x4_t ax = jbm_4xf32_abs (x);
+  const float32x4_t v1 = vdupq_n_f32 (1.f);
+  const uint32x4_t big = vcgtq_f32 (ax, vdupq_n_f32 (0x1p64f));
+  const float32x4_t ax2 = vmulq_f32 (ax, ax);
+  const float32x4_t d = vaddq_f32 (vsqrtq_f32 (vaddq_f32 (ax2, v1)), v1);
+  const float32x4_t num = vaddq_f32 (ax, vdivq_f32 (ax2, d));
+  const float32x4_t arg = vbslq_f32 (big, ax, num);
+  float32x4_t y = jbm_4xf32_log1p (arg);
+  y = vaddq_f32 (y,
+                 vreinterpretq_f32_u32
+                 (vandq_u32
+                  (big, vreinterpretq_u32_f32 (vdupq_n_f32 (M_LN2f)))));
+  return jbm_4xf32_copysign (y, x);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_4xf32_log1p
+ * (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
 static inline float32x4_t
-jbm_4xf32_acosh (const float32x4_t x)   ///< float32x4_t number.
+jbm_4xf32_acosh (const float32x4_t x)   ///< float32x4_t vector.
 {
-  return
-    jbm_4xf32_log
-    (vaddq_f32 (x, vsqrtq_f32 (jbm_4xf32_opposite (vmlsq_f32 (vdupq_n_f32 (1.f),
-                                                              x, x)))));
+  const float32x4_t v1 = vdupq_n_f32 (1.f);
+  const uint32x4_t big = vcgtq_f32 (x, vdupq_n_f32 (0x1p64f));
+  const float32x4_t t = vsubq_f32 (x, v1);
+  const float32x4_t num = vaddq_f32 (t, vsqrtq_f32 (vfmaq_f32 (t, t, x)));
+  const float32x4_t arg = vbslq_f32 (big, x, num);
+  float32x4_t y = jbm_4xf32_log1p (arg);
+  y = vaddq_f32 (y,
+                 vreinterpretq_f32_u32
+                 (vandq_u32
+                  (big, vreinterpretq_u32_f32 (vdupq_n_f32 (M_LN2f)))));
+  return vbslq_f32 (vcltq_f32 (x, v1), vdupq_n_f32 (NAN), y);
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_4xf32_log1p and
+ * jbm_4xf32_copysign (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
 static inline float32x4_t
-jbm_4xf32_atanh (const float32x4_t x)   ///< float32x4_t number.
+jbm_4xf32_atanh (const float32x4_t x)   ///< float32x4_t vector.
 {
-  float32x4_t u;
-  u = vdupq_n_f32 (1.f);
-  return vmulq_f32 (vdupq_n_f32 (0.5f),
-                    jbm_4xf32_log (vdivq_f32 (vaddq_f32 (u, x),
-                                              vsubq_f32 (u, x))));
+  const float32x4_t ax = jbm_4xf32_abs (x);
+  const float32x4_t v1 = vdupq_n_f32 (1.f);
+  const float32x4_t y
+    = vmulq_n_f32 (jbm_4xf32_log1p (vdivq_f32 (vaddq_f32 (ax, ax),
+                                               vsubq_f32 (v1, ax))), 0.5f);
+  return vbslq_f32 (vcgtq_f32 (ax, v1), vdupq_n_f32 (NAN),
+                    jbm_4xf32_copysign (y, x));
 }
 
 /**
@@ -15556,45 +15578,67 @@ jbm_2xf64_tanh (const float64x2_t x)    ///< float64x2_t number.
 }
 
 /**
- * Function to calculate the function asinh(x).
+ * Function to calculate the function asinh(x) using jbm_2xf64_log1p and
+ * jbm_2xf64_copysign (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
 static inline float64x2_t
-jbm_2xf64_asinh (const float64x2_t x)   ///< float64x2_t number.
+jbm_2xf64_asinh (const float64x2_t x)   ///< float64x2_t vector.
 {
-  return
-    jbm_2xf64_log (vaddq_f64
-                   (x, vsqrtq_f64 (vmlaq_f64 (vdupq_n_f64 (1.), x, x))));
+  const float64x2_t ax = jbm_2xf64_abs (x);
+  const float64x2_t v1 = vdupq_n_f64 (1.);
+  const uint64x2_t big = vcgtq_f64 (ax, vdupq_n_f64 (0x1p512));
+  const float64x2_t ax2 = vmulq_f64 (ax, ax);
+  const float64x2_t d = vaddq_f64 (vsqrtq_f64 (vaddq_f64 (ax2, v1)), v1);
+  const float64x2_t num = vaddq_f64 (ax, vdivq_f64 (ax2, d));
+  const float64x2_t arg = vbslq_f64 (big, ax, num);
+  float64x2_t y = jbm_2xf64_log1p (arg);
+  y = vaddq_f64 (y,
+                 vreinterpretq_f64_u64
+                 (vandq_u64 (big,
+                             vreinterpretq_u64_f64 (vdupq_n_f64 (M_LN2)))));
+  return jbm_2xf64_copysign (y, x);
 }
 
 /**
- * Function to calculate the function acosh(x).
+ * Function to calculate the function acosh(x) using jbm_2xf64_log1p
+ * (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
 static inline float64x2_t
-jbm_2xf64_acosh (const float64x2_t x)   ///< float64x2_t number.
+jbm_2xf64_acosh (const float64x2_t x)   ///< float64x2_t vector.
 {
-  return
-    jbm_2xf64_log
-    (vaddq_f64
-     (x, vsqrtq_f64 (jbm_2xf64_opposite (vmlsq_f64 (vdupq_n_f64 (1.), x, x)))));
+  const float64x2_t v1 = vdupq_n_f64 (1.);
+  const uint64x2_t big = vcgtq_f64 (x, vdupq_n_f64 (0x1p512));
+  const float64x2_t t = vsubq_f64 (x, v1);
+  const float64x2_t num = vaddq_f64 (t, vsqrtq_f64 (vfmaq_f64 (t, t, x)));
+  const float64x2_t arg = vbslq_f64 (big, x, num);
+  float64x2_t y = jbm_2xf64_log1p (arg);
+  y = vaddq_f64 (y,
+                 vreinterpretq_f64_u64
+                 (vandq_u64
+                  (big, vreinterpretq_u64_f64 (vdupq_n_f64 (M_LN2)))));
+  return vbslq_f64 (vcltq_f64 (x, v1), vdupq_n_f64 (NAN), y);
 }
 
 /**
- * Function to calculate the function atanh(x).
+ * Function to calculate the function atanh(x) using jbm_2xf64_log1p and
+ * jbm_2xf64_copysign (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
 static inline float64x2_t
-jbm_2xf64_atanh (const float64x2_t x)   ///< float64x2_t number.
+jbm_2xf64_atanh (const float64x2_t x)   ///< float64x2_t vector.
 {
-  float64x2_t u;
-  u = vdupq_n_f64 (1.);
-  return vmulq_f64 (vdupq_n_f64 (0.5),
-                    jbm_2xf64_log (vdivq_f64 (vaddq_f64 (u, x),
-                                              vsubq_f64 (u, x))));
+  const float64x2_t ax = jbm_2xf64_abs (x);
+  const float64x2_t v1 = vdupq_n_f64 (1.);
+  const float64x2_t y
+    = vmulq_n_f64 (jbm_2xf64_log1p (vdivq_f64 (vaddq_f64 (ax, ax),
+                                               vsubq_f64 (v1, ax))), 0.5);
+  return vbslq_f64 (vcgtq_f64 (ax, v1), vdupq_n_f64 (NAN),
+                    jbm_2xf64_copysign (y, x));
 }
 
 /**

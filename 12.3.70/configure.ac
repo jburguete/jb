@@ -1,6 +1,6 @@
 # Header
 AC_PREREQ([2.69])
-AC_INIT([jb],[12.3.69],[https://github.com/jburguete/jb])
+AC_INIT([jb],[12.3.70],[https://github.com/jburguete/jb])
 
 # Checks for operative systems
 AC_CANONICAL_HOST

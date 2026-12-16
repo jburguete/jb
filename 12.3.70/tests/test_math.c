@@ -1509,6 +1509,16 @@ main (void)
     0.9999999999999999, 1.0000000000000002, 4., 8.,
     100., 1e100, 1e200, 1e300
   };
+  const double logp1_dv[32] = {
+    -INFINITY, -DBL_MAX, -2., -1.0000000000000002,
+    -1., -0.9999999999999999, -0.999999, -0.5,
+    -0.3, -0.2928932188134525, -0.25, -0.1,
+    -1e-12, -DBL_MIN, -DBL_TRUE_MIN, -0.,
+    0., DBL_TRUE_MIN, DBL_MIN, 1e-20,
+    1e-12, 0.1, 0.25, 0.4142135623730951,
+    0.42, 1., M_E - 1., 9.,
+    100., 0x1p53, 1e100, INFINITY
+  };
   const int pown_de[32] = {
     -400, -324, -323, -321, -308, -200, -100, -50,
     -31, -10, -2, -1, 0, 1, 2, 10,
@@ -1754,6 +1764,16 @@ main (void)
     1e-20f, 1e-10f, 0.25f, 0.75f,
     0.99999994f, 1.0000001f, 4.f, 8.f,
     100.f, 1e10f, 1e20f, 1e35f
+  };
+  const float logp1_v[32] = {
+    -INFINITY, -FLT_MAX, -2.f, -1.0000001f,
+    -1.f, -0.99999994f, -0.9999f, -0.5f,
+    -0.3f, -0.2928932f, -0.25f, -0.1f,
+    -1e-6f, -FLT_MIN, -FLT_TRUE_MIN, -0.f,
+    0.f, FLT_TRUE_MIN, FLT_MIN, 1e-10f,
+    1e-6f, 0.1f, 0.25f, 0.41421356f,
+    0.42f, 1.f, M_Ef - 1.f, 9.f,
+    100.f, 0x1p24f, 1e20f, INFINITY
   };
   const int pown_e[32] = {
     -51, -50, -45, -40, -38, -35, -31, -20,
@@ -2833,6 +2853,17 @@ no_length:
       CHECK_1 (f32, "log10", xf, jbm_f32_log10 (xf), log10f (xf), p[0], "%.8g");
     }
 
+  // log2p1, log1p, log10p1
+  for (i = 0; i < (int) (sizeof (log_v) / sizeof (float)); ++i)
+    {
+      xf = logp1_v[i];
+      CHECK_1 (f32, "log2p1", xf, jbm_f32_log2p1 (xf), log2p1f (xf), p[0],
+               "%.8g");
+      CHECK_1 (f32, "log1p", xf, jbm_f32_log1p (xf), log1pf (xf), p[0], "%.8g");
+      CHECK_1 (f32, "log10p1", xf, jbm_f32_log10p1 (xf), log10p1f (xf), p[0],
+               "%.8g");
+    }
+
   // pown
   for (i = 0; i < (int) (sizeof (pown_e) / sizeof (int)); ++i)
     {
@@ -3007,6 +3038,16 @@ no_length:
       CHECK_1 (f64, "log10", x, jbm_f64_log10 (x), log10 (x), pd[0], "%.17lg");
     }
 
+  // log2p1, log1p, log10p1
+  for (i = 0; i < (int) (sizeof (logp1_dv) / sizeof (double)); ++i)
+    {
+      xf = logp1_dv[i];
+      CHECK_1 (f64, "log2p1", x, jbm_f64_log2p1 (x), log2p1 (x), p[0], "%.17g");
+      CHECK_1 (f64, "log1p", x, jbm_f64_log1p (x), log1p (x), p[0], "%.17g");
+      CHECK_1 (f64, "log10p1", x, jbm_f64_log10p1 (x), log10p1 (x), p[0],
+               "%.17g");
+    }
+
   // pown
   for (i = 0; i < (int) (sizeof (pown_de) / sizeof (int)); ++i)
     {
@@ -3109,91 +3150,100 @@ no_length:
   printf ("Checking 4x32 bits functions\n");
 
   if (!check_2_4xf32 ("hypot", jbm_4xf32_hypot, hypotf,
-                       hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
+                      hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
     return 1;
   if (!check_2_4xf32 ("mod", jbm_4xf32_mod, fmodf,
-                       mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
+                      mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("cbrt", jbm_4xf32_cbrt, cbrtf,
-                       cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
+                      cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("exp2", jbm_4xf32_exp2, exp2f,
-                       exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
+                      exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("exp", jbm_4xf32_exp, expf,
-                       exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
+                      exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("exp10", jbm_4xf32_exp10, exp10f,
-                       exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
+                      exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("expm1", jbm_4xf32_expm1, expm1f,
-                       expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
+                      expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("log2", jbm_4xf32_log2, log2f,
-                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("log", jbm_4xf32_log, logf,
-                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("log10", jbm_4xf32_log10, log10f,
-                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("log2p1", jbm_4xf32_log2p1, log2p1f,
+                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("log1p", jbm_4xf32_log1p, log1pf,
+                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_4xf32 ("log10p1", jbm_4xf32_log10p1, log10p1f,
+                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
     return 1;
   if (!check_2_4xf32 ("pow", jbm_4xf32_pow, powf,
-                       pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
+                      pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("sin", jbm_4xf32_sin, sinf,
-                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("cos", jbm_4xf32_cos, cosf,
-                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("tan", jbm_4xf32_tan, tanf,
-                       tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
+                      tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("sin_sp", jbm_4xf32_sin, sinf,
-                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("cos_sp", jbm_4xf32_cos, cosf,
-                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("tan_sp", jbm_4xf32_tan, tanf,
-                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("atan", jbm_4xf32_atan, atanf,
-                       atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
+                      atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
     return 1;
   if (!check_2_4xf32 ("atan2", jbm_4xf32_atan2, atan2f,
-                       atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
+                      atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("asin", jbm_4xf32_asin, asinf,
-                       arc_v, N_ELEMENTS (arc_v), p[0], "%.8g"))
+                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("acos", jbm_4xf32_acos, acosf,
-                       arc_v, N_ELEMENTS (arc_v), p[0], "%.8g"))
+                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("sinh", jbm_4xf32_sinh, sinhf,
-                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("cosh", jbm_4xf32_cosh, coshf,
-                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("tanh", jbm_4xf32_tanh, tanhf,
-                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+                      hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("asinh", jbm_4xf32_asinh, asinhf,
-                       asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
+                      asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("acosh", jbm_4xf32_acosh, acoshf,
-                       acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
+                      acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("atanh", jbm_4xf32_atanh, atanhf,
-                       atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
+                      atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("erf", jbm_4xf32_erf, erff,
-                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
     return 1;
   if (!check_1_4xf32 ("erfc", jbm_4xf32_erfc, erfcf,
-                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
     return 1;
 
   printf ("Checking 2x64 bits functions\n");
@@ -3202,91 +3252,542 @@ no_length:
                       N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
     return 1;
   if (!check_2_2xf64 ("mod", jbm_2xf64_mod, fmod,
-                       mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
+                      mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("cbrt", jbm_2xf64_cbrt, cbrt,
-                       cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
+                      cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("exp2", jbm_2xf64_exp2, exp2,
-                       exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
+                      exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("exp", jbm_2xf64_exp, exp,
-                       exp_dv, N_ELEMENTS (exp_dv), pd[0], "%.17lg"))
+                      exp_dv, N_ELEMENTS (exp_dv), pd[6], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("exp10", jbm_2xf64_exp10, exp10,
-                       exp10_dv, N_ELEMENTS (exp10_dv), pd[0], "%.17lg"))
+                      exp10_dv, N_ELEMENTS (exp10_dv), pd[7], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("expm1", jbm_2xf64_expm1, expm1,
-                       expm1_dv, N_ELEMENTS (expm1_dv), pd[0], "%.17lg"))
+                      expm1_dv, N_ELEMENTS (expm1_dv), pd[6], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("log2", jbm_2xf64_log2, log2,
-                       log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("log", jbm_2xf64_log, log,
-                       log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("log10", jbm_2xf64_log10, log10,
-                       log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("log2p1", jbm_2xf64_log2p1, log2p1,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("log1p", jbm_2xf64_log1p, log1p,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_2xf64 ("log10p1", jbm_2xf64_log10p1, log10p1,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_2_2xf64 ("pow", jbm_2xf64_pow, pow,
-                       pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[0], "%.17lg"))
+                      pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[5], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("sin", jbm_2xf64_sin, sin,
-                       trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("cos", jbm_2xf64_cos, cos,
-                       trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("tan", jbm_2xf64_tan, tan,
-                       tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
+                      tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("sin_sp", jbm_2xf64_sin, sin,
-                       trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("cos_sp", jbm_2xf64_cos, cos,
-                       trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("tan_sp", jbm_2xf64_tan, tan,
-                       trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("atan", jbm_2xf64_atan, atan,
-                       atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
+                      atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_2_2xf64 ("atan2", jbm_2xf64_atan2, atan2, atan2_dy, atan2_dx,
                       N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("asin", jbm_2xf64_asin, asin,
-                       arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("acos", jbm_2xf64_acos, acos,
-                       arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("sinh", jbm_2xf64_sinh, sinh,
-                       hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("cosh", jbm_2xf64_cosh, cosh,
-                       hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("tanh", jbm_2xf64_tanh, tanh,
-                       hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("asinh", jbm_2xf64_asinh, asinh,
-                       asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
+                      asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("acosh", jbm_2xf64_acosh, acosh,
-                       acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
+                      acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("atanh", jbm_2xf64_atanh, atanh,
-                       atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
+                      atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("erf", jbm_2xf64_erf, erf,
-                       erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
     return 1;
   if (!check_1_2xf64 ("erfc", jbm_2xf64_erfc, erfc,
-                       erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
     return 1;
 
- #endif
+#if defined (__AVX2__) || defined (__riscv_vector) \
+  || defined (__ARM_FEATURE_SVE2)
+
+#ifdef __riscv_vector
+  if (vlmax32 < 8)
+    goto no_length_2;
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax32 < 8)
+    goto no_length_2;
+#endif
+
+  printf ("Checking 8x32 bits functions\n");
+
+  if (!check_2_8xf32 ("hypot", jbm_8xf32_hypot, hypotf,
+                      hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
+    return 1;
+  if (!check_2_8xf32 ("mod", jbm_8xf32_mod, fmodf,
+                      mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("cbrt", jbm_8xf32_cbrt, cbrtf,
+                      cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("exp2", jbm_8xf32_exp2, exp2f,
+                      exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("exp", jbm_8xf32_exp, expf,
+                      exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("exp10", jbm_8xf32_exp10, exp10f,
+                      exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("expm1", jbm_8xf32_expm1, expm1f,
+                      expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("log2", jbm_8xf32_log2, log2f,
+                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("log", jbm_8xf32_log, logf,
+                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("log10", jbm_8xf32_log10, log10f,
+                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("log2p1", jbm_8xf32_log2p1, log2p1f,
+                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("log1p", jbm_8xf32_log1p, log1pf,
+                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("log10p1", jbm_8xf32_log10p1, log10p1f,
+                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_2_8xf32 ("pow", jbm_8xf32_pow, powf,
+                      pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("sin", jbm_8xf32_sin, sinf,
+                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("cos", jbm_8xf32_cos, cosf,
+                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("tan", jbm_8xf32_tan, tanf,
+                      tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("sin_sp", jbm_8xf32_sin, sinf,
+                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("cos_sp", jbm_8xf32_cos, cosf,
+                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("tan_sp", jbm_8xf32_tan, tanf,
+                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("atan", jbm_8xf32_atan, atanf,
+                      atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
+    return 1;
+  if (!check_2_8xf32 ("atan2", jbm_8xf32_atan2, atan2f,
+                      atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("asin", jbm_8xf32_asin, asinf,
+                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("acos", jbm_8xf32_acos, acosf,
+                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("sinh", jbm_8xf32_sinh, sinhf,
+                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("cosh", jbm_8xf32_cosh, coshf,
+                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("tanh", jbm_8xf32_tanh, tanhf,
+                      hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("asinh", jbm_8xf32_asinh, asinhf,
+                      asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("acosh", jbm_8xf32_acosh, acoshf,
+                      acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("atanh", jbm_8xf32_atanh, atanhf,
+                      atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("erf", jbm_8xf32_erf, erff,
+                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_8xf32 ("erfc", jbm_8xf32_erfc, erfcf,
+                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+    return 1;
+
+#ifdef __riscv_vector
+  if (vlmax64 < 4)
+    goto no_length_2;
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax64 < 4)
+    goto no_length_2;
+#endif
+
+  printf ("Checking 4x64 bits functions\n");
+
+  if (!check_2_4xf64 ("hypot", jbm_4xf64_hypot, hypot, hypot_dx, hypot_dy,
+                      N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_4xf64 ("mod", jbm_4xf64_mod, fmod,
+                      mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("cbrt", jbm_4xf64_cbrt, cbrt,
+                      cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("exp2", jbm_4xf64_exp2, exp2,
+                      exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("exp", jbm_4xf64_exp, exp,
+                      exp_dv, N_ELEMENTS (exp_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("exp10", jbm_4xf64_exp10, exp10,
+                      exp10_dv, N_ELEMENTS (exp10_dv), pd[7], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("expm1", jbm_4xf64_expm1, expm1,
+                      expm1_dv, N_ELEMENTS (expm1_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("log2", jbm_4xf64_log2, log2,
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("log", jbm_4xf64_log, log,
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("log10", jbm_4xf64_log10, log10,
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("log2p1", jbm_4xf64_log2p1, log2p1,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("log1p", jbm_4xf64_log1p, log1p,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("log10p1", jbm_4xf64_log10p1, log10p1,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_4xf64 ("pow", jbm_4xf64_pow, pow,
+                      pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[5], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("sin", jbm_4xf64_sin, sin,
+                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("cos", jbm_4xf64_cos, cos,
+                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("tan", jbm_4xf64_tan, tan,
+                      tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("sin_sp", jbm_4xf64_sin, sin,
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("cos_sp", jbm_4xf64_cos, cos,
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("tan_sp", jbm_4xf64_tan, tan,
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("atan", jbm_4xf64_atan, atan,
+                      atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_4xf64 ("atan2", jbm_4xf64_atan2, atan2, atan2_dy, atan2_dx,
+                      N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("asin", jbm_4xf64_asin, asin,
+                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("acos", jbm_4xf64_acos, acos,
+                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("sinh", jbm_4xf64_sinh, sinh,
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("cosh", jbm_4xf64_cosh, cosh,
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("tanh", jbm_4xf64_tanh, tanh,
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("asinh", jbm_4xf64_asinh, asinh,
+                      asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("acosh", jbm_4xf64_acosh, acosh,
+                      acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("atanh", jbm_4xf64_atanh, atanh,
+                      atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("erf", jbm_4xf64_erf, erf,
+                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_4xf64 ("erfc", jbm_4xf64_erfc, erfc,
+                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+    return 1;
+
+#endif
+
+#if defined (JBM_AVX512) || defined (__riscv_vector) \
+  || defined (__ARM_FEATURE_SVE2)
+
+#ifdef __riscv_vector
+  if (vlmax32 < 16)
+    goto no_length_2;
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax32 < 16)
+    goto no_length_2;
+#endif
+
+  printf ("Checking 16x32 bits functions\n");
+
+  if (!check_2_16xf32 ("hypot", jbm_16xf32_hypot, hypotf,
+                       hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
+    return 1;
+  if (!check_2_16xf32 ("mod", jbm_16xf32_mod, fmodf,
+                       mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("cbrt", jbm_16xf32_cbrt, cbrtf,
+                       cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("exp2", jbm_16xf32_exp2, exp2f,
+                       exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("exp", jbm_16xf32_exp, expf,
+                       exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("exp10", jbm_16xf32_exp10, exp10f,
+                       exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("expm1", jbm_16xf32_expm1, expm1f,
+                       expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("log2", jbm_16xf32_log2, log2f,
+                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("log", jbm_16xf32_log, logf,
+                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("log10", jbm_16xf32_log10, log10f,
+                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("log2p1", jbm_16xf32_log2p1, log2p1f,
+                       logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("log1p", jbm_16xf32_log1p, log1pf,
+                       logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("log10p1", jbm_16xf32_log10p1, log10p1f,
+                       logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
+    return 1;
+  if (!check_2_16xf32 ("pow", jbm_16xf32_pow, powf,
+                       pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("sin", jbm_16xf32_sin, sinf,
+                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("cos", jbm_16xf32_cos, cosf,
+                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("tan", jbm_16xf32_tan, tanf,
+                       tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("sin_sp", jbm_16xf32_sin, sinf,
+                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("cos_sp", jbm_16xf32_cos, cosf,
+                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("tan_sp", jbm_16xf32_tan, tanf,
+                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("atan", jbm_16xf32_atan, atanf,
+                       atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
+    return 1;
+  if (!check_2_16xf32 ("atan2", jbm_16xf32_atan2, atan2f,
+                       atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("asin", jbm_16xf32_asin, asinf,
+                       arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("acos", jbm_16xf32_acos, acosf,
+                       arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("sinh", jbm_16xf32_sinh, sinhf,
+                       hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("cosh", jbm_16xf32_cosh, coshf,
+                       hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("tanh", jbm_16xf32_tanh, tanhf,
+                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("asinh", jbm_16xf32_asinh, asinhf,
+                       asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("acosh", jbm_16xf32_acosh, acoshf,
+                       acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("atanh", jbm_16xf32_atanh, atanhf,
+                       atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("erf", jbm_16xf32_erf, erff,
+                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+    return 1;
+  if (!check_1_16xf32 ("erfc", jbm_16xf32_erfc, erfcf,
+                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
+    return 1;
+
+#ifdef __riscv_vector
+  if (vlmax64 < 8)
+    goto no_length_2;
+#elifdef __ARM_FEATURE_SVE2
+  if (vlmax64 < 8)
+    goto no_length_2;
+#endif
+
+  printf ("Checking 8x64 bits functions\n");
+
+  if (!check_2_8xf64 ("hypot", jbm_8xf64_hypot, hypot, hypot_dx, hypot_dy,
+                      N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_8xf64 ("mod", jbm_8xf64_mod, fmod,
+                      mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("cbrt", jbm_8xf64_cbrt, cbrt,
+                      cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("exp2", jbm_8xf64_exp2, exp2,
+                      exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("exp", jbm_8xf64_exp, exp,
+                      exp_dv, N_ELEMENTS (exp_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("exp10", jbm_8xf64_exp10, exp10,
+                      exp10_dv, N_ELEMENTS (exp10_dv), pd[7], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("expm1", jbm_8xf64_expm1, expm1,
+                      expm1_dv, N_ELEMENTS (expm1_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("log2", jbm_8xf64_log2, log2,
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("log", jbm_8xf64_log, log,
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("log10", jbm_8xf64_log10, log10,
+                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("log2p1", jbm_8xf64_log2p1, log2p1,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("log1p", jbm_8xf64_log1p, log1p,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("log10p1", jbm_8xf64_log10p1, log10p1,
+                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_8xf64 ("pow", jbm_8xf64_pow, pow,
+                      pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[5], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("sin", jbm_8xf64_sin, sin,
+                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("cos", jbm_8xf64_cos, cos,
+                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("tan", jbm_8xf64_tan, tan,
+                      tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("sin_sp", jbm_8xf64_sin, sin,
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("cos_sp", jbm_8xf64_cos, cos,
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("tan_sp", jbm_8xf64_tan, tan,
+                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("atan", jbm_8xf64_atan, atan,
+                      atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_2_8xf64 ("atan2", jbm_8xf64_atan2, atan2, atan2_dy, atan2_dx,
+                      N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("asin", jbm_8xf64_asin, asin,
+                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("acos", jbm_8xf64_acos, acos,
+                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("sinh", jbm_8xf64_sinh, sinh,
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("cosh", jbm_8xf64_cosh, cosh,
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("tanh", jbm_8xf64_tanh, tanh,
+                      hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("asinh", jbm_8xf64_asinh, asinh,
+                      asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("acosh", jbm_8xf64_acosh, acosh,
+                      acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("atanh", jbm_8xf64_atanh, atanh,
+                      atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("erf", jbm_8xf64_erf, erf,
+                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+    return 1;
+  if (!check_1_8xf64 ("erfc", jbm_8xf64_erfc, erfc,
+                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
+    return 1;
+
+#endif
+
+#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
+no_length_2:
+#endif
+
+#endif
 
   for (i = 0; i < 3; ++i)
     cf[i].C = Cf[i], cf[i].E = Ef[i];
