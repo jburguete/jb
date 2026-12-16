@@ -386,26 +386,6 @@ jbm_f32_frexp (const float x,   ///< float number.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer number (int).
- *
- * \return function value (float).
- */
-static inline float
-jbm_f32_exp2n (int e)           ///< exponent number (int).
-{
-  JBMF32 x;
-  if (__builtin_expect ((unsigned int) (e + 126) <= 253u, 1))
-    x.i = (uint32_t) (127 + e) << 23u;
-  else if (e > 127)
-    return INFINITY;
-  else if (e < -149)
-    return 0.f;
-  else
-    x.i = 1u << (e + 149);
-  return x.x;
-}
-
-/**
  * Function to implement the standard ldexp function (float).
  *
  * \return function value (float).
@@ -415,32 +395,12 @@ jbm_f32_ldexp (float x,         ///< float number.
                int e)           ///< exponent number (int).
 {
   JBMF32 s;
-  if (__builtin_expect ((unsigned int) (e + 126) > 253u, 0))
+  if (__builtin_expect ((unsigned int) e + 126u > 253u, 0))
     {
-      if (e > 127)
-        {
-          x *= 0x1p127f;
-          e -= 127;
-          if (e > 127)
-            {
-              x *= 0x1p127f;
-              e -= 127;
-              if (e > 127)
-                e = 127;
-            }
-        }
-      else
-        {
-          x *= 0x1p-126f;
-          e += 126;
-          if (e < -126)
-            {
-              x *= 0x1p-126f;
-              e += 126;
-              if (e < -126)
-                e = -126;
-            }
-        }
+      const int e1 = e >> 1;
+      s.i = (uint32_t) (127 + e1) << 23u;
+      x *= s.x;
+      e -= e1;
     }
   s.i = (uint32_t) (127 + e) << 23u;
   return x * s.x;
@@ -3812,26 +3772,23 @@ jbm_f32_exp2wc (const float x)
 
 /**
  * Function to calculate the function exp2(x) using the jbm_f32_expwc and
- * jbm_f32_exp2n functions (float).
+ * jbm_f32_ldexp functions (float).
  *
  * \return function value (float).
  */
 static inline float
 jbm_f32_exp2 (const float x)    ///< float number.
 {
-  float y, f;
-  if (__builtin_expect (!(x >= -149.f && x < FLT_MAX_EXP), 0))
+  if (__builtin_expect (!(x >= -150.f && x < (float) FLT_MAX_EXP), 0))
     {
-      if (x >= FLT_MAX_EXP)
+      if (x >= (float) FLT_MAX_EXP)
         return INFINITY;
-      if (x < -149.f)
+      if (x < -150.f)
         return 0.f;
       return x;
     }
-  y = __builtin_floorf (x);
-  f = x - y;
-  y = jbm_f32_exp2n ((int) y);
-  return y * jbm_f32_exp2wc (f);
+  const float y = __builtin_floorf (x);
+  return jbm_f32_ldexp (jbm_f32_exp2wc (x - y), (int) y);
 }
 
 /**

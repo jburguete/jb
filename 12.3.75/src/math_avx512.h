@@ -903,18 +903,6 @@ jbm_16xf32_frexp (const __m512 x,       ///< __m512 vector.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (__m512i).
- *
- * \return function value (__m512).
- */
-static inline __m512
-jbm_16xf32_exp2n (__m512i e)    ///< exponent vector (__m512i).
-{
-  return _mm512_scalef_ps (_mm512_set1_ps (1.f), _mm512_cvtepi32_ps (e));
-}
-
-/**
  * Function to implement the standard ldexp function (__m512).
  *
  * \return function value (__m512).
@@ -7503,8 +7491,8 @@ jbm_16xf32_exp2wc (const __m512 x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_16xf32 and
- * jbm_16xf32_exp2n functions (__m512).
+ * Function to calculate the function exp2(x) using the jbm_16xf32_expwc
+ * function (__m512).
  *
  * \return function value (__m512).
  */
@@ -7656,26 +7644,26 @@ jbm_16xf32_log10 (const __m512 x)       ///< __m512 vector.
 static inline __m512
 jbm_16xf32_log2p1 (const __m512 x)
 {
-  const __m512 v1 = _mm512_set1_ps (1.);
-  const __m512 vm1 = _mm512_set1_ps (-1.);
+  const __m512 v1 = _mm512_set1_ps (1.f);
+  const __m512 vm1 = _mm512_set1_ps (-1.f);
   const __mmask16 in_wc
     = _mm512_cmp_ps_mask (x, _mm512_set1_ps (M_SQRT1_2f - 1.f), _CMP_GE_OQ)
     & _mm512_cmp_ps_mask (x, _mm512_set1_ps (M_SQRT2f - 1.f), _CMP_LE_OQ);
   const __mmask16 huge
     = _mm512_cmp_ps_mask (x, _mm512_set1_ps (0x1p24f), _CMP_GT_OQ);
   const __m512 u = _mm512_mask_add_ps (x, ~huge, x, v1);
-  __m512 e = _mm512_maskz_getexp_ps (~in_wc, u);
+  __m512 e = _mm512_getexp_ps (u);
   __m512 m = _mm512_getmant_ps (u, _MM_MANT_NORM_1_2, _MM_MANT_SIGN_zero);
-  const __mmask16
-    gt = _mm512_cmp_ps_mask (m, _mm512_set1_ps (M_SQRT2f), _CMP_GT_OQ);
+  const __mmask16 gt
+    = _mm512_cmp_ps_mask (m, _mm512_set1_ps (M_SQRT2f), _CMP_GT_OQ);
   m = _mm512_mask_mul_ps (m, gt, m, _mm512_set1_ps (0.5f));
   e = _mm512_mask_add_ps (e, gt, e, v1);
-  e = _mm512_mask_mov_ps (~in_wc, e);
+  e = _mm512_mask_mov_ps (e, in_wc, _mm512_set1_ps (-0.f));
   const __m512 arg = _mm512_mask_blend_ps (in_wc, _mm512_sub_ps (m, v1), x);
-  const __m512
-    y = _mm512_mask_mov_ps (_mm512_add_ps (jbm_16xf32_log2wc (arg), e),
-                            _mm512_cmp_ps_mask (x, vm1, _CMP_EQ_OQ),
-                            _mm512_set1_ps (-INFINITY));
+  const __m512 y
+    = _mm512_mask_mov_ps (_mm512_add_ps (jbm_16xf32_log2wc (arg), e),
+                          _mm512_cmp_ps_mask (x, vm1, _CMP_EQ_OQ),
+                          _mm512_set1_ps (-INFINITY));
   return _mm512_mask_mov_ps (y, _mm512_cmp_ps_mask (x, vm1, _CMP_LT_OQ),
                              _mm512_set1_ps (NAN));
 }
@@ -8948,18 +8936,6 @@ jbm_8xf64_frexp (const __m512d x,       ///< __m512d vector.
   const __m512d exp = _mm512_add_pd (_mm512_getexp_pd (x), _mm512_set1_pd (1.));
   *e = _mm512_maskz_cvtpd_epi64 (~is_special, exp);
   return _mm512_mask_mov_pd (m, is_special, x);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (__m512i)
- *
- * \return function value (__m512d).
- */
-static inline __m512d
-jbm_8xf64_exp2n (__m512i e)     ///< exponent vector (__m512i).
-{
-  return _mm512_scalef_pd (_mm512_set1_pd (1.), _mm512_cvtepi64_pd (e));
 }
 
 /**
@@ -15509,8 +15485,8 @@ jbm_8xf64_exp2wc (const __m512d x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_8xf64 and
- * jbm_8xf64_exp2n functions.
+ * Function to calculate the function exp2(x) using the jbm_8xf64_expwc
+ * function.
  *
  * \return function value (__m512d).
  */
@@ -15650,8 +15626,9 @@ jbm_8xf64_log2p1 (const __m512d x)
 
   e = _mm512_maskz_mov_pd (~in_wc, e);
   const __m512d arg = _mm512_mask_blend_pd (in_wc, _mm512_sub_pd (m, v1), x);
-  __m512d y = _mm512_add_pd (jbm_8xf64_log2wc (arg), e);
-  y = _mm512_mask_mov_pd (y, _mm512_cmp_pd_mask (x, vm1, _CMP_EQ_OQ),
+  const __m512d y
+    = _mm512_mask_mov_pd (_mm512_add_pd (jbm_8xf64_log2wc (arg), e),
+                          _mm512_cmp_pd_mask (x, vm1, _CMP_EQ_OQ),
                           _mm512_set1_pd (-INFINITY));
   return _mm512_mask_mov_pd (y, _mm512_cmp_pd_mask (x, vm1, _CMP_LT_OQ),
                              _mm512_set1_pd (NAN));

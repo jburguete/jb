@@ -473,35 +473,6 @@ jbm_4xf32_frexp (const __m128 x,        ///< __m128 vector.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (__m128i).
- *
- * \return function value (__m128).
- */
-static inline __m128
-jbm_4xf32_exp2n (const __m128i e)       ///< exponent vector (__m128i).
-{
-#if JBM_AVX512
-  return _mm_scalef_ps (_mm_set1_ps (1.f), _mm_cvtepi32_ps (e));
-#else
-  const __m128i v127 = _mm_set1_epi32 (127);
-  const __m128i es = _mm_max_epi32 (e, _mm_set1_epi32 (-150));
-  JBM4xF32 x, sub;
-  // subnormal
-  sub.i = _mm_slli_epi32 (_mm_add_epi32 (es, _mm_set1_epi32 (150)), 23);
-  sub.x = _mm_mul_ps (sub.x, _mm_set1_ps (0x1p-23f));
-  // normal
-  x.i = _mm_slli_epi32 (_mm_add_epi32 (e, v127), 23);
-  x.i
-    = _mm_blendv_epi8 (sub.i, x.i, _mm_cmpgt_epi32 (e, _mm_set1_epi32 (-127)));
-  // infinity
-  x.i = _mm_blendv_epi8 (x.i, JBM_4xF32_BITS_EXPONENT,
-                         _mm_cmpgt_epi32 (e, v127));
-  return x.x;
-#endif
-}
-
-/**
  * Function to implement the standard ldexp function (__m128).
  *
  * \return function value (__m128).
@@ -7591,33 +7562,26 @@ jbm_4xf32_exp2wc (const __m128 x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_4xf32 and
- * jbm_4xf32_exp2n functions (__m128).
+ * Function to calculate the function exp2(x) using the jbm_4xf32_exp2wc and
+ * jbm_4xf32_ldexp functions (__m128).
  *
  * \return function value (__m128).
  */
 static inline __m128
 jbm_4xf32_exp2 (const __m128 x) ///< __m128 vector.
 {
+  const __m128 y = _mm_floor_ps (x);
 #if JBM_AVX512
-  const __m128 y = _mm_floor_ps (x);
-  return
-    _mm_scalef_ps
-    (jbm_4xf32_exp2wc
-     (_mm_mask_mov_ps (_mm_sub_ps (x, y),
-                       _mm_cmp_ps_mask (jbm_4xf32_abs (y),
-                                        _mm_set1_ps (INFINITY), _CMP_EQ_OQ),
-                       _mm_setzero_ps ())), y);
+  const __mmask8 huge
+    = _mm_cmp_ps_mask (jbm_4xf32_abs (x), _mm_set1_ps (150.f), _CMP_GT_OQ);
+  const __m128 r = _mm_maskz_sub_ps (~huge, x, y);
+  return _mm_scalef_ps (jbm_4xf32_exp2wc (r), y);
 #else
-  const __m128 y = _mm_floor_ps (x);
-  return
-    _mm_mul_ps
-    (jbm_4xf32_exp2n
-     (_mm_cvtps_epi32 (_mm_max_ps (_mm_min_ps (y, _mm_set1_ps (128.f)),
-                                   _mm_set1_ps (-150.f)))),
-     jbm_4xf32_exp2wc (_mm_andnot_ps (_mm_cmpeq_ps (jbm_4xf32_abs (y),
-                                                    _mm_set1_ps (INFINITY)),
-                                      _mm_sub_ps (x, y))));
+  const __m128 yc
+    = _mm_max_ps (_mm_min_ps (y, _mm_set1_ps (128.f)), _mm_set1_ps (-150.f));
+  const __m128 huge = _mm_cmpgt_ps (jbm_4xf32_abs (x), _mm_set1_ps (150.f));
+  const __m128 r = _mm_andnot_ps (huge, _mm_sub_ps (x, y));
+  return jbm_4xf32_ldexp (jbm_4xf32_exp2wc (r), _mm_cvtps_epi32 (yc));
 #endif
 }
 
@@ -8999,36 +8963,6 @@ jbm_2xf64_frexp (const __m128d x,       ///< __m128d vector.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (__m128i)
- *
- * \return function value (__m128d).
- */
-static inline __m128d
-jbm_2xf64_exp2n (const __m128i e)       ///< exponent vector (__m128i).
-{
-#if JBM_AVX512
-  return _mm_scalef_pd (_mm_set1_pd (1.), _mm_cvtepi64_pd (e));
-#else
-  const __m128i v1023 = _mm_set1_epi64x (1023ll);
-  JBM2xF64 x, sub;
-  // subnormal
-  sub.i = _mm_slli_epi64 (_mm_add_epi64 (e, _mm_set1_epi64x (1075ll)), 52);
-  sub.x = _mm_mul_pd (sub.x, _mm_set1_pd (0x1p-52));
-  // normal
-  x.i = _mm_slli_epi64 (_mm_add_epi64 (e, v1023), 52);
-  x.i = _mm_blendv_epi8 (x.i, sub.i,
-                         _mm_cmpgt_epi64 (_mm_set1_epi64x (-1022ll), e));
-  // zero
-  x.i = _mm_andnot_si128 (_mm_cmpgt_epi64 (_mm_set1_epi64x (-1074ll), e), x.i);
-  // infinity
-  x.i = _mm_blendv_epi8 (x.i, JBM_2xF64_BITS_EXPONENT,
-                         _mm_cmpgt_epi64 (e, v1023));
-  return x.x;
-#endif
-}
-
-/**
  * Function to implement the standard ldexp function (__m128d).
  *
  * \return function value (__m128d).
@@ -9040,13 +8974,16 @@ jbm_2xf64_ldexp (const __m128d x,       ///< __m128d vector.
 #if JBM_AVX512
   return _mm_scalef_pd (x, _mm_cvtepi64_pd (e));
 #else
-  const __m128i bias = _mm_set1_epi64x (1023);
-  const __m128i e1
-    = _mm_sub_epi64 (_mm_srli_epi64 (_mm_add_epi64 (e, _mm_set1_epi64x (1080)),
-                                     1), _mm_set1_epi64x (540));
+  const __m128i t
+    = _mm_srli_epi64 (_mm_add_epi64 (e, _mm_set1_epi64x (1080ll)), 1);
+  const __m128i e1 = _mm_sub_epi64 (t, _mm_set1_epi64x (540ll));
   const __m128i e2 = _mm_sub_epi64 (e, e1);
-  const __m128d s1 = (__m128d) _mm_slli_epi64 (_mm_add_epi64 (e1, bias), 52);
-  const __m128d s2 = (__m128d) _mm_slli_epi64 (_mm_add_epi64 (e2, bias), 52);
+  const __m128d s1
+    = (__m128d) _mm_slli_epi64 (_mm_add_epi64 (t, _mm_set1_epi64x (483ll)),
+                                52);
+  const __m128d s2
+    = (__m128d) _mm_slli_epi64 (_mm_add_epi64 (e2, _mm_set1_epi64x (1023ll)),
+                                52);
   return _mm_mul_pd (_mm_mul_pd (x, s1), s2);
 #endif
 }
@@ -15979,33 +15916,28 @@ jbm_2xf64_exp2wc (const __m128d x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_2xf64 and
- * jbm_2xf64_exp2n functions.
+ * Function to calculate the function exp2(x) using the jbm_2xf64_expwc and
+ * jbm_2xf64_ldexp functions.
  *
  * \return function value (__m128d).
  */
 static inline __m128d
 jbm_2xf64_exp2 (const __m128d x)        ///< __m128d vector.
 {
+  const __m128d y = _mm_floor_pd (x);
 #if JBM_AVX512
-  const __m128d y = _mm_floor_pd (x);
-  return
-    _mm_scalef_pd
-    (jbm_2xf64_exp2wc
-     (_mm_mask_mov_pd (_mm_sub_pd (x, y),
-                       _mm_cmp_pd_mask (jbm_2xf64_abs (y),
-                                        _mm_set1_pd (INFINITY), _CMP_EQ_OQ),
-                       _mm_setzero_pd ())), y);
+  const __mmask8 huge
+    = _mm_cmp_pd_mask (jbm_2xf64_abs (x), _mm_set1_pd (1075.0), _CMP_GT_OQ);
+  const __m128d r = _mm_maskz_sub_pd (~huge, x, y);
+  return _mm_scalef_pd (jbm_2xf64_exp2wc (r), y);
 #else
-  const __m128d y = _mm_floor_pd (x);
-  return
-    _mm_mul_pd
-    (jbm_2xf64_exp2n
-     (_mm_cvtpd_epi64 (_mm_max_pd (_mm_min_pd (y, _mm_set1_pd (1024.)),
-                                   _mm_set1_pd (-1075.)))),
-     jbm_2xf64_exp2wc (_mm_andnot_pd (_mm_cmpeq_pd (jbm_2xf64_abs (y),
-                                                    _mm_set1_pd (INFINITY)),
-                                      _mm_sub_pd (x, y))));
+  const __m128d yc
+    = _mm_max_pd (_mm_min_pd (y, _mm_set1_pd (1024.0)), _mm_set1_pd (-1075.0));
+  const __m128d huge
+    = _mm_cmpgt_pd (jbm_2xf64_abs (x), _mm_set1_pd (1075.0));
+  const __m128d r = _mm_andnot_pd (huge, _mm_sub_pd (x, y));
+  const __m128i n = _mm_cvtepi32_epi64 (_mm_cvtpd_epi32 (yc));
+  return jbm_2xf64_ldexp (jbm_2xf64_exp2wc (r), n);
 #endif
 }
 
@@ -16136,8 +16068,8 @@ jbm_2xf64_log2p1 (const __m128d x)      ///< __m128d vector.
   const __m128d vm1 = _mm_set1_pd (-1.);
 #if JBM_AVX512
   const __mmask8 in_wc
-    = _mm_cmp_pd_mask (x, _mm_set1_pd (M_SQRT1_2 - 1.0), _CMP_GE_OQ)
-    & _mm_cmp_pd_mask (x, _mm_set1_pd (M_SQRT2 - 1.0), _CMP_LE_OQ);
+    = _mm_cmp_pd_mask (x, _mm_set1_pd (M_SQRT1_2 - 1.), _CMP_GE_OQ)
+    & _mm_cmp_pd_mask (x, _mm_set1_pd (M_SQRT2 - 1.), _CMP_LE_OQ);
   const __mmask8 huge = _mm_cmp_pd_mask (x, _mm_set1_pd (0x1p53), _CMP_GT_OQ);
   const __m128d u = _mm_mask_add_pd (x, ~huge, x, v1);
   __m128d e = _mm_getexp_pd (u);
@@ -16574,7 +16506,7 @@ static inline __m128d
 jbm_2xf64_asinh (const __m128d x)       ///< __m128d vector.
 {
   const __m128d ax = jbm_2xf64_abs (x);
-  const __m128d v1 = _mm_set1_pd (1.0);
+  const __m128d v1 = _mm_set1_pd (1.);
   const __m128d ax2 = _mm_mul_pd (ax, ax);
   const __m128d d = _mm_add_pd (_mm_sqrt_pd (_mm_add_pd (ax2, v1)), v1);
   const __m128d num = _mm_add_pd (ax, _mm_div_pd (ax2, d));
@@ -16601,7 +16533,7 @@ jbm_2xf64_asinh (const __m128d x)       ///< __m128d vector.
 static inline __m128d
 jbm_2xf64_acosh (const __m128d x)       ///< __m128d vector.
 {
-  const __m128d v1 = _mm_set1_pd (1.0);
+  const __m128d v1 = _mm_set1_pd (1.);
   const __m128d t = _mm_sub_pd (x, v1);
 #if JBM_AVX512
   const __m128d num = _mm_add_pd (t, _mm_sqrt_pd (_mm_fmadd_pd (t, x, t)));
@@ -16632,7 +16564,7 @@ static inline __m128d
 jbm_2xf64_atanh (const __m128d x)       ///< __m128d vector.
 {
   const __m128d ax = jbm_2xf64_abs (x);
-  const __m128d v1 = _mm_set1_pd (1.0);
+  const __m128d v1 = _mm_set1_pd (1.);
   const __m128d y = _mm_mul_pd (_mm_set1_pd (0.5),
                                 jbm_2xf64_log1p (_mm_div_pd
                                                  (_mm_add_pd (ax, ax),

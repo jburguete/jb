@@ -432,36 +432,6 @@ jbm_8xf32_frexp (const __m256 x,        ///< __m256 vector.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (__m256i).
- *
- * \return function value (__m256).
- */
-static inline __m256
-jbm_8xf32_exp2n (const __m256i e)       ///< exponent vector (__m256i).
-{
-#if JBM_AVX512
-  return _mm256_scalef_ps (_mm256_set1_ps (1.f), _mm256_cvtepi32_ps (e));
-#else
-  const __m256i v127 = _mm256_set1_epi32 (127);
-  JBM8xF32 x;
-  // normal and subnormal
-  x.i = _mm256_blendv_epi8 (_mm256_sllv_epi32 (_mm256_set1_epi32 (1),
-                                               _mm256_add_epi32
-                                               (_mm256_set1_epi32 (149), e)),
-                            _mm256_slli_epi32 (_mm256_add_epi32 (e, v127), 23),
-                            _mm256_cmpgt_epi32 (e, _mm256_set1_epi32 (-127)));
-  // zero
-  x.i = _mm256_andnot_si256 (_mm256_cmpgt_epi32 (_mm256_set1_epi32 (-149), e),
-                             x.i);
-  // infinity
-  x.i = _mm256_blendv_epi8 (x.i, JBM_8xF32_BITS_EXPONENT,
-                            _mm256_cmpgt_epi32 (e, v127));
-  return x.x;
-#endif
-}
-
-/**
  * Function to implement the standard ldexp function (__m256).
  *
  * \return function value (__m256).
@@ -7020,36 +6990,29 @@ jbm_8xf32_exp2wc (const __m256 x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_8xf32 and
- * jbm_8xf32_exp2n functions (__m256).
+ * Function to calculate the function exp2(x) using the jbm_8xf32_expwc and
+ * jbm_8xf32_ldexp functions (__m256).
  *
  * \return function value (__m256).
  */
 static inline __m256
 jbm_8xf32_exp2 (const __m256 x) ///< __m256 vector.
 {
+  const __m256 y = _mm256_floor_ps (x);
 #if JBM_AVX512
-  const __m256 y = _mm256_floor_ps (x);
-  return
-    _mm256_scalef_ps
-    (jbm_8xf32_exp2wc
-     (_mm256_mask_mov_ps (_mm256_sub_ps (x, y),
-                          _mm256_cmp_ps_mask (jbm_8xf32_abs (y),
-                                              _mm256_set1_ps (INFINITY),
-                                              _CMP_EQ_OQ),
-                          _mm256_setzero_ps ())), y);
+  const __mmask8 huge
+    = _mm256_cmp_ps_mask (jbm_8xf32_abs (x), _mm256_set1_ps (150.f),
+                          _CMP_GT_OQ);
+  const __m256 r = _mm256_maskz_sub_ps (~huge, x, y);
+  return _mm256_scalef_ps (jbm_8xf32_exp2wc (r), y);
 #else
-  const __m256 y = _mm256_floor_ps (x);
-  return
-    _mm256_mul_ps
-    (jbm_8xf32_exp2n
-     (_mm256_cvtps_epi32 (_mm256_max_ps (_mm256_min_ps (y,
-                                                        _mm256_set1_ps (128.f)),
-                                         _mm256_set1_ps (-150.f)))),
-     jbm_8xf32_exp2wc
-     (_mm256_andnot_ps (_mm256_cmp_ps (jbm_8xf32_abs (y),
-                                       _mm256_set1_ps (INFINITY), _CMP_EQ_OQ),
-                        _mm256_sub_ps (x, y))));
+  const __m256 yc
+    = _mm256_max_ps (_mm256_min_ps (y, _mm256_set1_ps (128.f)),
+                     _mm256_set1_ps (-150.f));
+  const __m256 huge
+    = _mm256_cmp_ps (jbm_8xf32_abs (x), _mm256_set1_ps (150.f), _CMP_GT_OQ);
+  const __m256 r = _mm256_andnot_ps (huge, _mm256_sub_ps (x, y));
+  return jbm_8xf32_ldexp (jbm_8xf32_exp2wc (r), _mm256_cvtps_epi32 (yc));
 #endif
 }
 
@@ -8659,39 +8622,6 @@ jbm_4xf64_frexp (const __m256d x,       ///< __m256d vector.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (__m256i)
- *
- * \return function value (__m256d).
- */
-static inline __m256d
-jbm_4xf64_exp2n (const __m256i e)       ///< exponent vector (__m256i).
-{
-#if JBM_AVX512
-  return _mm256_scalef_pd (_mm256_set1_pd (1.), _mm256_cvtepi64_pd (e));
-#else
-  const __m256i v1023 = _mm256_set1_epi64x (1023ll);
-  JBM4xF64 x;
-  // normal and subnormal
-  x.i = _mm256_blendv_epi8 (_mm256_slli_epi64 (_mm256_add_epi64 (e, v1023), 52),
-                            _mm256_sllv_epi64 (_mm256_set1_epi64x (1ll),
-                                               _mm256_add_epi64 (e,
-                                                                 _mm256_set1_epi64x
-                                                                 (1074ll))),
-                            _mm256_cmpgt_epi64 (_mm256_set1_epi64x (-1022ll),
-                                                e));
-  // zero
-  x.i
-    = _mm256_andnot_si256 (_mm256_cmpgt_epi64 (_mm256_set1_epi64x (-1074ll), e),
-                           x.i);
-  // infinity
-  x.i = _mm256_blendv_epi8 (x.i, JBM_4xF64_BITS_EXPONENT,
-                            _mm256_cmpgt_epi64 (e, v1023));
-  return x.x;
-#endif
-}
-
-/**
  * Function to implement the standard ldexp function (__m256d).
  *
  * \return function value (__m256d).
@@ -8703,16 +8633,17 @@ jbm_4xf64_ldexp (const __m256d x,       ///< __m256d vector.
 #if JBM_AVX512
   return _mm256_scalef_pd (x, _mm256_cvtepi64_pd (e));
 #else
-  const __m256i bias = _mm256_set1_epi64x (1023);
-  const __m256i e1
-    = _mm256_sub_epi64
-      (_mm256_srli_epi64 (_mm256_add_epi64 (e, _mm256_set1_epi64x (1080)), 1),
-                          _mm256_set1_epi64x (540));
+  const __m256i t
+    = _mm256_srli_epi64 (_mm256_add_epi64 (e, _mm256_set1_epi64x (1080ll)), 1);
+  const __m256i e1 = _mm256_sub_epi64 (t, _mm256_set1_epi64x (540ll));
   const __m256i e2 = _mm256_sub_epi64 (e, e1);
   const __m256d s1
-    = (__m256d) _mm256_slli_epi64 (_mm256_add_epi64 (e1, bias), 52);
+    = (__m256d) _mm256_slli_epi64 (_mm256_add_epi64 (t,
+                                                     _mm256_set1_epi64x (483ll)),
+                                   52);
   const __m256d s2
-    = (__m256d) _mm256_slli_epi64 (_mm256_add_epi64 (e2, bias), 52);
+    = (__m256d) _mm256_slli_epi64 (_mm256_add_epi64
+                                   (e2, _mm256_set1_epi64x (1023ll)), 52);
   return _mm256_mul_pd (_mm256_mul_pd (x, s1), s2);
 #endif
 }
@@ -15270,36 +15201,30 @@ jbm_4xf64_exp2wc (const __m256d x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_4xf64 and
- * jbm_4xf64_exp2n functions.
+ * Function to calculate the function exp2(x) using the jbm_4xf64_exp2wc and
+ * jbm_4xf64_ldexp functions (__m256d).
  *
  * \return function value (__m256d).
  */
 static inline __m256d
 jbm_4xf64_exp2 (const __m256d x)        ///< __m256d vector.
 {
+  const __m256d y = _mm256_floor_pd (x);
 #if JBM_AVX512
-  const __m256d y = _mm256_floor_pd (x);
-  return
-    _mm256_scalef_pd
-    (jbm_4xf64_exp2wc
-     (_mm256_mask_mov_pd (_mm256_sub_pd (x, y),
-                          _mm256_cmp_pd_mask (jbm_4xf64_abs (y),
-                                              _mm256_set1_pd (INFINITY),
-                                              _CMP_EQ_OQ),
-                          _mm256_setzero_pd ())), y);
+  const __mmask8 huge
+    = _mm256_cmp_pd_mask (jbm_4xf64_abs (x), _mm256_set1_pd (1075.),
+                          _CMP_GT_OQ);
+  const __m256d r = _mm256_maskz_sub_pd (~huge, x, y);
+  return _mm256_scalef_pd (jbm_4xf64_exp2wc (r), y);
 #else
-  const __m256d y = _mm256_floor_pd (x);
-  return
-    _mm256_mul_pd
-    (jbm_4xf64_exp2n
-     (_mm256_cvtpd_epi64 (_mm256_max_pd (_mm256_min_pd (y,
-                                                        _mm256_set1_pd (1024.)),
-                                         _mm256_set1_pd (-1075.)))),
-     jbm_4xf64_exp2wc
-     (_mm256_andnot_pd (_mm256_cmp_pd (jbm_4xf64_abs (y),
-                                       _mm256_set1_pd (INFINITY), _CMP_EQ_OQ),
-                        _mm256_sub_pd (x, y))));
+  const __m256d yc
+    = _mm256_max_pd (_mm256_min_pd (y, _mm256_set1_pd (1024.)),
+                     _mm256_set1_pd (-1075.));
+  const __m256d huge
+    = _mm256_cmp_pd (jbm_4xf64_abs (x), _mm256_set1_pd (1075.), _CMP_GT_OQ);
+  const __m256d r = _mm256_andnot_pd (huge, _mm256_sub_pd (x, y));
+  const __m256i n = _mm256_cvtepi32_epi64 (_mm256_cvtpd_epi32 (yc));
+  return jbm_4xf64_ldexp (jbm_4xf64_exp2wc (r), n);
 #endif
 }
 

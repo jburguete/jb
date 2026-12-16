@@ -758,27 +758,6 @@ jbm_4xf32_frexp (const float32x4_t x,   ///< float32x4_t vector.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (int32x4_t).
- *
- * \return function value (float32x4_t).
- */
-static inline float32x4_t
-jbm_4xf32_exp2n (int32x4_t e)   ///< exponent vector (int32x4_t).
-{
-  const int32x4_t v127 = vdupq_n_s32 (127);
-  const int32x4_t v149 = vdupq_n_s32 (149);
-  uint32x4_t x;
-  x = vbslq_u32 (vcgtq_s32 (e, vdupq_n_s32 (-127)),
-                 vreinterpretq_u32_s32 (vshlq_n_s32 (vaddq_s32 (e, v127), 23)),
-                 vreinterpretq_u32_s32 (vshlq_s32 (vdupq_n_s32 (1),
-                                                   vaddq_s32 (v149, e))));
-  x = vbicq_u32 (x, vcltq_s32 (e, vdupq_n_s32 (-149)));
-  return vreinterpretq_f32_u32 (vbslq_u32 (vcgtq_s32 (e, v127),
-                                           JBM_4xF32_BITS_EXPONENT, x));
-}
-
-/**
  * Function to implement the standard ldexp function (float32x4_t).
  *
  * \return function value (float32x4_t).
@@ -7262,8 +7241,8 @@ jbm_4xf32_exp2wc (const float32x4_t x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_4xf32 and
- * jbm_4xf32_exp2n functions (float32x4_t).
+ * Function to calculate the function exp2(x) using the jbm_4xf32_expwc and
+ * jbm_4xf32_ldexp functions (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
@@ -7271,16 +7250,13 @@ static inline float32x4_t
 jbm_4xf32_exp2 (const float32x4_t x)    ///< float32x4_t vector.
 {
   const float32x4_t y = vrndmq_f32 (x);
-  return
-    vmulq_f32
-    (jbm_4xf32_exp2n (vcvtq_s32_f32 (vmaxq_f32 (vminq_f32 (y,
-                                                           vdupq_n_f32 (128.f)),
-                                                vdupq_n_f32 (-150.f)))),
-     jbm_4xf32_exp2wc
-     (vreinterpretq_f32_u32 (vbicq_u32 (vreinterpretq_u32_f32 (vsubq_f32 (x,
-                                                                          y)),
-                                        vceqq_f32 (jbm_4xf32_abs (y),
-                                                   vdupq_n_f32 (INFINITY))))));
+  const float32x4_t yc
+    = vmaxq_f32 (vminq_f32 (y, vdupq_n_f32 (128.f)), vdupq_n_f32 (-150.f));
+  const uint32x4_t huge = vcgtq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (150.f));
+  const float32x4_t r
+    = vreinterpretq_f32_u32
+    (vbicq_u32 (vreinterpretq_u32_f32 (vsubq_f32 (x, y)), huge));
+  return jbm_4xf32_ldexp (jbm_4xf32_exp2wc (r), vcvtq_s32_f32 (yc));
 }
 
 /**
@@ -8613,28 +8589,6 @@ jbm_2xf64_frexp (const float64x2_t x,   ///< float64x2_t vector.
   y.i = vbslq_u64 (JBM_2xF64_BITS_MANTISSA, y.i, vbias);
   y.i = vbslq_u64 (JBM_2xF64_BITS_SIGN, z.i, y.i);
   return vbslq_f64 (is_finite, y.x, x);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (int64x2_t).
- *
- * \return function value (float64x2_t).
- */
-static inline float64x2_t
-jbm_2xf64_exp2n (int64x2_t e)   ///< exponent vector (int64x2_t).
-{
-  const int64x2_t v1023 = vdupq_n_s64 (1023ll);
-  const int64x2_t v1074 = vdupq_n_s64 (1074ll);
-  uint64x2_t x;
-  x = vbslq_u64 (vcgtq_s64 (e, vdupq_n_s64 (-1022ll)),
-                 vreinterpretq_u64_s64 (vshlq_n_s64 (vaddq_s64 (e, v1023),
-                                                     52ll)),
-                 vreinterpretq_u64_s64 (vshlq_s64 (vdupq_n_s64 (1ll),
-                                                   vaddq_s64 (v1074, e))));
-  x = vbicq_u64 (x, vcltq_s64 (e, vdupq_n_s64 (-1074ll)));
-  return vreinterpretq_f64_u64 (vbslq_u64 (vcgtq_s64 (e, v1023),
-                                           JBM_2xF64_BITS_EXPONENT, x));
 }
 
 /**
@@ -15134,8 +15088,8 @@ jbm_2xf64_exp2wc (const float64x2_t x)
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_2xf64 and
- * jbm_2xf64_exp2n functions.
+ * Function to calculate the function exp2(x) using the jbm_2xf64_expwc and
+ * jbm_2xf64_ldexp functions.
  *
  * \return function value (float64x2_t).
  */
@@ -15143,16 +15097,13 @@ static inline float64x2_t
 jbm_2xf64_exp2 (const float64x2_t x)    ///< float64x2_t vector.
 {
   const float64x2_t y = vrndmq_f64 (x);
-  return
-    vmulq_f64
-    (jbm_2xf64_exp2n (vcvtq_s64_f64 (vmaxq_f64 (vminq_f64 (y,
-                                                           vdupq_n_f64 (1024.)),
-                                                vdupq_n_f64 (-1075.)))),
-     jbm_2xf64_exp2wc
-     (vreinterpretq_f64_u64 (vbicq_u64 (vreinterpretq_u64_f64 (vsubq_f64 (x,
-                                                                          y)),
-                                        vceqq_f64 (jbm_2xf64_abs (y),
-                                                   vdupq_n_f64 (INFINITY))))));
+  const float64x2_t yc
+    = vmaxq_f64 (vminq_f64 (y, vdupq_n_f64 (1024.)), vdupq_n_f64 (-1075.));
+  const uint64x2_t huge = vcgtq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (1075.));
+  const float64x2_t r
+    = vreinterpretq_f64_u64
+    (vbicq_u64 (vreinterpretq_u64_f64 (vsubq_f64 (x, y)), huge));
+  return jbm_2xf64_ldexp (jbm_2xf64_exp2wc (r), vcvtq_s64_f64 (yc));
 }
 
 /**

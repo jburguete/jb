@@ -431,26 +431,6 @@ jbm_f64_frexp (const double x,  ///< double number.
 }
 
 /**
- * Function to calculate the function 2^n with n an integer number (int).
- *
- * \return function value (double).
- */
-static inline double
-jbm_f64_exp2n (int e)           ///< exponent number (int).
-{
-  JBMF64 x;
-  if (__builtin_expect ((unsigned int) (e + 1022) <= 2045u, 1))
-    x.i = (uint64_t) (1023 + e) << 52ull;
-  else if (e > 1023)
-    return INFINITY;
-  else if (e < -1074)
-    return 0.;
-  else
-    x.i = 1ull << (e + 1074);
-  return x.x;
-}
-
-/**
  * Function to implement the standard ldexp function (double).
  *
  * \return function value (double).
@@ -460,32 +440,12 @@ jbm_f64_ldexp (double x,        ///< double number.
                int e)           ///< exponent number (int).
 {
   JBMF64 s;
-  if (__builtin_expect ((unsigned int) (e + 1022) > 2045u, 0))
+  if (__builtin_expect ((unsigned int) e + 1022u > 2045u, 0))
     {
-      if (e > 1023)
-        {
-          x *= 0x1p1023;
-          e -= 1023;
-          if (e > 1023)
-            {
-              x *= 0x1p1023;
-              e -= 1023;
-              if (e > 1023)
-                e = 1023;
-            }
-        }
-      else
-        {
-          x *= 0x1p-1022;
-          e += 1022;
-          if (e < -1022)
-            {
-              x *= 0x1p-1022;
-              e += 1022;
-              if (e < -1022)
-                e = -1022;
-            }
-        }
+      const int e1 = e >> 1;
+      s.i = (uint64_t) (1023 + e1) << 52ull;
+      x *= s.x;
+      e -= e1;
     }
   s.i = (uint64_t) (1023 + e) << 52ull;
   return x * s.x;
@@ -3856,26 +3816,23 @@ jbm_f64_exp2wc (const double x)
 
 /**
  * Function to calculate the function exp2(x) using the jbm_f64_exp2wc and
- * jbm_f64_exp2n functions (double).
+ * jbm_f64_ldexp functions (double).
  *
  * \return function value (double).
  */
 static inline double
 jbm_f64_exp2 (const double x)   ///< double number.
 {
-  double y, f;
-  if (__builtin_expect (!(x >= -1074. && x < DBL_MAX_EXP), 0))
+  if (__builtin_expect (!(x >= -1075.0 && x < DBL_MAX_EXP), 0))
     {
       if (x >= DBL_MAX_EXP)
         return INFINITY;
-      if (x < -1074.)
-        return 0.;
+      if (x < -1075.0)
+        return 0.0;
       return x;
     }
-  y = __builtin_floor (x);
-  f = x - y;
-  y = jbm_f64_exp2n ((int) y);
-  return y * jbm_f64_exp2wc (f);
+  const double y = __builtin_floor (x);
+  return jbm_f64_ldexp (jbm_f64_exp2wc (x - y), (int) y);
 }
 
 /**

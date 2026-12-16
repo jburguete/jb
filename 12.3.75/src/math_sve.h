@@ -909,19 +909,6 @@ jbm_nxf32_frexp (const svbool_t pg,     ///< predicate.
 }
 
 /**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (svint32_t).
- *
- * \return function value (svfloat32_t).
- */
-static inline svfloat32_t
-jbm_nxf32_exp2n (const svbool_t pg,     ///< predicate.
-                 const svint32_t e)     ///< exponent vector (svint32_t).
-{
-  return svscale_f32_x (pg, svdup_n_f32 (1.f), e);
-}
-
-/**
  * Function to implement the standard ldexp function (svfloat32_t).
  *
  * \return function value (svfloat32_t).
@@ -8330,8 +8317,8 @@ jbm_nxf32_exp2wc (const svbool_t pg,    ///< predicate.
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_nxf32 and
- * jbm_nxf32_exp2n functions (svfloat32_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf32_expwc and
+ * jbm_nxf32_ldexp functions (svfloat32_t).
  *
  * \return function value (svfloat32_t).
  */
@@ -9770,19 +9757,6 @@ jbm_nxf64_frexp (const svbool_t pg,     ///< predicate.
                                 svdup_n_u64 ((uint64_t) JBM_F64_BIAS << 52ull),
                                 svdup_n_u64 (JBM_F64_BITS_MANTISSA)),
                  svdup_n_u64 (JBM_F64_BITS_SIGN))));
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (svint64_t).
- *
- * \return function value vector (svfloat64_t).
- */
-static inline svfloat64_t
-jbm_nxf64_exp2n (const svbool_t pg,     ///< predicate.
-                 svint64_t e)   ///< exponent vector (svint64_t).
-{
-  return svscale_f64_x (pg, svdup_n_f64 (1.), e);
 }
 
 /**
@@ -17207,8 +17181,8 @@ jbm_nxf64_exp2wc (const svbool_t pg,    ///< predicate.
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_expwc_nxf64 and
- * jbm_nxf64_exp2n functions.
+ * Function to calculate the function exp2(x) using the jbm_nxf64_expwc and
+ * jbm_nxf64_ldexp functions.
  *
  * \return function value (svfloat64_t).
  */
@@ -18539,18 +18513,6 @@ jbm_4xf32_frexp (const svfloat32_t x,   ///< svfloat32_t vector.
                  svint32_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf32_frexp (svptrue_pat_b32 (SV_VL4), x, e);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (4x svint32_t).
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_exp2n (svint32_t e)   ///< exponent vector (4x svint32_t).
-{
-  return jbm_nxf32_exp2n (svptrue_pat_b32 (SV_VL4), e);
 }
 
 /**
@@ -24134,34 +24096,8 @@ jbm_4xf32_rational_29_28 (const svfloat32_t x,  ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function expm1(x) for
- * \f$x\in\left[-\log(2)/2,\log(2)/2\right]\f$ (4x svfloat32_t).
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_expm1wc (const svfloat32_t x)
-///< svfloat32_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
-{
-  return jbm_nxf32_expm1wc (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the well-conditioned function exp2(x) for x in
- * \f$\in\left[\frac12\;,1\right]\f$ (4x svfloat32_t).
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_exp2wc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in[\frac12,1]\f$.
-{
-  return jbm_nxf32_exp2wc (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the function exp2(x) using the jbm_expwc_4xf32 and
- * jbm_4xf32_exp2n functions (4x svfloat32_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf32_exp2
+ * function (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24196,8 +24132,8 @@ jbm_4xf32_exp10 (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_4xf32_expm1wc and
- * jbm_4xf32_exp functions (4x svfloat32_t).
+ * Function to calculate the function expm1(x) using the jbm_nxf32_expm1
+ * function (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24208,21 +24144,8 @@ jbm_4xf32_expm1 (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function log2(x) for x in
- * [0.5,1] (4x svfloat32_t).
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_log2wc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in[0.5,1]\f$.
-{
-  return jbm_nxf32_log2wc (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the function log_2(x) using jbm_4xf32_log2wc and
- * jbm_4xf32_frexp (4x svfloat32_t).
+ * Function to calculate the function log_2(x) using jbm_nxf32_log2
+ * (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24306,23 +24229,8 @@ jbm_4xf32_cbrt (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] (4x svfloat32_t).
- */
-static inline void
-jbm_4xf32_sincoswc (const svfloat32_t x,
-                    ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-                    svfloat32_t *s,
-                    ///< pointer to the sin function value (4x svfloat32_t).
-                    svfloat32_t *c)
-                    ///< pointer to the cos function value (4x svfloat32_t).
-{
-  jbm_nxf32_sincoswc (svptrue_pat_b32 (SV_VL4), x, s, c);
-}
-
-/**
- * Function to calculate the function sin(x) from jbm_4xf32_sincoswc
- * approximations (4x svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sin
+ * (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24333,8 +24241,8 @@ jbm_4xf32_sin (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf32_sincoswc
- * approximations (4x svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_cos
+ * (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24345,8 +24253,8 @@ jbm_4xf32_cos (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_4xf32_sincoswc
- * approximations (4x svfloat32_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf32_sincos
+ * (4x svfloat32_t).
  */
 static inline void
 jbm_4xf32_sincos (const svfloat32_t x,
@@ -24485,35 +24393,8 @@ jbm_4xf32_atanh (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function erf(x) for x in
- * [-1,1] (4x svfloat32_t).
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_erfwc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-1,1\right]\f$.
-{
-  return jbm_nxf32_erfwc (svptrue_pat_b32 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (4x svfloat32_t).
- *
- * \return function value (4x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_4xf32_erfcwc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in\left[1,\infty\right]\f$.
-{
-  return jbm_nxf32_erfcwc (svptrue_pat_b32 (SV_VL4), x);
-
-}
-
-/**
- * Function to calculate the function erf(x) using jbm_4xf32_erfwc and
- * jbm_4xf32_erfcwc (4x svfloat32_t).
+ * Function to calculate the function erf(x) using jbm_nxf32_erf
+ * (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24524,8 +24405,8 @@ jbm_4xf32_erf (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_4xf32_erfwc and
- * jbm_4xf32_erfcwc (4x svfloat32_t).
+ * Function to calculate the function erfc(x) using jbm_nxf32_erfc
+ * (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -25128,18 +25009,6 @@ jbm_2xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf64_frexp (svptrue_pat_b64 (SV_VL2), x, e);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (2x svint64_t).
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_exp2n (svint64_t e)   ///< exponent vector (2x svint64_t).
-{
-  return jbm_nxf64_exp2n (svptrue_pat_b64 (SV_VL2), e);
 }
 
 /**
@@ -30723,34 +30592,8 @@ jbm_2xf64_rational_29_28 (const svfloat64_t x,  ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function expm1(x) for
- * \f$x\in\left[-\log(2)/2,\log(2)/2\right]\f$ (2x svfloat64_t).
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_expm1wc (const svfloat64_t x)
-///< svfloat64_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
-{
-  return jbm_nxf64_expm1wc (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the well-conditioned function exp2(x) for x in
- * \f$\in\left[\frac12\;,1\right]\f$ (2x svfloat64_t).
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_exp2wc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in[\frac12,1]\f$.
-{
-  return jbm_nxf64_exp2wc (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the function exp2(x) using the jbm_expwc_2xf64 and
- * jbm_2xf64_exp2n functions (2x svfloat64_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf64_exp2
+ * function (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -30785,8 +30628,8 @@ jbm_2xf64_exp10 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_2xf64_expm1wc and
- * jbm_2xf64_exp functions (2x svfloat64_t).
+ * Function to calculate the function expm1(x) using the jbm_nxf64_expm1
+ * function (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -30797,21 +30640,8 @@ jbm_2xf64_expm1 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function log2(x) for x in
- * [0.5,1] (2x svfloat64_t).
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_log2wc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in[0.5,1]\f$.
-{
-  return jbm_nxf64_log2wc (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the function log_2(x) using jbm_2xf64_log2wc and
- * jbm_2xf64_frexp (2x svfloat64_t).
+ * Function to calculate the function log_2(x) using jbm_nxf64_log2
+ * (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -30895,23 +30725,8 @@ jbm_2xf64_cbrt (const svfloat64_t x)    ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] (2x svfloat64_t).
- */
-static inline void
-jbm_2xf64_sincoswc (const svfloat64_t x,
-                    ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-                    svfloat64_t *s,
-                    ///< pointer to the sin function value (2x svfloat64_t).
-                    svfloat64_t *c)
-                    ///< pointer to the cos function value (2x svfloat64_t).
-{
-  jbm_nxf64_sincoswc (svptrue_pat_b64 (SV_VL2), x, s, c);
-}
-
-/**
- * Function to calculate the function sin(x) from jbm_2xf64_sincoswc
- * approximations (2x svfloat64_t).
+ * Function to calculate the function sin(x) from jbm_nxf64_sin
+ * (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -30922,8 +30737,8 @@ jbm_2xf64_sin (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_2xf64_sincoswc
- * approximations (2x svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_cos
+ * (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -30934,8 +30749,8 @@ jbm_2xf64_cos (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_2xf64_sincoswc
- * approximations (2x svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincos
+ * (2x svfloat64_t).
  */
 static inline void
 jbm_2xf64_sincos (const svfloat64_t x,
@@ -31074,35 +30889,8 @@ jbm_2xf64_atanh (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function erf(x) for x in
- * [-1,1] (2x svfloat64_t).
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_erfwc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-1,1\right]\f$.
-{
-  return jbm_nxf64_erfwc (svptrue_pat_b64 (SV_VL2), x);
-}
-
-/**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (2x svfloat64_t).
- *
- * \return function value (2x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_2xf64_erfcwc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in\left[1,\infty\right]\f$.
-{
-  return jbm_nxf64_erfcwc (svptrue_pat_b64 (SV_VL2), x);
-
-}
-
-/**
- * Function to calculate the function erf(x) using jbm_2xf64_erfwc and
- * jbm_2xf64_erfcwc (2x svfloat64_t).
+ * Function to calculate the function erf(x) using jbm_nxf64_erf
+ * (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -31113,8 +30901,8 @@ jbm_2xf64_erf (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_2xf64_erfwc and
- * jbm_2xf64_erfcwc (2x svfloat64_t).
+ * Function to calculate the function erfc(x) using jbm_nxf64_erfc
+ * (2x svfloat64_t).
  *
  * \return function value (2x svfloat64_t).
  */
@@ -31717,18 +31505,6 @@ jbm_8xf32_frexp (const svfloat32_t x,   ///< svfloat32_t vector.
                  svint32_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf32_frexp (svptrue_pat_b32 (SV_VL8), x, e);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (8x svint32_t).
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_exp2n (svint32_t e)   ///< exponent vector (8x svint32_t).
-{
-  return jbm_nxf32_exp2n (svptrue_pat_b32 (SV_VL8), e);
 }
 
 /**
@@ -37312,34 +37088,8 @@ jbm_8xf32_rational_29_28 (const svfloat32_t x,  ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function expm1(x) for
- * \f$x\in\left[-\log(2)/2,\log(2)/2\right]\f$ (8x svfloat32_t).
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_expm1wc (const svfloat32_t x)
-///< svfloat32_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
-{
-  return jbm_nxf32_expm1wc (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the well-conditioned function exp2(x) for x in
- * \f$\in\left[\frac12\;,1\right]\f$ (8x svfloat32_t).
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_exp2wc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in[\frac12,1]\f$.
-{
-  return jbm_nxf32_exp2wc (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the function exp2(x) using the jbm_expwc_8xf32 and
- * jbm_8xf32_exp2n functions (8x svfloat32_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf32_exp2
+ * function (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37374,8 +37124,8 @@ jbm_8xf32_exp10 (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_8xf32_expm1wc and
- * jbm_8xf32_exp functions (8x svfloat32_t).
+ * Function to calculate the function expm1(x) using the jbm_nxf32_expm1
+ * function (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37386,21 +37136,8 @@ jbm_8xf32_expm1 (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function log2(x) for x in
- * [0.5,1] (8x svfloat32_t).
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_log2wc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in[0.5,1]\f$.
-{
-  return jbm_nxf32_log2wc (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the function log_2(x) using jbm_8xf32_log2wc and
- * jbm_8xf32_frexp (8x svfloat32_t).
+ * Function to calculate the function log_2(x) using jbm_nxf32_log2
+ * (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37484,23 +37221,8 @@ jbm_8xf32_cbrt (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] (8x svfloat32_t).
- */
-static inline void
-jbm_8xf32_sincoswc (const svfloat32_t x,
-                    ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-                    svfloat32_t *s,
-                    ///< pointer to the sin function value (8x svfloat32_t).
-                    svfloat32_t *c)
-                    ///< pointer to the cos function value (8x svfloat32_t).
-{
-  jbm_nxf32_sincoswc (svptrue_pat_b32 (SV_VL8), x, s, c);
-}
-
-/**
- * Function to calculate the function sin(x) from jbm_8xf32_sincoswc
- * approximations (8x svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sin
+ * (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37511,8 +37233,8 @@ jbm_8xf32_sin (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf32_sincoswc
- * approximations (8x svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_cos
+ * (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37523,8 +37245,8 @@ jbm_8xf32_cos (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_8xf32_sincoswc
- * approximations (8x svfloat32_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf32_sincos
+ * (8x svfloat32_t).
  */
 static inline void
 jbm_8xf32_sincos (const svfloat32_t x,
@@ -37664,35 +37386,8 @@ jbm_8xf32_atanh (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function erf(x) for x in
- * [-1,1] (8x svfloat32_t).
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_erfwc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-1,1\right]\f$.
-{
-  return jbm_nxf32_erfwc (svptrue_pat_b32 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (8x svfloat32_t).
- *
- * \return function value (8x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_8xf32_erfcwc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in\left[1,\infty\right]\f$.
-{
-  return jbm_nxf32_erfcwc (svptrue_pat_b32 (SV_VL8), x);
-
-}
-
-/**
- * Function to calculate the function erf(x) using jbm_8xf32_erfwc and
- * jbm_8xf32_erfcwc (8x svfloat32_t).
+ * Function to calculate the function erf(x) using jbm_nxf32_erf
+ * (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -37703,8 +37398,8 @@ jbm_8xf32_erf (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_8xf32_erfwc and
- * jbm_8xf32_erfcwc (8x svfloat32_t).
+ * Function to calculate the function erfc(x) using jbm_nxf32_erfc
+ * (8x svfloat32_t).
  *
  * \return function value (8x svfloat32_t).
  */
@@ -38307,18 +38002,6 @@ jbm_4xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf64_frexp (svptrue_pat_b64 (SV_VL4), x, e);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (4x svint64_t).
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_exp2n (svint64_t e)   ///< exponent vector (4x svint64_t).
-{
-  return jbm_nxf64_exp2n (svptrue_pat_b64 (SV_VL4), e);
 }
 
 /**
@@ -43902,34 +43585,8 @@ jbm_4xf64_rational_29_28 (const svfloat64_t x,  ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function expm1(x) for
- * \f$x\in\left[-\log(2)/2,\log(2)/2\right]\f$ (4x svfloat64_t).
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_expm1wc (const svfloat64_t x)
-///< svfloat64_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
-{
-  return jbm_nxf64_expm1wc (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the well-conditioned function exp2(x) for x in
- * \f$\in\left[\frac12\;,1\right]\f$ (4x svfloat64_t).
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_exp2wc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in[\frac12,1]\f$.
-{
-  return jbm_nxf64_exp2wc (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the function exp2(x) using the jbm_expwc_4xf64 and
- * jbm_4xf64_exp2n functions (4x svfloat64_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf64_exp2
+ * function (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -43964,8 +43621,8 @@ jbm_4xf64_exp10 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_4xf64_expm1wc and
- * jbm_4xf64_exp functions (4x svfloat64_t).
+ * Function to calculate the function expm1(x) using the jbm_nxf64_expm1
+ * function (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -43976,21 +43633,8 @@ jbm_4xf64_expm1 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function log2(x) for x in
- * [0.5,1] (4x svfloat64_t).
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_log2wc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in[0.5,1]\f$.
-{
-  return jbm_nxf64_log2wc (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the function log_2(x) using jbm_4xf64_log2wc and
- * jbm_4xf64_frexp (4x svfloat64_t).
+ * Function to calculate the function log_2(x) using jbm_nxf64_log2
+ * (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44074,23 +43718,8 @@ jbm_4xf64_cbrt (const svfloat64_t x)    ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] (4x svfloat64_t).
- */
-static inline void
-jbm_4xf64_sincoswc (const svfloat64_t x,
-                    ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-                    svfloat64_t *s,
-                    ///< pointer to the sin function value (4x svfloat64_t).
-                    svfloat64_t *c)
-                    ///< pointer to the cos function value (4x svfloat64_t).
-{
-  jbm_nxf64_sincoswc (svptrue_pat_b64 (SV_VL4), x, s, c);
-}
-
-/**
- * Function to calculate the function sin(x) from jbm_4xf64_sincoswc
- * approximations (4x svfloat64_t).
+ * Function to calculate the function sin(x) from jbm_nxf64_sin
+ * (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44101,8 +43730,8 @@ jbm_4xf64_sin (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf64_sincoswc
- * approximations (4x svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_cos
+ * (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44113,8 +43742,8 @@ jbm_4xf64_cos (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_4xf64_sincoswc
- * approximations (4x svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincos
+ * (4x svfloat64_t).
  */
 static inline void
 jbm_4xf64_sincos (const svfloat64_t x,
@@ -44254,35 +43883,8 @@ jbm_4xf64_atanh (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function erf(x) for x in
- * [-1,1] (4x svfloat64_t).
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_erfwc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-1,1\right]\f$.
-{
-  return jbm_nxf64_erfwc (svptrue_pat_b64 (SV_VL4), x);
-}
-
-/**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (4x svfloat64_t).
- *
- * \return function value (4x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_4xf64_erfcwc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in\left[1,\infty\right]\f$.
-{
-  return jbm_nxf64_erfcwc (svptrue_pat_b64 (SV_VL4), x);
-
-}
-
-/**
- * Function to calculate the function erf(x) using jbm_4xf64_erfwc and
- * jbm_4xf64_erfcwc (4xsvfloat64_t).
+ * Function to calculate the function erf(x) using jbm_nxf64_erf
+ * (4xsvfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44293,8 +43895,8 @@ jbm_4xf64_erf (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_4xf64_erfwc and
- * jbm_4xf64_erfcwc (4x svfloat64_t).
+ * Function to calculate the function erfc(x) using jbm_nxf64_erfc
+ * (4x svfloat64_t).
  *
  * \return function value (4x svfloat64_t).
  */
@@ -44898,18 +44500,6 @@ jbm_16xf32_frexp (const svfloat32_t x,  ///< svfloat32_t vector.
                   ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf32_frexp (svptrue_pat_b32 (SV_VL16), x, e);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (16x svint32_t).
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_exp2n (svint32_t e)  ///< exponent vector (16x svint32_t).
-{
-  return jbm_nxf32_exp2n (svptrue_pat_b32 (SV_VL16), e);
 }
 
 /**
@@ -50493,34 +50083,8 @@ jbm_16xf32_rational_29_28 (const svfloat32_t x, ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function expm1(x) for
- * \f$x\in\left[-\log(2)/2,\log(2)/2\right]\f$ (16x svfloat32_t).
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_expm1wc (const svfloat32_t x)
-///< svfloat32_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
-{
-  return jbm_nxf32_expm1wc (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the well-conditioned function exp2(x) for x in
- * \f$\in\left[\frac12\;,1\right]\f$ (16x svfloat32_t).
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_exp2wc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in[\frac12,1]\f$.
-{
-  return jbm_nxf32_exp2wc (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the function exp2(x) using the jbm_expwc_16xf32 and
- * jbm_16xf32_exp2n functions (16x svfloat32_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf32_exp2
+ * function (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50555,8 +50119,8 @@ jbm_16xf32_exp10 (const svfloat32_t x)  ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_16xf32_expm1wc and
- * jbm_16xf32_exp functions (16x svfloat32_t).
+ * Function to calculate the function expm1(x) using the jbm_16xf32_expm1
+ * function (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50567,21 +50131,8 @@ jbm_16xf32_expm1 (const svfloat32_t x)  ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function log2(x) for x in
- * [0.5,1] (16x svfloat32_t).
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_log2wc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in[0.5,1]\f$.
-{
-  return jbm_nxf32_log2wc (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the function log_2(x) using jbm_16xf32_log2wc and
- * jbm_16xf32_frexp (16x svfloat32_t).
+ * Function to calculate the function log_2(x) using jbm_nxf32_log2
+ * (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50665,23 +50216,8 @@ jbm_16xf32_cbrt (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] (16x svfloat32_t).
- */
-static inline void
-jbm_16xf32_sincoswc (const svfloat32_t x,
-                     ///< svfloat32_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-                     svfloat32_t *s,
-                     ///< pointer to the sin function value (16x svfloat32_t).
-                     svfloat32_t *c)
-                    ///< pointer to the cos function value (16x svfloat32_t).
-{
-  jbm_nxf32_sincoswc (svptrue_pat_b32 (SV_VL16), x, s, c);
-}
-
-/**
- * Function to calculate the function sin(x) from jbm_16xf32_sincoswc
- * approximations (16x svfloat32_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sin
+ * (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50692,8 +50228,8 @@ jbm_16xf32_sin (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_16xf32_sincoswc
- * approximations (16x svfloat32_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_cos
+ * (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50704,8 +50240,8 @@ jbm_16xf32_cos (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from
- * jbm_16xf32_sincoswc approximations (16x svfloat32_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf32_sincos
+ * (16x svfloat32_t).
  */
 static inline void
 jbm_16xf32_sincos (const svfloat32_t x,
@@ -50845,35 +50381,8 @@ jbm_16xf32_atanh (const svfloat32_t x)  ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function erf(x) for x in
- * [-1,1] (16x svfloat32_t).
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_erfwc (const svfloat32_t x)
-                 ///< svfloat32_t vector \f$\in\left[-1,1\right]\f$.
-{
-  return jbm_nxf32_erfwc (svptrue_pat_b32 (SV_VL16), x);
-}
-
-/**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (16x svfloat32_t).
- *
- * \return function value (16x svfloat32_t).
- */
-static inline svfloat32_t
-jbm_16xf32_erfcwc (const svfloat32_t x)
-                  ///< svfloat32_t vector \f$\in\left[1,\infty\right]\f$.
-{
-  return jbm_nxf32_erfcwc (svptrue_pat_b32 (SV_VL16), x);
-
-}
-
-/**
- * Function to calculate the function erf(x) using jbm_16xf32_erfwc and
- * jbm_16xf32_erfcwc (16x svfloat32_t).
+ * Function to calculate the function erf(x) using jbm_nxf32_erf
+ * (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -50884,8 +50393,8 @@ jbm_16xf32_erf (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_16xf32_erfwc and
- * jbm_16xf32_erfcwc (16x svfloat32_t).
+ * Function to calculate the function erfc(x) using jbm_nxf32_erfc
+ * (16x svfloat32_t).
  *
  * \return function value (16x svfloat32_t).
  */
@@ -51489,18 +50998,6 @@ jbm_8xf64_frexp (const svfloat64_t x,   ///< svfloat64_t vector.
                  svint64_t *e)  ///< pointer to the extracted exponents vector.
 {
   return jbm_nxf64_frexp (svptrue_pat_b64 (SV_VL8), x, e);
-}
-
-/**
- * Function to calculate the function \f$2^n\f$ with n an integer vector
- * (8x svint64_t).
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_exp2n (svint64_t e)   ///< exponent vector (8x svint64_t).
-{
-  return jbm_nxf64_exp2n (svptrue_pat_b64 (SV_VL8), e);
 }
 
 /**
@@ -57084,34 +56581,8 @@ jbm_8xf64_rational_29_28 (const svfloat64_t x,  ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function expm1(x) for
- * \f$x\in\left[-\log(2)/2,\log(2)/2\right]\f$ (8x svfloat64_t).
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_expm1wc (const svfloat64_t x)
-///< svfloat64_t vector \f$\in\left[-\log(2)/2,\log(2)/2\right]\f$.
-{
-  return jbm_nxf64_expm1wc (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the well-conditioned function exp2(x) for x in
- * \f$\in\left[\frac12\;,1\right]\f$ (8x svfloat64_t).
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_exp2wc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in[\frac12,1]\f$.
-{
-  return jbm_nxf64_exp2wc (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the function exp2(x) using the jbm_expwc_8xf64 and
- * jbm_8xf64_exp2n functions (8x svfloat64_t).
+ * Function to calculate the function exp2(x) using the jbm_nxf64_exp2
+ * function (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57146,8 +56617,8 @@ jbm_8xf64_exp10 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_8xf64_expm1wc and
- * jbm_8xf64_exp functions (8x svfloat64_t).
+ * Function to calculate the function expm1(x) using the jbm_nxf64_expm1
+ * function (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57158,21 +56629,8 @@ jbm_8xf64_expm1 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function log2(x) for x in
- * [0.5,1] (8x svfloat64_t).
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_log2wc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in[0.5,1]\f$.
-{
-  return jbm_nxf64_log2wc (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the function log_2(x) using jbm_8xf64_log2wc and
- * jbm_8xf64_frexp (8x svfloat64_t).
+ * Function to calculate the function log_2(x) using jbm_nxf64_log2
+ * (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57256,23 +56714,8 @@ jbm_8xf64_cbrt (const svfloat64_t x)    ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned functions sin(x) and cos(x) for
- * x in [-pi/4,pi/4] (8x svfloat64_t).
- */
-static inline void
-jbm_8xf64_sincoswc (const svfloat64_t x,
-                    ///< svfloat64_t vector \f$\in\left[-\pi/4,\pi/4\right]\f$.
-                    svfloat64_t *s,
-                    ///< pointer to the sin function value (8x svfloat64_t).
-                    svfloat64_t *c)
-                    ///< pointer to the cos function value (8x svfloat64_t).
-{
-  jbm_nxf64_sincoswc (svptrue_pat_b64 (SV_VL8), x, s, c);
-}
-
-/**
- * Function to calculate the function sin(x) from jbm_8xf64_sincoswc
- * approximations (8x svfloat64_t).
+ * Function to calculate the function sin(x) from jbm_nxf64_sin
+ * (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57283,8 +56726,8 @@ jbm_8xf64_sin (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf64_sincoswc
- * approximations (8x svfloat64_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_cos
+ * (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57295,8 +56738,8 @@ jbm_8xf64_cos (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_8xf64_sincoswc
- * approximations (8x svfloat64_t).
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincos
+ * (8x svfloat64_t).
  */
 static inline void
 jbm_8xf64_sincos (const svfloat64_t x,
@@ -57436,35 +56879,8 @@ jbm_8xf64_atanh (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the well-conditioned function erf(x) for x in
- * [-1,1] (8x svfloat64_t).
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_erfwc (const svfloat64_t x)
-                 ///< svfloat64_t vector \f$\in\left[-1,1\right]\f$.
-{
-  return jbm_nxf64_erfwc (svptrue_pat_b64 (SV_VL8), x);
-}
-
-/**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (8x svfloat64_t).
- *
- * \return function value (8x svfloat64_t).
- */
-static inline svfloat64_t
-jbm_8xf64_erfcwc (const svfloat64_t x)
-                  ///< svfloat64_t vector \f$\in\left[1,\infty\right]\f$.
-{
-  return jbm_nxf64_erfcwc (svptrue_pat_b64 (SV_VL8), x);
-
-}
-
-/**
- * Function to calculate the function erf(x) using jbm_8xf64_erfwc and
- * jbm_8xf64_erfcwc (8x svfloat64_t).
+ * Function to calculate the function erf(x) using jbm_nxf64_erf
+ * (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */
@@ -57475,8 +56891,8 @@ jbm_8xf64_erf (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_8xf64_erfwc and
- * jbm_8xf64_erfcwc (8x svfloat64_t).
+ * Function to calculate the function erfc(x) using jbm_nxf64_erfc
+ * (8x svfloat64_t).
  *
  * \return function value (8x svfloat64_t).
  */

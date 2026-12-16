@@ -1443,12 +1443,6 @@ main (void)
     NAN, 4., -4., 0.25,
     -0.25, 1e100, -1e100, 1e-300
   };
-  const int exp2n_dv[32] = {
-    -1100, -1075, -1074, -1063, -1024, -1023, -1022, -500,
-    -100, -53, -10, -2, -1, 0, 1, 2,
-    10, 53, 100, 500, 1020, 1021, 1022, 1023,
-    1024, 1025, 1100, -1073, -1050, -1025, 1026, 2000
-  };
   const double cbrt_dv[32] = {
     -INFINITY, -DBL_MAX, -1000., -27.,
     -8., -2., -1., -0.5,
@@ -1698,12 +1692,6 @@ main (void)
     FLT_MAX, -FLT_MAX, INFINITY, -INFINITY,
     NAN, 4.f, -4.f, 0.25f,
     -0.25f, 1e20f, -1e20f, 1e-35f
-  };
-  const int exp2n_v[32] = {
-    -160, -150, -149, -140, -127, -126, -125, -100,
-    -53, -20, -10, -2, -1, 0, 1, 2,
-    10, 20, 53, 100, 124, 125, 126, 127,
-    128, 129, 160, -148, -135, -128, 130, 300
   };
   const float cbrt_v[32] = {
     -INFINITY, -FLT_MAX, -1000.f, -27.f,
@@ -2801,14 +2789,6 @@ no_length:
     if (!check_frexp_ldexp_f32 (frexp_v[i], p[0]))
       return 1;
 
-  // exp2n
-  for (i = 0; i < (int) (sizeof (exp2n_v) / sizeof (int)); ++i)
-    {
-      is = exp2n_v[i];
-      CHECK_1 (f32, "exp2n", (float) is, jbm_f32_exp2n (is),
-               exp2f ((float) is), p[0], "%.8g");
-    }
-
   // cbrt
   for (i = 0; i < (int) (sizeof (cbrt_v) / sizeof (float)); ++i)
     {
@@ -2985,14 +2965,6 @@ no_length:
   for (i = 0; i < (int) (sizeof (frexp_dv) / sizeof (double)); ++i)
     if (!check_frexp_ldexp_f64 (frexp_dv[i], pd[0]))
       return 1;
-
-  // exp2n
-  for (i = 0; i < (int) (sizeof (exp2n_dv) / sizeof (int)); ++i)
-    {
-      is = exp2n_dv[i];
-      CHECK_1 (f64, "exp2n", (double) is, jbm_f64_exp2n (is),
-               exp2 ((double) is), pd[0], "%.17lg");
-    }
 
   // cbrt
   for (i = 0; i < (int) (sizeof (cbrt_dv) / sizeof (double)); ++i)
