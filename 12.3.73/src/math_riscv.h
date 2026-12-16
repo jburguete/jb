@@ -871,8 +871,9 @@ jbm_nxf32_mod (const vfloat32m1_t x,    ///< dividend (vfloat32m1_t).
                const vfloat32m1_t d,    ///< divisor (vfloat32m1_t).
                const size_t vl) ///< vector size.
 {
+  const vfloat32m1_t q = __riscv_vfdiv_vv_f32m1 (x, d, vl);
   const vfloat32m1_t r
-    = jbm_nxf32_floor (__riscv_vfdiv_vv_f32m1 (x, d, vl), vl);
+    = __riscv_vfcvt_f_x_v_f32m1 (jbm_nxf32_floor (q, vl), vl);
   vfloat32m1_t rem = __riscv_vfnmsac_vv_f32m1 (x, d, r, vl);
   rem = __riscv_vfadd_vv_f32m1_mu (__riscv_vmflt_vf_f32m1_b32 (rem, 0.f, vl),
                                    rem, rem, d, vl);
@@ -880,7 +881,7 @@ jbm_nxf32_mod (const vfloat32m1_t x,    ///< dividend (vfloat32m1_t).
                                   __riscv_vmfeq_vv_f32m1_b32 (rem, d, vl), vl);
   return
     __riscv_vmerge_vvm_f32m1 (rem, __riscv_vfmul_vf_f32m1 (d, 0.5f, vl),
-                              __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (r, vl),
+                              __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (q, vl),
                                                           0x1p23f, vl), vl);
 }
 
@@ -894,11 +895,18 @@ jbm_nxf32_mod1 (const vfloat32m1_t x,   ///< dividend (vfloat32m1_t).
                 const float d,  ///< divisor (float).
                 const size_t vl)        ///< vector size.
 {
+  const vfloat32m1_t q = __riscv_vfdiv_vf_f32m1 (x, d, vl);
+  const vfloat32m1_t r
+    = __riscv_vfcvt_f_x_v_f32m1 (jbm_nxf32_floor (q, vl), vl);
+  vfloat32m1_t rem = __riscv_vfnmsac_vf_f32m1 (x, d, r, vl);
+  rem = __riscv_vfadd_vf_f32m1_mu (__riscv_vmflt_vf_f32m1_b32 (rem, 0.f, vl),
+                                   rem, rem, d, vl);
+  rem = __riscv_vmerge_vfm_f32m1 (rem, 0.f,
+                                  __riscv_vmfeq_vf_f32m1_b32 (rem, d, vl), vl);
   return
-    __riscv_vfnmsac_vf_f32m1
-    (x, d,
-     __riscv_vfcvt_f_x_v_f32m1
-     (jbm_nxf32_floor (__riscv_vfdiv_vf_f32m1 (x, d, vl), vl), vl), vl);
+    __riscv_vmerge_vfm_f32m1 (rem, d * 0.5f,
+                              __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (q, vl),
+                                                          0x1p23f, vl), vl);
 }
 
 /**
@@ -978,16 +986,6 @@ jbm_nxf32_exp2n (const vint32m1_t e,    ///< exponent vector (vint32m1_t).
 static inline vfloat32m1_t
 jbm_nxf32_ldexp (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
                  vint32m1_t e,  ///< exponent vector (vint32m1_t).
-                 const size_t vl)       ///< vector size.
-{
-/**
- * Fast ldexp implementation for normalized inputs from frexp (vfloat32m1_t).
- *
- * \return function value (vfloat32m1_t).
- */
-static inline vfloat32m1_t
-jbm_nxf32_ldexp (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
-                 const vint32m1_t e,    ///< exponent vector (vint32m1_t).
                  const size_t vl)       ///< vector size.
 {
   const vint32m1_t e1 = __riscv_vsra_vx_i32m1 (e, 1, vl);
@@ -10885,17 +10883,17 @@ jbm_nxf64_mod (const vfloat64m1_t x,    ///< dividend (vfloat64m1_t).
                const vfloat64m1_t d,    ///< divisor (vfloat64m1_t).
                const size_t vl) ///< vector size.
 {
+  const vfloat64m1_t q = __riscv_vfdiv_vv_f64m1 (x, d, vl);
   const vfloat64m1_t r
-    = jbm_nxf64_floor (__riscv_vfdiv_vv_f64m1 (x, d, vl), vl);
+    = __riscv_vfcvt_f_x_v_f64m1 (jbm_nxf64_floor (q, vl), vl);
   vfloat64m1_t rem = __riscv_vfnmsac_vv_f64m1 (x, d, r, vl);
   rem = __riscv_vfadd_vv_f64m1_mu (__riscv_vmflt_vf_f64m1_b64 (rem, 0., vl),
                                    rem, rem, d, vl);
   rem = __riscv_vmerge_vfm_f64m1 (rem, 0.,
                                   __riscv_vmfeq_vv_f64m1_b64 (rem, d, vl), vl);
-    
   return
     __riscv_vmerge_vvm_f64m1 (rem, __riscv_vfmul_vf_f64m1 (d, 0.5, vl),
-                              __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (r, vl),
+                              __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (q, vl),
                                                           0x1p52, vl), vl);
 }
 
@@ -10909,11 +10907,18 @@ jbm_nxf64_mod1 (const vfloat64m1_t x,   ///< dividend (vfloat64m1_t).
                 const double d, ///< divisor (double).
                 const size_t vl)        ///< vector size.
 {
+  const vfloat64m1_t q = __riscv_vfdiv_vf_f64m1 (x, d, vl);
+  const vfloat64m1_t r
+    = __riscv_vfcvt_f_x_v_f64m1 (jbm_nxf64_floor (q, vl), vl);
+  vfloat64m1_t rem = __riscv_vfnmsac_vf_f64m1 (x, d, r, vl);
+  rem = __riscv_vfadd_vf_f64m1_mu (__riscv_vmflt_vf_f64m1_b64 (rem, 0., vl),
+                                   rem, rem, d, vl);
+  rem = __riscv_vmerge_vfm_f64m1 (rem, 0.,
+                                  __riscv_vmfeq_vf_f64m1_b64 (rem, d, vl), vl);
   return
-    __riscv_vfnmsac_vf_f64m1
-    (x, d,
-     __riscv_vfcvt_f_x_v_f64m1
-     (jbm_nxf64_floor (__riscv_vfdiv_vf_f64m1 (x, d, vl), vl), vl), vl);
+    __riscv_vmerge_vfm_f64m1 (rem, d * 0.5,
+                              __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (q, vl),
+                                                          0x1p52, vl), vl);
 }
 
 /**
