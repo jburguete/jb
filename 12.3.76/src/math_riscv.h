@@ -797,7 +797,7 @@ jbm_nxf32_hypot (const vfloat32m1_t x,  ///< 1st vfloat32m1_t vector.
   const vfloat32m1_t b = __riscv_vfmin_vv_f32m1 (ax, ay, vl);
   const vfloat32m1_t t
     = __riscv_vfmerge_vfm_f32m1 (__riscv_vfdiv_vv_f32m1 (b, a, vl), 0.f,
-                                __riscv_vmfeq_vf_f32m1_b32 (a, 0.f, vl), vl);
+                                 __riscv_vmfeq_vf_f32m1_b32 (a, 0.f, vl), vl);
   return
     __riscv_vfmerge_vfm_f32m1
     (__riscv_vfadd_vv_f32m1_mu
@@ -878,7 +878,7 @@ jbm_nxf32_mod (const vfloat32m1_t x,    ///< dividend (vfloat32m1_t).
   rem = __riscv_vfadd_vv_f32m1_mu (__riscv_vmflt_vf_f32m1_b32 (rem, 0.f, vl),
                                    rem, rem, d, vl);
   rem = __riscv_vfmerge_vfm_f32m1 (rem, 0.f,
-                                  __riscv_vmfeq_vv_f32m1_b32 (rem, d, vl), vl);
+                                   __riscv_vmfeq_vv_f32m1_b32 (rem, d, vl), vl);
   return
     __riscv_vmerge_vvm_f32m1 (rem, __riscv_vfmul_vf_f32m1 (d, 0.5f, vl),
                               __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (q, vl),
@@ -902,11 +902,12 @@ jbm_nxf32_mod1 (const vfloat32m1_t x,   ///< dividend (vfloat32m1_t).
   rem = __riscv_vfadd_vf_f32m1_mu (__riscv_vmflt_vf_f32m1_b32 (rem, 0.f, vl),
                                    rem, rem, d, vl);
   rem = __riscv_vfmerge_vfm_f32m1 (rem, 0.f,
-                                  __riscv_vmfeq_vf_f32m1_b32 (rem, d, vl), vl);
+                                   __riscv_vmfeq_vf_f32m1_b32 (rem, d, vl), vl);
   return
     __riscv_vfmerge_vfm_f32m1 (rem, d * 0.5f,
-                              __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (q, vl),
-                                                          0x1p23f, vl), vl);
+                               __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs
+                                                           (q, vl), 0x1p23f,
+                                                           vl), vl);
 }
 
 /**
@@ -9366,17 +9367,20 @@ jbm_nxf32_log2 (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
   y = __riscv_vfadd_vv_f32m1_mu (m, y, y, y, vl);
   e = __riscv_vsub_vx_i32m1_mu (m, e, e, 1, vl);
   y = __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (__riscv_vfsub_vf_f32m1 (y, 1.f,
-                                                                       vl), vl),
+                                                                        vl),
+                                                vl),
                               __riscv_vfcvt_f_x_v_f32m1 (e, vl), vl);
-  y = __riscv_vfmerge_vfm_f32m1 (y, -INFINITY,
-                                __riscv_vmfeq_vf_f32m1_b32 (x, 0.f, vl), vl);
-  y = __riscv_vfmerge_vfm_f32m1 (y, NAN,
-                                __riscv_vmflt_vf_f32m1_b32 (x, 0.f, vl), vl);
-  return
-    __riscv_vmerge_vvm_f32m1
-    (y, x, __riscv_vmsne_vx_u32m1_b32
-           (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x380, vl),
-            0, vl), vl);
+  y =
+    __riscv_vfmerge_vfm_f32m1 (y, -INFINITY,
+                               __riscv_vmfeq_vf_f32m1_b32 (x, 0.f, vl), vl);
+  y =
+    __riscv_vfmerge_vfm_f32m1 (y, NAN, __riscv_vmflt_vf_f32m1_b32 (x, 0.f, vl),
+                               vl);
+  return __riscv_vmerge_vvm_f32m1 (y, x,
+                                   __riscv_vmsne_vx_u32m1_b32
+                                   (__riscv_vand_vx_u32m1
+                                    (__riscv_vfclass_v_u32m1 (x, vl), 0x380,
+                                     vl), 0, vl), vl);
 }
 
 /**
@@ -9436,14 +9440,14 @@ jbm_nxf32_log2p1 (const vfloat32m1_t x, ///< vfloat32m1_t vector.
                                 vl);
   vfloat32m1_t y = __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (arg, vl), e, vl);
   y = __riscv_vfmerge_vfm_f32m1 (y, -INFINITY,
-                                __riscv_vmfeq_vf_f32m1_b32 (x, -1.f, vl), vl);
+                                 __riscv_vmfeq_vf_f32m1_b32 (x, -1.f, vl), vl);
   y = __riscv_vfmerge_vfm_f32m1 (y, NAN,
-                                __riscv_vmflt_vf_f32m1_b32 (x, -1.f, vl), vl);
+                                 __riscv_vmflt_vf_f32m1_b32 (x, -1.f, vl), vl);
   return
     __riscv_vmerge_vvm_f32m1
     (y, x, __riscv_vmsne_vx_u32m1_b32
-           (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x380, vl),
-            0, vl), vl);
+     (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x380, vl),
+      0, vl), vl);
 }
 
 /**
@@ -9573,19 +9577,18 @@ jbm_nxf32_trig (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
                 vint32m1_t *q,  ///< pointer to the quadrant (vint32m1_t).
                 const size_t vl)        ///< vector size.
 {
-  const vfloat64m1_t t = __riscv_vfmul_vf_f64m1 (x, M_2_PI, vl);
-  const vint64m1_t ri
-    = __riscv_vfcvt_x_f_v_i64m1_rm (t, __RISCV_FRM_RNE, vl);
-  const vfloat64m1_t r = __riscv_vfcvt_f_x_v_f64m1 (ri, vl);
-  const vbool64_t m
-    = __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (r, vl), 0x1p51, vl);
-  const vfloat64m1_t rc = __riscv_vfmerge_vfm_f64m1 (r, 0., m, vl);
-  *q = __riscv_vmerge_vxm_i64m1 (ri, 0ll, m, vl);
+  const vfloat32m1_t t = __riscv_vfmul_vf_f32m1 (x, M_2_PIf, vl);
+  const vint32m1_t ri = __riscv_vfcvt_x_f_v_i32m1_rm (t, __RISCV_FRM_RNE, vl);
+  const vfloat32m1_t r = __riscv_vfcvt_f_x_v_f32m1 (ri, vl);
+  const vbool32_t m
+    = __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (r, vl), 0x1p22f, vl);
+  const vfloat32m1_t rc = __riscv_vfmerge_vfm_f32m1 (r, 0.f, m, vl);
+  *q = __riscv_vmerge_vxm_i32m1 (ri, 0, m, vl);
   return
-    __riscv_vfmerge_vfm_f64m1
-    (__riscv_vfnmsac_vf_f64m1 (__riscv_vfnmsac_vf_f64m1 (x, JBM_F64_PI_2_HI, rc,
-                                                         vl), JBM_F64_PI_2_LO,
-                               rc, vl), 0., m, vl);
+    __riscv_vfmerge_vfm_f32m1
+    (__riscv_vfnmsac_vf_f32m1 (__riscv_vfnmsac_vf_f32m1 (x, JBM_F32_PI_2_HI, rc,
+                                                         vl), JBM_F32_PI_2_LO,
+                               rc, vl), 0.f, m, vl);
 }
 
 /**
@@ -9890,17 +9893,17 @@ jbm_nxf32_acosh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
 {
   const vbool32_t big = __riscv_vmfgt_vf_f32m1_b32 (x, 0x1p64f, vl);
   const vfloat32m1_t t = __riscv_vfsub_vf_f32m1 (x, 1.f, vl);
-  const vfloat32m1_t num
-    = __riscv_vfadd_vv_f32m1 (t,
-                              __riscv_vfsqrt_v_f32m1
-                              (__riscv_vfmacc_vv_f32m1 (t, t, x, vl), vl),
-                              vl);
+  const vfloat32m1_t num = __riscv_vfadd_vv_f32m1 (t,
+                                                   __riscv_vfsqrt_v_f32m1
+                                                   (__riscv_vfmacc_vv_f32m1
+                                                    (t, t, x, vl), vl),
+                                                   vl);
   const vfloat32m1_t arg = __riscv_vmerge_vvm_f32m1 (num, x, big, vl);
   vfloat32m1_t y = jbm_nxf32_log1p (arg, vl);
   y = __riscv_vfadd_vf_f32m1_mu (big, y, y, M_LN2f, vl);
   return
     __riscv_vfmerge_vfm_f32m1 (y, NAN, __riscv_vmflt_vf_f32m1_b32 (x, 1.f, vl),
-                              vl);
+                               vl);
 }
 
 /**
@@ -9922,7 +9925,7 @@ jbm_nxf32_atanh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
                                vl), 0.5f, vl);
   return
     __riscv_vfmerge_vfm_f32m1 (__riscv_vfsgnj_vv_f32m1 (y, x, vl), NAN,
-                              __riscv_vmfgt_vf_f32m1_b32 (ax, 1.f, vl), vl);
+                               __riscv_vmfgt_vf_f32m1_b32 (ax, 1.f, vl), vl);
 }
 
 /**
@@ -10780,7 +10783,7 @@ jbm_nxf64_hypot (const vfloat64m1_t x,  ///< 1st vfloat64m1_t vector.
   const vfloat64m1_t b = __riscv_vfmin_vv_f64m1 (ax, ay, vl);
   const vfloat64m1_t t
     = __riscv_vfmerge_vfm_f64m1 (__riscv_vfdiv_vv_f64m1 (b, a, vl), 0.,
-                                __riscv_vmfeq_vf_f64m1_b64 (a, 0., vl), vl);
+                                 __riscv_vmfeq_vf_f64m1_b64 (a, 0., vl), vl);
   return
     __riscv_vfmerge_vfm_f64m1
     (__riscv_vfadd_vv_f64m1_mu
@@ -10861,7 +10864,7 @@ jbm_nxf64_mod (const vfloat64m1_t x,    ///< dividend (vfloat64m1_t).
   rem = __riscv_vfadd_vv_f64m1_mu (__riscv_vmflt_vf_f64m1_b64 (rem, 0., vl),
                                    rem, rem, d, vl);
   rem = __riscv_vfmerge_vfm_f64m1 (rem, 0.,
-                                  __riscv_vmfeq_vv_f64m1_b64 (rem, d, vl), vl);
+                                   __riscv_vmfeq_vv_f64m1_b64 (rem, d, vl), vl);
   return
     __riscv_vmerge_vvm_f64m1 (rem, __riscv_vfmul_vf_f64m1 (d, 0.5, vl),
                               __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (q, vl),
@@ -10885,11 +10888,12 @@ jbm_nxf64_mod1 (const vfloat64m1_t x,   ///< dividend (vfloat64m1_t).
   rem = __riscv_vfadd_vf_f64m1_mu (__riscv_vmflt_vf_f64m1_b64 (rem, 0., vl),
                                    rem, rem, d, vl);
   rem = __riscv_vfmerge_vfm_f64m1 (rem, 0.,
-                                  __riscv_vmfeq_vf_f64m1_b64 (rem, d, vl), vl);
+                                   __riscv_vmfeq_vf_f64m1_b64 (rem, d, vl), vl);
   return
     __riscv_vfmerge_vfm_f64m1 (rem, d * 0.5,
-                              __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (q, vl),
-                                                          0x1p52, vl), vl);
+                               __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs
+                                                           (q, vl), 0x1p52, vl),
+                               vl);
 }
 
 /**
@@ -20748,17 +20752,20 @@ jbm_nxf64_log2 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
   y = __riscv_vfadd_vv_f64m1_mu (m, y, y, y, vl);
   e = __riscv_vsub_vx_i64m1_mu (m, e, e, 1, vl);
   y = __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (__riscv_vfsub_vf_f64m1 (y, 1.,
-                                                                       vl), vl),
+                                                                        vl),
+                                                vl),
                               __riscv_vfcvt_f_x_v_f64m1 (e, vl), vl);
-  y = __riscv_vfmerge_vfm_f64m1 (y, -INFINITY,
-                                __riscv_vmfeq_vf_f64m1_b64 (x, 0., vl), vl);
-  y = __riscv_vfmerge_vfm_f64m1 (y, NAN,
-                                __riscv_vmflt_vf_f64m1_b64 (x, 0., vl), vl);
-  return
-    __riscv_vmerge_vvm_f64m1
-    (y, x, __riscv_vmsne_vx_u64m1_b64
-           (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x380, vl),
-	    0, vl), vl);
+  y =
+    __riscv_vfmerge_vfm_f64m1 (y, -INFINITY,
+                               __riscv_vmfeq_vf_f64m1_b64 (x, 0., vl), vl);
+  y =
+    __riscv_vfmerge_vfm_f64m1 (y, NAN, __riscv_vmflt_vf_f64m1_b64 (x, 0., vl),
+                               vl);
+  return __riscv_vmerge_vvm_f64m1 (y, x,
+                                   __riscv_vmsne_vx_u64m1_b64
+                                   (__riscv_vand_vx_u64m1
+                                    (__riscv_vfclass_v_u64m1 (x, vl), 0x380,
+                                     vl), 0, vl), vl);
 }
 
 /**
@@ -20819,14 +20826,14 @@ jbm_nxf64_log2p1 (const vfloat64m1_t x, ///< vfloat64m1_t vector.
                                 vl);
   vfloat64m1_t y = __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (arg, vl), e, vl);
   y = __riscv_vfmerge_vfm_f64m1 (y, -INFINITY,
-                                __riscv_vmfeq_vf_f64m1_b64 (x, -1., vl), vl);
+                                 __riscv_vmfeq_vf_f64m1_b64 (x, -1., vl), vl);
   y = __riscv_vfmerge_vfm_f64m1 (y, NAN,
-                                __riscv_vmflt_vf_f64m1_b64 (x, -1., vl), vl);
+                                 __riscv_vmflt_vf_f64m1_b64 (x, -1., vl), vl);
   return
     __riscv_vmerge_vvm_f64m1
     (y, x, __riscv_vmsne_vx_u64m1_b64
-           (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x380, vl),
-            0, vl), vl);
+     (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x380, vl),
+      0, vl), vl);
 }
 
 /**
@@ -20956,19 +20963,18 @@ jbm_nxf64_trig (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
                 vint64m1_t *q,  ///< pointer to the quadrant (vint64m1_t).
                 const size_t vl)        ///< vector size.
 {
-  const vfloat32m1_t t = __riscv_vfmul_vf_f32m1 (x, M_2_PIf, vl);
-  const vint32m1_t ri
-    = __riscv_vfcvt_x_f_v_i32m1_rm (t, __RISCV_FRM_RNE, vl);
-  const vfloat32m1_t r = __riscv_vfcvt_f_x_v_f32m1 (ri, vl);
-  const vbool32_t m
-    = __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (r, vl), 0x1p22f, vl);
-  const vfloat32m1_t rc = __riscv_vfmerge_vfm_f32m1 (r, 0.f, m, vl);
-  *q = __riscv_vmerge_vxm_i32m1 (ri, 0, m, vl);
+  const vfloat64m1_t t = __riscv_vfmul_vf_f64m1 (x, M_2_PI, vl);
+  const vint64m1_t ri = __riscv_vfcvt_x_f_v_i64m1_rm (t, __RISCV_FRM_RNE, vl);
+  const vfloat64m1_t r = __riscv_vfcvt_f_x_v_f64m1 (ri, vl);
+  const vbool64_t m
+    = __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (r, vl), 0x1p51, vl);
+  const vfloat64m1_t rc = __riscv_vfmerge_vfm_f64m1 (r, 0., m, vl);
+  *q = __riscv_vmerge_vxm_i64m1 (ri, 0ll, m, vl);
   return
-    __riscv_vfmerge_vfm_f32m1
-    (__riscv_vfnmsac_vf_f32m1 (__riscv_vfnmsac_vf_f32m1 (x, JBM_F32_PI_2_HI, rc,
-                                                         vl), JBM_F32_PI_2_LO,
-                               rc, vl), 0.f, m, vl);
+    __riscv_vfmerge_vfm_f64m1
+    (__riscv_vfnmsac_vf_f64m1 (__riscv_vfnmsac_vf_f64m1 (x, JBM_F64_PI_2_HI, rc,
+                                                         vl), JBM_F64_PI_2_LO,
+                               rc, vl), 0., m, vl);
 }
 
 /**
@@ -21274,17 +21280,17 @@ jbm_nxf64_acosh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
 {
   const vbool64_t big = __riscv_vmfgt_vf_f64m1_b64 (x, 0x1p512, vl);
   const vfloat64m1_t t = __riscv_vfsub_vf_f64m1 (x, 1., vl);
-  const vfloat64m1_t num
-    = __riscv_vfadd_vv_f64m1 (t,
-                              __riscv_vfsqrt_v_f64m1
-                              (__riscv_vfmacc_vv_f64m1 (t, t, x, vl), vl),
-                              vl);
+  const vfloat64m1_t num = __riscv_vfadd_vv_f64m1 (t,
+                                                   __riscv_vfsqrt_v_f64m1
+                                                   (__riscv_vfmacc_vv_f64m1
+                                                    (t, t, x, vl), vl),
+                                                   vl);
   const vfloat64m1_t arg = __riscv_vmerge_vvm_f64m1 (num, x, big, vl);
   vfloat64m1_t y = jbm_nxf64_log1p (arg, vl);
   y = __riscv_vfadd_vf_f64m1_mu (big, y, y, M_LN2, vl);
   return
     __riscv_vfmerge_vfm_f64m1 (y, NAN, __riscv_vmflt_vf_f64m1_b64 (x, 1., vl),
-                              vl);
+                               vl);
 }
 
 /**
@@ -21306,7 +21312,8 @@ jbm_nxf64_atanh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
                                vl), 0.5, vl);
   return
     __riscv_vfmerge_vfm_f64m1 (__riscv_vfsgnj_vv_f64m1 (y, x, vl),
-                              NAN, __riscv_vmfgt_vf_f64m1_b64 (ax, 1., vl), vl);
+                               NAN, __riscv_vmfgt_vf_f64m1_b64 (ax, 1., vl),
+                               vl);
 }
 
 /**
@@ -27944,7 +27951,7 @@ jbm_4xf32_rational_29_28 (const vfloat32m1_t x, ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_4xf32_exp2
+ * Function to calculate the function exp2(x) using the jbm_nxf32_exp2
  * function (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -27956,7 +27963,7 @@ jbm_4xf32_exp2 (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp(x) using the jbm_4xf32_exp2 function
+ * Function to calculate the function exp(x) using the jbm_nxf32_exp function
  * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -27968,7 +27975,7 @@ jbm_4xf32_exp (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp10(x) using the jbm_4xf32_exp2
+ * Function to calculate the function exp10(x) using the jbm_nxf32_exp10
  * function (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -27992,7 +27999,7 @@ jbm_4xf32_expm1 (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function log_2(x) using jbm_4xf32_log2 function
+ * Function to calculate the function log_2(x) using jbm_nxf32_log2 function
  * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -28004,7 +28011,7 @@ jbm_4xf32_log2 (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function log(x) using jbm_4xf32_log2
+ * Function to calculate the function log(x) using jbm_nxf32_log
  * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -28016,7 +28023,7 @@ jbm_4xf32_log (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function log10(x) using jbm_4xf32_log2.
+ * Function to calculate the function log10(x) using jbm_nxf32_log10.
  *
  * \return function value (4x vfloat32m1_t).
  */
@@ -28024,6 +28031,41 @@ static inline vfloat32m1_t
 jbm_4xf32_log10 (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 {
   return jbm_nxf32_log10 (x, 4);
+}
+
+/**
+ * Function to calculate the function log_2(x) using jbm_nxf32_log2p1 function
+ * (4x vfloat32m1_t).
+ *
+ * \return function value (4x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_4xf32_log2p1 (const vfloat32m1_t x) ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log2p1 (x, 4);
+}
+
+/**
+ * Function to calculate the function log(x) using jbm_nxf32_log1p
+ * (4x vfloat32m1_t).
+ *
+ * \return function value (4x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_4xf32_log1p (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log1p (x, 4);
+}
+
+/**
+ * Function to calculate the function log10(x) using jbm_nxf32_log2.
+ *
+ * \return function value (4x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_4xf32_log10p1 (const vfloat32m1_t x)        ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log10p1 (x, 4);
 }
 
 /**
@@ -28040,8 +28082,8 @@ jbm_4xf32_pown (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_4xf32_exp2 and
- * jbm_4xf32_log2 functions (4x vfloat32m1_t).
+ * Function to calculate the function pow using the jbm_nxf32_pow1
+ * function (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
  */
@@ -28053,8 +28095,8 @@ jbm_4xf32_pow1 (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_4xf32_exp2 and
- * jbm_4xf32_log2 functions (4x vfloat32m1_t).
+ * Function to calculate the function pow using the jbm_nxf32_pow
+ * function (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
  */
@@ -28077,8 +28119,8 @@ jbm_4xf32_cbrt (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_4xf32_sincos
- * approximations (4x vfloat32m1_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sin
+ * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
  */
@@ -28089,8 +28131,8 @@ jbm_4xf32_sin (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf32_sincos
- * approximations (4x vfloat32m1_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_cos
+ * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
  */
@@ -28116,7 +28158,7 @@ jbm_4xf32_sincos (const vfloat32m1_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_4xf32_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf32_tan function
  * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -28151,7 +28193,7 @@ jbm_4xf32_atan2 (const vfloat32m1_t y,  ///< vfloat32m1_t y component.
 }
 
 /**
- * Function to calculate the function asin(x) using the jbm_4xf32_atan function
+ * Function to calculate the function asin(x) using the jbm_nxf32_asin function
  * (4x vfloat32m1_t).
  *
  * \return function value (in [-pi/2,pi/2]).
@@ -28163,7 +28205,7 @@ jbm_4xf32_asin (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function acos(x) using the jbm_4xf32_atan function
+ * Function to calculate the function acos(x) using the jbm_nxf32_acos function
  * (4x vfloat32m1_t).
  *
  * \return function value (in [0,pi]) (4x vfloat32m1_t).
@@ -28241,7 +28283,7 @@ jbm_4xf32_atanh (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function erf(x) using jbm_4xf32_erf
+ * Function to calculate the function erf(x) using jbm_nxf32_erf
  * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -28253,7 +28295,7 @@ jbm_4xf32_erf (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_4xf32_erfc
+ * Function to calculate the function erfc(x) using jbm_nxf32_erfc
  * (4x vfloat32m1_t).
  *
  * \return function value (4x vfloat32m1_t).
@@ -34449,7 +34491,7 @@ jbm_2xf64_exp2 (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp(x) using the jbm_2xf64_exp2 function
+ * Function to calculate the function exp(x) using the jbm_nxf64_exp function
  * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34461,7 +34503,7 @@ jbm_2xf64_exp (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp10(x) using the jbm_2xf64_exp2
+ * Function to calculate the function exp10(x) using the jbm_nxf64_exp10
  * function (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34473,7 +34515,7 @@ jbm_2xf64_exp10 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_2xf64_expm1
+ * Function to calculate the function expm1(x) using the jbm_nxf64_expm1
  * function (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34485,7 +34527,7 @@ jbm_2xf64_expm1 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function log_2(x) using jbm_2xf64_log2
+ * Function to calculate the function log_2(x) using jbm_nxf64_log2
  * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34497,7 +34539,7 @@ jbm_2xf64_log2 (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function log(x) using jbm_2xf64_log2
+ * Function to calculate the function log(x) using jbm_nxf64_log
  * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34509,7 +34551,8 @@ jbm_2xf64_log (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function log10(x) using jbm_2xf64_log2.
+ * Function to calculate the function log10(x) using jbm_nxf64_log10
+ * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
  */
@@ -34517,6 +34560,41 @@ static inline vfloat64m1_t
 jbm_2xf64_log10 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 {
   return jbm_nxf64_log10 (x, 2);
+}
+
+/**
+ * Function to calculate the function log2p1(x) using jbm_nxf64_log2p1
+ * (2x vfloat64m1_t).
+ *
+ * \return function value (2x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_2xf64_log2p1 (const vfloat64m1_t x) ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log2p1 (x, 2);
+}
+
+/**
+ * Function to calculate the function log1p(x) using jbm_nxf64_log1p
+ * (2x vfloat64m1_t).
+ *
+ * \return function value (2x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_2xf64_log1p (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log1p (x, 2);
+}
+
+/**
+ * Function to calculate the function log10p1(x) using jbm_nxf64_log10p1.
+ *
+ * \return function value (2x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_2xf64_log10p1 (const vfloat64m1_t x)        ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log10p1 (x, 2);
 }
 
 /**
@@ -34533,8 +34611,8 @@ jbm_2xf64_pown (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_2xf64_exp2 and
- * jbm_2xf64_log2 functions (2x vfloat64m1_t).
+ * Function to calculate the function pow using the jbm_nxf64_pow1
+ * function (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
  */
@@ -34546,8 +34624,8 @@ jbm_2xf64_pow1 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_2xf64_exp2 and
- * jbm_2xf64_log2 functions (2x vfloat64m1_t).
+ * Function to calculate the function pow using the jbm_nxf64_pow
+ * function (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
  */
@@ -34570,8 +34648,8 @@ jbm_2xf64_cbrt (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_2xf64_sincos
- * approximations (2x vfloat64m1_t).
+ * Function to calculate the function sin(x) from jbm_nxf64_sin
+ * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
  */
@@ -34582,8 +34660,8 @@ jbm_2xf64_sin (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_2xf64_sincos
- * approximations (2x vfloat64m1_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_cos
+ * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
  */
@@ -34594,7 +34672,7 @@ jbm_2xf64_cos (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_2xf64_sincos
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincos
  * approximations (2x vfloat64m1_t).
  */
 static inline void
@@ -34609,7 +34687,7 @@ jbm_2xf64_sincos (const vfloat64m1_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_2xf64_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf64_tan function
  * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34644,7 +34722,7 @@ jbm_2xf64_atan2 (const vfloat64m1_t y,  ///< vfloat64m1_t y component.
 }
 
 /**
- * Function to calculate the function asin(x) using the jbm_2xf64_atan function
+ * Function to calculate the function asin(x) using the jbm_nxf64_asin function
  * (2x vfloat64m1_t).
  *
  * \return function value (in [-pi/2,pi/2]).
@@ -34656,7 +34734,7 @@ jbm_2xf64_asin (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function acos(x) using the jbm_2xf64_atan function
+ * Function to calculate the function acos(x) using the jbm_nxf64_acos function
  * (2x vfloat64m1_t).
  *
  * \return function value (in [0,pi]) (2x vfloat64m1_t).
@@ -34734,7 +34812,7 @@ jbm_2xf64_atanh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function erf(x) using jbm_2xf64_erf
+ * Function to calculate the function erf(x) using jbm_nxf64_erf
  * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -34746,7 +34824,7 @@ jbm_2xf64_erf (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_2xf64_erfc
+ * Function to calculate the function erfc(x) using jbm_nxf64_erfc
  * (2x vfloat64m1_t).
  *
  * \return function value (2x vfloat64m1_t).
@@ -40930,7 +41008,7 @@ jbm_8xf32_rational_29_28 (const vfloat32m1_t x, ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_8xf32_exp
+ * Function to calculate the function exp2(x) using the jbm_nxf32_exp2
  * function (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
@@ -40942,7 +41020,7 @@ jbm_8xf32_exp2 (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp(x) using the jbm_8xf32_exp2 function
+ * Function to calculate the function exp(x) using the jbm_nxf32_exp function
  * (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
@@ -40954,7 +41032,7 @@ jbm_8xf32_exp (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp10(x) using the jbm_8xf32_exp2
+ * Function to calculate the function exp10(x) using the jbm_nxf32_exp10
  * function (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
@@ -40966,7 +41044,7 @@ jbm_8xf32_exp10 (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_8xf32_expm1
+ * Function to calculate the function expm1(x) using the jbm_nxf32_expm1
  * function (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
@@ -41013,6 +41091,41 @@ jbm_8xf32_log10 (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
+ * Function to calculate the function log_2(x) using jbm_8xf32_log2
+ * (8x vfloat32m1_t).
+ *
+ * \return function value (8x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_8xf32_log2p1 (const vfloat32m1_t x) ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log2p1 (x, 8);
+}
+
+/**
+ * Function to calculate the function log(x) using jbm_8xf32_log2
+ * (8x vfloat32m1_t).
+ *
+ * \return function value (8x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_8xf32_log1p (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log1p (x, 8);
+}
+
+/**
+ * Function to calculate the function log10(x) using jbm_8xf32_log2.
+ *
+ * \return function value (8x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_8xf32_log10p1 (const vfloat32m1_t x)        ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log10p1 (x, 8);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (8x vfloat32m1_t).
  *
@@ -41026,8 +41139,8 @@ jbm_8xf32_pown (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_8xf32_exp2 and
- * jbm_8xf32_log2 functions (8x vfloat32m1_t).
+ * Function to calculate the function pow using the jbm_nxf32_pow1
+ * function (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
  */
@@ -41039,8 +41152,8 @@ jbm_8xf32_pow1 (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_8xf32_exp2 and
- * jbm_8xf32_log2 functions (8x vfloat32m1_t).
+ * Function to calculate the function pow using the jbm_nxf32_pow
+ * function (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
  */
@@ -41063,8 +41176,8 @@ jbm_8xf32_cbrt (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_8xf32_sincos
- * approximations (8x vfloat32m1_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sin
+ * (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
  */
@@ -41075,8 +41188,8 @@ jbm_8xf32_sin (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf32_sincos
- * approximations (8x vfloat32m1_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_cos
+ * (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
  */
@@ -41087,7 +41200,7 @@ jbm_8xf32_cos (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_8xf32_sincos
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf32_sincos
  * approximations (8x vfloat32m1_t).
  */
 static inline void
@@ -41102,7 +41215,7 @@ jbm_8xf32_sincos (const vfloat32m1_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_8xf32_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf32_tan function
  * (8x vfloat32m1_t).
  *
  * \return function value (8x vfloat32m1_t).
@@ -41125,7 +41238,7 @@ jbm_8xf32_atan (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function atan2(y,x) using the jbm_8xf32_atan
+ * Function to calculate the function atan2(y,x) using the jbm_nxf32_atan2
  * function (8x vfloat32m1_t).
  *
  * \return function value (in [-pi,pi]) (8x vfloat32m1_t).
@@ -41138,7 +41251,7 @@ jbm_8xf32_atan2 (const vfloat32m1_t y,  ///< vfloat32m1_t y component.
 }
 
 /**
- * Function to calculate the function asin(x) using the jbm_8xf32_atan function
+ * Function to calculate the function asin(x) using the jbm_nxf32_asin function
  * (8x vfloat32m1_t).
  *
  * \return function value (in [-pi/2,pi/2]).
@@ -41150,7 +41263,7 @@ jbm_8xf32_asin (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function acos(x) using the jbm_8xf32_atan function
+ * Function to calculate the function acos(x) using the jbm_nxf32_acos function
  * (8x vfloat32m1_t).
  *
  * \return function value (in [0,pi]) (8x vfloat32m1_t).
@@ -47424,7 +47537,7 @@ jbm_4xf64_rational_29_28 (const vfloat64m1_t x, ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_4xf64_exp
+ * Function to calculate the function exp2(x) using the jbm_nxf64_exp2
  * function (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47436,7 +47549,7 @@ jbm_4xf64_exp2 (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp(x) using the jbm_4xf64_exp2 function
+ * Function to calculate the function exp(x) using the jbm_nxf64_exp function
  * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47448,7 +47561,7 @@ jbm_4xf64_exp (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp10(x) using the jbm_4xf64_exp2
+ * Function to calculate the function exp10(x) using the jbm_nxf64_exp10
  * function (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47460,7 +47573,7 @@ jbm_4xf64_exp10 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_4xf64_expm1
+ * Function to calculate the function expm1(x) using the jbm_nxf64_expm1
  * function (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47472,7 +47585,7 @@ jbm_4xf64_expm1 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function log_2(x) using jbm_4xf64_log2
+ * Function to calculate the function log_2(x) using jbm_nxf64_log2
  * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47484,7 +47597,7 @@ jbm_4xf64_log2 (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function log(x) using jbm_4xf64_log2
+ * Function to calculate the function log(x) using jbm_nxf64_log
  * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47496,7 +47609,8 @@ jbm_4xf64_log (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function log10(x) using jbm_4xf64_log2.
+ * Function to calculate the function log10(x) using jbm_nxf64_log10
+ * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
  */
@@ -47504,6 +47618,42 @@ static inline vfloat64m1_t
 jbm_4xf64_log10 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 {
   return jbm_nxf64_log10 (x, 4);
+}
+
+/**
+ * Function to calculate the function log_2(x) using jbm_nxf64_log2
+ * (4x vfloat64m1_t).
+ *
+ * \return function value (4x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_4xf64_log2p1 (const vfloat64m1_t x) ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log2p1 (x, 4);
+}
+
+/**
+ * Function to calculate the function log(x) using jbm_nxf64_log
+ * (4x vfloat64m1_t).
+ *
+ * \return function value (4x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_4xf64_log1p (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log1p (x, 4);
+}
+
+/**
+ * Function to calculate the function log10(x) using jbm_nxf64_log10
+ * (4x vfloat64m1_t).
+ *
+ * \return function value (4x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_4xf64_log10p1 (const vfloat64m1_t x)        ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log10p1 (x, 4);
 }
 
 /**
@@ -47520,8 +47670,8 @@ jbm_4xf64_pown (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_4xf64_exp2 and
- * jbm_4xf64_log2 functions (4x vfloat64m1_t).
+ * Function to calculate the function pow using the jbm_nxf64_pow1
+ * function (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
  */
@@ -47533,8 +47683,8 @@ jbm_4xf64_pow1 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_4xf64_exp2 and
- * jbm_4xf64_log2 functions (4x vfloat64m1_t).
+ * Function to calculate the function pow using the jbm_nxf64_pow
+ * function (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
  */
@@ -47557,8 +47707,8 @@ jbm_4xf64_cbrt (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_4xf64_sincos
- * approximations (4x vfloat64m1_t).
+ * Function to calculate the function sin(x) from jbm_nxf64_sin
+ * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
  */
@@ -47569,8 +47719,8 @@ jbm_4xf64_sin (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_4xf64_sincos
- * approximations (4x vfloat64m1_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_cos
+ * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
  */
@@ -47581,7 +47731,7 @@ jbm_4xf64_cos (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_4xf64_sincos
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincos
  * approximations (4x vfloat64m1_t).
  */
 static inline void
@@ -47596,7 +47746,7 @@ jbm_4xf64_sincos (const vfloat64m1_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_4xf64_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf64_tan function
  * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47619,7 +47769,7 @@ jbm_4xf64_atan (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function atan2(y,x) using the jbm_4xf64_atan
+ * Function to calculate the function atan2(y,x) using the jbm_nxf64_atan2
  * function (4x vfloat64m1_t).
  *
  * \return function value (in [-pi,pi]) (4x vfloat64m1_t).
@@ -47632,7 +47782,7 @@ jbm_4xf64_atan2 (const vfloat64m1_t y,  ///< vfloat64m1_t y component.
 }
 
 /**
- * Function to calculate the function asin(x) using the jbm_4xf64_atan function
+ * Function to calculate the function asin(x) using the jbm_nxf64_asin function
  * (4x vfloat64m1_t).
  *
  * \return function value (in [-pi/2,pi/2]).
@@ -47644,7 +47794,7 @@ jbm_4xf64_asin (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function acos(x) using the jbm_4xf64_atan function
+ * Function to calculate the function acos(x) using the jbm_nxf64_acos function
  * (4x vfloat64m1_t).
  *
  * \return function value (in [0,pi]) (4x vfloat64m1_t).
@@ -47722,7 +47872,7 @@ jbm_4xf64_atanh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function erf(x) using jbm_4xf64_erf
+ * Function to calculate the function erf(x) using jbm_nxf64_erf
  * (4xvfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -47734,7 +47884,7 @@ jbm_4xf64_erf (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_4xf64_erfc
+ * Function to calculate the function erfc(x) using jbm_nxf64_erfc
  * (4x vfloat64m1_t).
  *
  * \return function value (4x vfloat64m1_t).
@@ -53919,7 +54069,7 @@ jbm_16xf32_rational_29_28 (const vfloat32m1_t x,        ///< vfloat32m1_t vector
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_16xf32_exp
+ * Function to calculate the function exp2(x) using the jbm_nxf32_exp2
  * function (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -53931,7 +54081,7 @@ jbm_16xf32_exp2 (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp(x) using the jbm_16xf32_exp2 function
+ * Function to calculate the function exp(x) using the jbm_nxf32_exp function
  * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -53943,7 +54093,7 @@ jbm_16xf32_exp (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function exp10(x) using the jbm_16xf32_exp2
+ * Function to calculate the function exp10(x) using the jbm_nxf32_exp10
  * function (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -53955,7 +54105,7 @@ jbm_16xf32_exp10 (const vfloat32m1_t x) ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_16xf32_expm1
+ * Function to calculate the function expm1(x) using the jbm_nxf32_expm1
  * function (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -53967,7 +54117,7 @@ jbm_16xf32_expm1 (const vfloat32m1_t x) ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function log_2(x) using jbm_16xf32_log2
+ * Function to calculate the function log_2(x) using jbm_nxf32_log2
  * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -53979,7 +54129,7 @@ jbm_16xf32_log2 (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function log(x) using jbm_16xf32_log2
+ * Function to calculate the function log(x) using jbm_nxf32_log
  * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -53991,7 +54141,8 @@ jbm_16xf32_log (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function log10(x) using jbm_16xf32_log2.
+ * Function to calculate the function log10(x) using jbm_nxf32_log10
+ * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
  */
@@ -53999,6 +54150,41 @@ static inline vfloat32m1_t
 jbm_16xf32_log10 (const vfloat32m1_t x) ///< vfloat32m1_t vector.
 {
   return jbm_nxf32_log10 (x, 16);
+}
+
+/**
+ * Function to calculate the function log2p1(x) using jbm_nxf32_log2p1
+ * (16x vfloat32m1_t).
+ *
+ * \return function value (16x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_16xf32_log2p1 (const vfloat32m1_t x)        ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log2p1 (x, 16);
+}
+
+/**
+ * Function to calculate the function log1p(x) using jbm_nxf32_log1p
+ * (16x vfloat32m1_t).
+ *
+ * \return function value (16x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_16xf32_log1p (const vfloat32m1_t x) ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log1p (x, 16);
+}
+
+/**
+ * Function to calculate the function log10p1(x) using jbm_nxf32_log10p1.
+ *
+ * \return function value (16x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_16xf32_log10p1 (const vfloat32m1_t x)       ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_log10p1 (x, 16);
 }
 
 /**
@@ -54015,8 +54201,8 @@ jbm_16xf32_pown (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_16xf32_exp2 and
- * jbm_16xf32_log2 functions (16x vfloat32m1_t).
+ * Function to calculate the function pow using the jbm_nxf32_pow1
+ * function (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
  */
@@ -54028,8 +54214,8 @@ jbm_16xf32_pow1 (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_16xf32_exp2 and
- * jbm_16xf32_log2 functions (16x vfloat32m1_t).
+ * Function to calculate the function pow using the jbm_nxf32_pow
+ * function (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
  */
@@ -54052,8 +54238,8 @@ jbm_16xf32_cbrt (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_16xf32_sincos
- * approximations (16x vfloat32m1_t).
+ * Function to calculate the function sin(x) from jbm_nxf32_sin
+ * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
  */
@@ -54064,8 +54250,8 @@ jbm_16xf32_sin (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_16xf32_sincos
- * approximations (16x vfloat32m1_t).
+ * Function to calculate the function cos(x) from jbm_nxf32_cos
+ * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
  */
@@ -54091,7 +54277,7 @@ jbm_16xf32_sincos (const vfloat32m1_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_16xf32_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf32_tan function
  * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -54114,7 +54300,7 @@ jbm_16xf32_atan (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function atan2(y,x) using the jbm_16xf32_atan
+ * Function to calculate the function atan2(y,x) using the jbm_nxf32_atan2
  * function (16x vfloat32m1_t).
  *
  * \return function value (in [-pi,pi]) (16x vfloat32m1_t).
@@ -54127,7 +54313,7 @@ jbm_16xf32_atan2 (const vfloat32m1_t y, ///< vfloat32m1_t y component.
 }
 
 /**
- * Function to calculate the function asin(x) using the jbm_16xf32_atan function
+ * Function to calculate the function asin(x) using the jbm_nxf32_asin function
  * (16x vfloat32m1_t).
  *
  * \return function value (in [-pi/2,pi/2]).
@@ -54139,7 +54325,7 @@ jbm_16xf32_asin (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function acos(x) using the jbm_16xf32_atan function
+ * Function to calculate the function acos(x) using the jbm_nxf32_acos function
  * (16x vfloat32m1_t).
  *
  * \return function value (in [0,pi]) (16x vfloat32m1_t).
@@ -54217,7 +54403,7 @@ jbm_16xf32_atanh (const vfloat32m1_t x) ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function erf(x) using jbm_16xf32_erf
+ * Function to calculate the function erf(x) using jbm_nxf32_erf
  * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -54229,7 +54415,7 @@ jbm_16xf32_erf (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
- * Function to calculate the function erfc(x) using jbm_16xf32_erfc
+ * Function to calculate the function erfc(x) using jbm_nxf32_erfc
  * (16x vfloat32m1_t).
  *
  * \return function value (16x vfloat32m1_t).
@@ -60413,7 +60599,7 @@ jbm_8xf64_rational_29_28 (const vfloat64m1_t x, ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp2(x) using the jbm_8xf64_exp
+ * Function to calculate the function exp2(x) using the jbm_nxf64_exp2
  * functions (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
@@ -60425,7 +60611,7 @@ jbm_8xf64_exp2 (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp(x) using the jbm_8xf64_exp2 function
+ * Function to calculate the function exp(x) using the jbm_nxf64_exp function
  * (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
@@ -60437,7 +60623,7 @@ jbm_8xf64_exp (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function exp10(x) using the jbm_8xf64_exp2
+ * Function to calculate the function exp10(x) using the jbm_nxf64_exp10
  * function (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
@@ -60449,7 +60635,7 @@ jbm_8xf64_exp10 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function expm1(x) using the jbm_8xf64_expm1
+ * Function to calculate the function expm1(x) using the jbm_nxf64_expm1
  * functions (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
@@ -60496,6 +60682,41 @@ jbm_8xf64_log10 (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 }
 
 /**
+ * Function to calculate the function log_2(x) using jbm_8xf64_log2
+ * (8x vfloat64m1_t).
+ *
+ * \return function value (8x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_8xf64_log2p1 (const vfloat64m1_t x) ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log2p1 (x, 8);
+}
+
+/**
+ * Function to calculate the function log(x) using jbm_8xf64_log2
+ * (8x vfloat64m1_t).
+ *
+ * \return function value (8x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_8xf64_log1p (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log1p (x, 8);
+}
+
+/**
+ * Function to calculate the function log10(x) using jbm_8xf64_log2.
+ *
+ * \return function value (8x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_8xf64_log10p1 (const vfloat64m1_t x)        ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_log10p1 (x, 8);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (8x vfloat64m1_t).
  *
@@ -60509,8 +60730,8 @@ jbm_8xf64_pown (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_8xf64_exp2 and
- * jbm_8xf64_log2 functions (8x vfloat64m1_t).
+ * Function to calculate the function pow using the jbm_nxf64_pow1
+ * function (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
  */
@@ -60522,8 +60743,8 @@ jbm_8xf64_pow1 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function pow using the jbm_8xf64_exp2 and
- * jbm_8xf64_log2 functions (8x vfloat64m1_t).
+ * Function to calculate the function pow using the jbm_nxf64_pow
+ * function (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
  */
@@ -60546,8 +60767,8 @@ jbm_8xf64_cbrt (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function sin(x) from jbm_8xf64_sincos
- * approximations (8x vfloat64m1_t).
+ * Function to calculate the function sin(x) from jbm_nxf64_sin
+ * (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
  */
@@ -60558,8 +60779,8 @@ jbm_8xf64_sin (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function cos(x) from jbm_8xf64_sincos
- * approximations (8x vfloat64m1_t).
+ * Function to calculate the function cos(x) from jbm_nxf64_cos
+ * (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
  */
@@ -60570,7 +60791,7 @@ jbm_8xf64_cos (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the functions sin(x) and cos(x) from jbm_8xf64_sincos
+ * Function to calculate the functions sin(x) and cos(x) from jbm_nxf64_sincos
  * approximations (8x vfloat64m1_t).
  */
 static inline void
@@ -60585,7 +60806,7 @@ jbm_8xf64_sincos (const vfloat64m1_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_8xf64_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf64_tan function
  * (8x vfloat64m1_t).
  *
  * \return function value (8x vfloat64m1_t).
@@ -60608,7 +60829,7 @@ jbm_8xf64_atan (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function atan2(y,x) using the jbm_8xf64_atan
+ * Function to calculate the function atan2(y,x) using the jbm_xf64_atan2
  * function (8x vfloat64m1_t).
  *
  * \return function value (in [-pi,pi]) (8x vfloat64m1_t).
@@ -60621,7 +60842,7 @@ jbm_8xf64_atan2 (const vfloat64m1_t y,  ///< vfloat64m1_t y component.
 }
 
 /**
- * Function to calculate the function asin(x) using the jbm_8xf64_atan function
+ * Function to calculate the function asin(x) using the jbm_nxf64_asin function
  * (8x vfloat64m1_t).
  *
  * \return function value (in [-pi/2,pi/2]).
@@ -60633,7 +60854,7 @@ jbm_8xf64_asin (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
 }
 
 /**
- * Function to calculate the function acos(x) using the jbm_8xf64_atan function
+ * Function to calculate the function acos(x) using the jbm_nxf64_acos function
  * (8x vfloat64m1_t).
  *
  * \return function value (in [0,pi]) (8x vfloat64m1_t).

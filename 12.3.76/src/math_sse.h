@@ -15933,8 +15933,7 @@ jbm_2xf64_exp2 (const __m128d x)        ///< __m128d vector.
 #else
   const __m128d yc
     = _mm_max_pd (_mm_min_pd (y, _mm_set1_pd (1024.0)), _mm_set1_pd (-1075.0));
-  const __m128d huge
-    = _mm_cmpgt_pd (jbm_2xf64_abs (x), _mm_set1_pd (1075.0));
+  const __m128d huge = _mm_cmpgt_pd (jbm_2xf64_abs (x), _mm_set1_pd (1075.0));
   const __m128d r = _mm_andnot_pd (huge, _mm_sub_pd (x, y));
   const __m128i n = _mm_cvtepi32_epi64 (_mm_cvtpd_epi32 (yc));
   return jbm_2xf64_ldexp (jbm_2xf64_exp2wc (r), n);
