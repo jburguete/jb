@@ -473,18 +473,14 @@ jbm_8xf32_ldexp (const __m256 x,        ///< __m256 vector.
 #if JBM_AVX512
   return _mm256_scalef_ps (x, _mm256_cvtepi32_ps (e));
 #else
-  const __m256i vn126 = _mm256_set1_epi32 (-126);
-  const __m256i v127 = _mm256_set1_epi32 (127);
-  const __m256i e1
-    = _mm256_max_epi32 (_mm256_min_epi32 (_mm256_srai_epi32 (e, 1), v127),
-                        vn126);
-  const __m256i e2
-    = _mm256_max_epi32 (_mm256_min_epi32 (_mm256_sub_epi32 (e, e1), v127),
-                        vn126);
-  JBM8xF32 s1, s2;
-  s1.i = _mm256_slli_epi32 (_mm256_add_epi32 (e1, v127), 23);
-  s2.i = _mm256_slli_epi32 (_mm256_add_epi32 (e2, v127), 23);
-  return _mm256_mul_ps (_mm256_mul_ps (x, s1.x), s2.x);
+  const __m256i bias = _mm256_set1_epi32 (127);
+  const __m256i e1 = _mm256_srai_epi32 (e, 1);
+  const __m256i e2 = _mm256_sub_epi32 (e, e1);
+  const __m256 s1
+    = (__m256) _mm256_slli_epi32 (_mm256_add_epi32 (e1, bias), 23);
+  const __m256 s2
+    = (__m256) _mm256_slli_epi32 (_mm256_add_epi32 (e2, bias), 23);
+  return _mm256_mul_ps (_mm256_mul_ps (x, s1), s2);
 #endif
 }
 
@@ -8706,24 +8702,17 @@ jbm_4xf64_ldexp (const __m256d x,       ///< __m256d vector.
 #if JBM_AVX512
   return _mm256_scalef_pd (x, _mm256_cvtepi64_pd (e));
 #else
-  const __m256i v0 = _mm256_setzero_si256 ();
-  const __m256i v1022 = _mm256_set1_epi64x (1022ll);
-  const __m256i v1023 = _mm256_set1_epi64x (1023ll);
-  const __m256i v2044 = _mm256_set1_epi64x (2044ll);
-  const __m256i v4090 = _mm256_set1_epi64x (4090ll);
-  JBM4xF64 s1, s2;
-  __m256i eb = _mm256_add_epi64 (e, v2044);
-  eb = _mm256_andnot_si256 (_mm256_cmpgt_epi64 (v0, eb), eb);
-  eb = _mm256_blendv_epi8 (eb, v4090, _mm256_cmpgt_epi64 (eb, v4090));
-  s1.i
-    = _mm256_slli_epi64
-    (_mm256_add_epi64 (_mm256_sub_epi64 (_mm256_srli_epi64 (eb, 1), v1022),
-                       v1023), 52);
-  s2.i
-    = _mm256_slli_epi64
-    (_mm256_add_epi64 (_mm256_sub_epi64 (_mm256_sub_epi64 (eb, v2044), e1),
-                       v1023), 52);
-  return _mm256_mul_pd (_mm256_mul_pd (x, s1.x), s2.x);
+  const __m256i bias = _mm256_set1_epi64x (1023);
+  const __m256i e1
+    = _mm256_sub_epi64
+      (_mm256_srli_epi64 (_mm256_add_epi64 (e, _mm256_set1_epi64x (1080)), 1),
+                          _mm256_set1_epi64x (540));
+  const __m256i e2 = _mm256_sub_epi64 (e, e1);
+  const __m256d s1
+    = (__m256d) _mm256_slli_epi64 (_mm256_add_epi64 (e1, bias), 52);
+  const __m256d s2
+    = (__m256d) _mm256_slli_epi64 (_mm256_add_epi64 (e2, bias), 52);
+  return _mm256_mul_pd (_mm256_mul_pd (x, s1), s2);
 #endif
 }
 

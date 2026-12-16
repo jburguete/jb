@@ -980,29 +980,29 @@ jbm_nxf32_ldexp (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
                  vint32m1_t e,  ///< exponent vector (vint32m1_t).
                  const size_t vl)       ///< vector size.
 {
-  const vint32m1_t e1
-    = __riscv_vmax_vx_i32m1 (__riscv_vmin_vx_i32m1 (__riscv_vsra_vx_i32m1 (e,
-                                                                           1,
-                                                                           vl),
-                                                    127, vl), -126, vl);
-  const vint32m1_t e2
-    = __riscv_vmax_vx_i32m1 (__riscv_vmin_vx_i32m1 (__riscv_vsub_vv_i32m1 (e,
-                                                                           e1,
-                                                                           vl),
-                                                    127, vl), -126, vl);
-  return
-    __riscv_vfmul_vv_f32m1
-    (__riscv_vfmul_vv_f32m1
-     (x,
-      __riscv_vreinterpret_v_u32m1_f32m1
-      (__riscv_vsll_vx_u32m1
-       (__riscv_vreinterpret_v_i32m1_u32m1 (__riscv_vadd_vx_i32m1 (e1, 127,
-                                                                   vl)),
-        23, vl)), vl),
-     __riscv_vreinterpret_v_u32m1_f32m1
-     (__riscv_vsll_vx_u32m1
-      (__riscv_vreinterpret_v_i32m1_u32m1 (__riscv_vadd_vx_i32m1 (e2, 127, vl)),
-       23, vl)), vl);
+/**
+ * Fast ldexp implementation for normalized inputs from frexp (vfloat32m1_t).
+ *
+ * \return function value (vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_nxf32_ldexp (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
+                 const vint32m1_t e,    ///< exponent vector (vint32m1_t).
+                 const size_t vl)       ///< vector size.
+{
+  const vint32m1_t e1 = __riscv_vsra_vx_i32m1 (e, 1, vl);
+  const vint32m1_t e2 = __riscv_vsub_vv_i32m1 (e, e1, vl);
+  const vfloat32m1_t s1
+    = __riscv_vreinterpret_v_u32m1_f32m1
+    (__riscv_vsll_vx_u32m1
+     (__riscv_vreinterpret_v_i32m1_u32m1 (__riscv_vadd_vx_i32m1 (e1, 127, vl)),
+      23, vl));
+  const vfloat32m1_t s2
+    = __riscv_vreinterpret_v_u32m1_f32m1
+    (__riscv_vsll_vx_u32m1
+     (__riscv_vreinterpret_v_i32m1_u32m1 (__riscv_vadd_vx_i32m1 (e2, 127, vl)),
+      23, vl));
+  return __riscv_vfmul_vv_f32m1 (__riscv_vfmul_vv_f32m1 (x, s1, vl), s2, vl);
 }
 
 /**
@@ -10998,30 +10998,19 @@ jbm_nxf64_ldexp (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
                  vint64m1_t e,  ///< exponent vector (vint64m1_t).
                  const size_t vl)       ///< vector size.
 {
-  const vint64m1_t e1
-    = __riscv_vmax_vx_i64m1 (__riscv_vmin_vx_i64m1 (__riscv_vsra_vx_i64m1 (e,
-                                                                           1,
-                                                                           vl),
-                                                    1023ll, vl), -1022ll, vl);
-  const vint64m1_t e2
-    = __riscv_vmax_vx_i64m1 (__riscv_vmin_vx_i64m1 (__riscv_vsub_vv_i64m1 (e,
-                                                                           e1,
-                                                                           vl),
-                                                    1023ll, vl), -1022ll, vl);
-  return
-    __riscv_vfmul_vv_f64m1
-    (__riscv_vfmul_vv_f64m1
-     (x,
-      __riscv_vreinterpret_v_u64m1_f64m1
-      (__riscv_vsll_vx_u64m1
-       (__riscv_vreinterpret_v_i64m1_u64m1 (__riscv_vadd_vx_i64m1 (e1, 1023ll,
-                                                                   vl)),
-        52, vl)), vl),
-     __riscv_vreinterpret_v_u64m1_f64m1
-     (__riscv_vsll_vx_u64m1
-      (__riscv_vreinterpret_v_i64m1_u64m1 (__riscv_vadd_vx_i64m1 (e2, 1023ll,
-                                                                  vl)),
-       52, vl)), vl);
+  const vint64m1_t e1 = __riscv_vsra_vx_i64m1 (e, 1, vl);
+  const vint64m1_t e2 = __riscv_vsub_vv_i64m1 (e, e1, vl);
+  const vfloat64m1_t s1
+    = __riscv_vreinterpret_v_u64m1_f64m1
+    (__riscv_vsll_vx_u64m1
+     (__riscv_vreinterpret_v_i64m1_u64m1 (__riscv_vadd_vx_i64m1 (e1, 1023, vl)),
+      52, vl));
+  const vfloat64m1_t s2
+    = __riscv_vreinterpret_v_u64m1_f64m1
+    (__riscv_vsll_vx_u64m1
+     (__riscv_vreinterpret_v_i64m1_u64m1 (__riscv_vadd_vx_i64m1 (e2, 1023, vl)),
+      52, vl));
+  return __riscv_vfmul_vv_f64m1 (__riscv_vfmul_vv_f64m1 (x, s1, vl), s2, vl);
 }
 
 /**

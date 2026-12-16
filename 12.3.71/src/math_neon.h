@@ -787,16 +787,14 @@ static inline float32x4_t
 jbm_4xf32_ldexp (const float32x4_t x,   ///< float32x4_t vector.
                  int32x4_t e)   ///< exponent vector (int32x4_t).
 {
-  const int32x4_t vn126 = vdupq_n_s32 (-126);
-  const int32x4_t v127 = vdupq_n_s32 (127);
-  const int32x4_t e1 = vmaxq_s32 (vminq_s32 (vshrq_n_s32 (e, 1), v127), vn126);
-  const int32x4_t e2 = vmaxq_s32 (vminq_s32 (vsubq_s32 (e, e1), v127), vn126);
-  return
-    vmulq_f32 (vmulq_f32 (x,
-                          vreinterpretq_f32_s32 (vshlq_n_s32 (vaddq_s32 (e1,
-                                                                         v127),
-                                                              23))),
-               vreinterpretq_f32_s32 (vshlq_n_s32 (vaddq_s32 (e2, v127), 23)));
+  const int32x4_t bias = vdupq_n_s32 (127);
+  const int32x4_t e1 = vshrq_n_s32 (e, 1);
+  const int32x4_t e2 = vsubq_s32 (e, e1);
+  const float32x4_t s1
+    = vreinterpretq_f32_s32 (vshlq_n_s32 (vaddq_s32 (e1, bias), 23));
+  const float32x4_t s2
+    = vreinterpretq_f32_s32 (vshlq_n_s32 (vaddq_s32 (e2, bias), 23));
+  return vmulq_f32 (vmulq_f32 (x, s1), s2);
 }
 
 /**
@@ -8648,21 +8646,14 @@ static inline float64x2_t
 jbm_2xf64_ldexp (const float64x2_t x,   ///< float64x2_t vector.
                  int64x2_t e)   ///< exponent vector (int64x2_t).
 {
-  const int64x2_t vn1022 = vdupq_n_s64 (-1022ll);
-  const int64x2_t v1023 = vdupq_n_s64 (1023ll);
-  int64x2_t e1, e2;
-  e1 = vshrq_n_s64 (e, 1);
-  e1 = vbslq_s64 (vcgtq_s64 (e1, v1023), v1023, e1);
-  e1 = vbslq_s64 (vcltq_s64 (e1, vn1022), vn1022, e1);
-  e2 = vsubq_s64 (e, e1);
-  e2 = vbslq_s64 (vcgtq_s64 (e2, v1023), v1023, e2);
-  e2 = vbslq_s64 (vcltq_s64 (e2, vn1022), vn1022, e2);
-  return
-    vmulq_f64 (vmulq_f64 (x,
-                          vreinterpretq_f64_s64 (vshlq_n_s64 (vaddq_s64 (e1,
-                                                                         v1023),
-                                                              52))),
-               vreinterpretq_f64_s64 (vshlq_n_s64 (vaddq_s64 (e2, v1023), 52)));
+  const int64x2_t bias = vdupq_n_s64 (1023);
+  const int64x2_t e1 = vshrq_n_s64 (e, 1);
+  const int64x2_t e2 = vsubq_s64 (e, e1);
+  const float64x2_t s1
+    = vreinterpretq_f64_s64 (vshlq_n_s64 (vaddq_s64 (e1, bias), 52));
+  const float64x2_t s2
+    = vreinterpretq_f64_s64 (vshlq_n_s64 (vaddq_s64 (e2, bias), 52));
+  return vmulq_f64 (vmulq_f64 (x, s1), s2);
 }
 
 /**

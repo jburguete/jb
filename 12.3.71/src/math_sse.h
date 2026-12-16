@@ -513,16 +513,12 @@ jbm_4xf32_ldexp (const __m128 x,        ///< __m128 vector.
 #if JBM_AVX512
   return _mm_scalef_ps (x, _mm_cvtepi32_ps (e));
 #else
-  const __m128i vn126 = _mm_set1_epi32 (-126);
-  const __m128i v127 = _mm_set1_epi32 (127);
-  const __m128i e1
-    = _mm_max_epi32 (_mm_min_epi32 (_mm_srai_epi32 (e, 1), v127), vn126);
-  const __m128i e2
-    = _mm_max_epi32 (_mm_min_epi32 (_mm_sub_epi32 (e, e1), v127), vn126);
-  JBM4xF32 s1, s2;
-  s1.i = _mm_slli_epi32 (_mm_add_epi32 (e1, v127), 23);
-  s2.i = _mm_slli_epi32 (_mm_add_epi32 (e2, v127), 23);
-  return _mm_mul_ps (_mm_mul_ps (x, s1.x), s2.x);
+  const __m128i bias = _mm_set1_epi32 (127);
+  const __m128i e1 = _mm_srai_epi32 (e, 1);
+  const __m128i e2 = _mm_sub_epi32 (e, e1);
+  const __m128 s1 = (__m128) _mm_slli_epi32 (_mm_add_epi32 (e1, bias), 23);
+  const __m128 s2 = (__m128) _mm_slli_epi32 (_mm_add_epi32 (e2, bias), 23);
+  return _mm_mul_ps (_mm_mul_ps (x, s1), s2);
 #endif
 }
 
@@ -8033,7 +8029,7 @@ jbm_4xf32_sincos (const __m128 x,
   ys = _mm_blendv_ps (sr, cr, mo);
   yc = _mm_blendv_ps (cr, sr, mo);
   ys = _mm_xor_ps (ys, _mm_and_ps ((__m128) _mm_slli_epi32 (q, 30), vs));
-  const __m128i q1 = _mm_add_epi32 (q, _v1);
+  const __m128i q1 = _mm_add_epi32 (q, v1);
   yc = _mm_xor_ps (yc, _mm_and_ps ((__m128) _mm_slli_epi32 (q1, 30), vs));
   *s = _mm_blendv_ps (ys, vnan, bad);
   *c = _mm_blendv_ps (yc, vnan, bad);
@@ -9044,22 +9040,14 @@ jbm_2xf64_ldexp (const __m128d x,       ///< __m128d vector.
 #if JBM_AVX512
   return _mm_scalef_pd (x, _mm_cvtepi64_pd (e));
 #else
-  const __m128i v0 = _mm_setzero_si128 ();
-  const __m128i v1022 = _mm_set1_epi64x (1022ll);
-  const __m128i v1023 = _mm_set1_epi64x (1023ll);
-  const __m128i v2044 = _mm_set1_epi64x (2044ll);
-  const __m128i v4090 = _mm_set1_epi64x (4090ll);
-  JBM2xF64 s1, s2;
-  __m128i eb = _mm_add_epi64 (e, v2044);
-  eb = _mm_andnot_si128 (_mm_cmpgt_epi64 (v0, eb), eb);
-  eb = _mm_blendv_epi8 (eb, v4090, _mm_cmpgt_epi64 (eb, v4090));
-  s1.i
-    = _mm_slli_epi64 (_mm_add_epi64 (_mm_sub_epi64 (_mm_srli_epi64 (eb, 1),
-                                                    v1022), v1023), 52);
-  s2.i
-    = _mm_slli_epi64 (_mm_add_epi64 (_mm_sub_epi64 (_mm_sub_epi64 (eb, v2044),
-                                                    e1), v1023), 52);
-  return _mm_mul_pd (_mm_mul_pd (x, s1.x), s2.x);
+  const __m128i bias = _mm_set1_epi64x (1023);
+  const __m128i e1
+    = _mm_sub_epi64 (_mm_srli_epi64 (_mm_add_epi64 (e, _mm_set1_epi64x (1080)),
+                                     1), _mm_set1_epi64x (540));
+  const __m128i e2 = _mm_sub_epi64 (e, e1);
+  const __m128d s1 = (__m128d) _mm_slli_epi64 (_mm_add_epi64 (e1, bias), 52);
+  const __m128d s2 = (__m128d) _mm_slli_epi64 (_mm_add_epi64 (e2, bias), 52);
+  return _mm_mul_pd (_mm_mul_pd (x, s1), s2);
 #endif
 }
 
