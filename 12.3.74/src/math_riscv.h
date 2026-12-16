@@ -796,10 +796,10 @@ jbm_nxf32_hypot (const vfloat32m1_t x,  ///< 1st vfloat32m1_t vector.
   const vfloat32m1_t a = __riscv_vfmax_vv_f32m1 (ax, ay, vl);
   const vfloat32m1_t b = __riscv_vfmin_vv_f32m1 (ax, ay, vl);
   const vfloat32m1_t t
-    = __riscv_vmerge_vfm_f32m1 (__riscv_vfdiv_vv_f32m1 (b, a, vl), 0.f,
+    = __riscv_vfmerge_vfm_f32m1 (__riscv_vfdiv_vv_f32m1 (b, a, vl), 0.f,
                                 __riscv_vmfeq_vf_f32m1_b32 (a, 0.f, vl), vl);
   return
-    __riscv_vmerge_vfm_f32m1
+    __riscv_vfmerge_vfm_f32m1
     (__riscv_vfadd_vv_f32m1_mu
      (__riscv_vmor_mm_b32 (__riscv_vmfne_vv_f32m1_b32 (ax, ax, vl),
                            __riscv_vmfne_vv_f32m1_b32 (ay, ay, vl), vl),
@@ -877,7 +877,7 @@ jbm_nxf32_mod (const vfloat32m1_t x,    ///< dividend (vfloat32m1_t).
   vfloat32m1_t rem = __riscv_vfnmsac_vv_f32m1 (x, d, r, vl);
   rem = __riscv_vfadd_vv_f32m1_mu (__riscv_vmflt_vf_f32m1_b32 (rem, 0.f, vl),
                                    rem, rem, d, vl);
-  rem = __riscv_vmerge_vfm_f32m1 (rem, 0.f,
+  rem = __riscv_vfmerge_vfm_f32m1 (rem, 0.f,
                                   __riscv_vmfeq_vv_f32m1_b32 (rem, d, vl), vl);
   return
     __riscv_vmerge_vvm_f32m1 (rem, __riscv_vfmul_vf_f32m1 (d, 0.5f, vl),
@@ -901,10 +901,10 @@ jbm_nxf32_mod1 (const vfloat32m1_t x,   ///< dividend (vfloat32m1_t).
   vfloat32m1_t rem = __riscv_vfnmsac_vf_f32m1 (x, d, r, vl);
   rem = __riscv_vfadd_vf_f32m1_mu (__riscv_vmflt_vf_f32m1_b32 (rem, 0.f, vl),
                                    rem, rem, d, vl);
-  rem = __riscv_vmerge_vfm_f32m1 (rem, 0.f,
+  rem = __riscv_vfmerge_vfm_f32m1 (rem, 0.f,
                                   __riscv_vmfeq_vf_f32m1_b32 (rem, d, vl), vl);
   return
-    __riscv_vmerge_vfm_f32m1 (rem, d * 0.5f,
+    __riscv_vfmerge_vfm_f32m1 (rem, d * 0.5f,
                               __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (q, vl),
                                                           0x1p23f, vl), vl);
 }
@@ -9287,7 +9287,7 @@ jbm_nxf32_exp2 (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
       (__riscv_vfmax_vf_f32m1 (__riscv_vfmin_vf_f32m1 (y, 128.f, vl), -150.f,
                                vl), vl), vl),
      jbm_nxf32_exp2wc
-     (__riscv_vmerge_vfm_f32m1 (__riscv_vfsub_vv_f32m1 (x, y, vl), 0.f,
+     (__riscv_vfmerge_vfm_f32m1 (__riscv_vfsub_vv_f32m1 (x, y, vl), 0.f,
                                 __riscv_vmfeq_vf_f32m1_b32 (jbm_nxf32_abs (y,
                                                                            vl),
                                                             INFINITY, vl), vl),
@@ -9398,9 +9398,9 @@ jbm_nxf32_log2 (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
   y = __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (__riscv_vfsub_vf_f32m1 (y, 1.f,
                                                                        vl), vl),
                               __riscv_vfcvt_f_x_v_f32m1 (e, vl), vl);
-  y = __riscv_vmerge_vfm_f32m1 (y, -INFINITY,
+  y = __riscv_vfmerge_vfm_f32m1 (y, -INFINITY,
                                 __riscv_vmfeq_vf_f32m1_b32 (x, 0.f, vl), vl);
-  y = __riscv_vmerge_vfm_f32m1 (y, NAN,
+  y = __riscv_vfmerge_vfm_f32m1 (y, NAN,
                                 __riscv_vmflt_vf_f32m1_b32 (x, 0.f, vl), vl);
   return
     __riscv_vmerge_vvm_f32m1
@@ -9459,14 +9459,14 @@ jbm_nxf32_log2p1 (const vfloat32m1_t x, ///< vfloat32m1_t vector.
   m = __riscv_vfadd_vv_f32m1_mu (lt_sqrt, m, m, m, vl);
   ei = __riscv_vsub_vx_i32m1_mu (lt_sqrt, ei, ei, 1, vl);
   const vfloat32m1_t e
-    = __riscv_vmerge_vfm_f32m1 (__riscv_vfcvt_f_x_v_f32m1 (ei, vl), 0.f, in_wc,
+    = __riscv_vfmerge_vfm_f32m1 (__riscv_vfcvt_f_x_v_f32m1 (ei, vl), 0.f, in_wc,
   const vfloat32m1_t arg
     = __riscv_vmerge_vvm_f32m1 (__riscv_vfsub_vf_f32m1 (m, 1.f, vl), x, in_wc,
                                 vl);
   vfloat32m1_t y = __riscv_vfadd_vv_f32m1 (jbm_nxf32_log2wc (arg, vl), e, vl);
-  y = __riscv_vmerge_vfm_f32m1 (y, -INFINITY,
+  y = __riscv_vfmerge_vfm_f32m1 (y, -INFINITY,
                                 __riscv_vmfeq_vf_f32m1_b32 (x, -1.f, vl), vl);
-  y = __riscv_vmerge_vfm_f32m1 (y, NAN,
+  y = __riscv_vfmerge_vfm_f32m1 (y, NAN,
                                 __riscv_vmflt_vf_f32m1_b32 (x, -1.f, vl), vl);
   return
     __riscv_vmerge_vvm_f32m1
@@ -9608,10 +9608,10 @@ jbm_nxf32_trig (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
   const vfloat64m1_t r = __riscv_vfcvt_f_x_v_f64m1 (ri, vl);
   const vbool64_t m
     = __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (r, vl), 0x1p51, vl);
-  const vfloat64m1_t rc = __riscv_vmerge_vfm_f64m1 (r, 0., m, vl);
+  const vfloat64m1_t rc = __riscv_vfmerge_vfm_f64m1 (r, 0., m, vl);
   *q = __riscv_vmerge_vxm_i64m1 (ri, 0ll, m, vl);
   return
-    __riscv_vmerge_vfm_f64m1
+    __riscv_vfmerge_vfm_f64m1
     (__riscv_vfnmsac_vf_f64m1 (__riscv_vfnmsac_vf_f64m1 (x, JBM_F64_PI_2_HI, rc,
                                                          vl), JBM_F64_PI_2_LO,
                                rc, vl), 0., m, vl);
@@ -9928,7 +9928,7 @@ jbm_nxf32_acosh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
   vfloat32m1_t y = jbm_nxf32_log1p (arg, vl);
   y = __riscv_vfadd_vf_f32m1_mu (big, y, y, M_LN2f, vl);
   return
-    __riscv_vmerge_vfm_f32m1 (y, NAN, __riscv_vmflt_vf_f32m1_b32 (x, 1.f, vl),
+    __riscv_vfmerge_vfm_f32m1 (y, NAN, __riscv_vmflt_vf_f32m1_b32 (x, 1.f, vl),
                               vl);
 }
 
@@ -9950,7 +9950,7 @@ jbm_nxf32_atanh (const vfloat32m1_t x,  ///< vfloat32m1_t vector.
                                 __riscv_vfrsub_vf_f32m1 (ax, 1.f, vl), vl),
                                vl), 0.5f, vl);
   return
-    __riscv_vmerge_vfm_f32m1 (__riscv_vfsgnj_vv_f32m1 (y, x, vl), NAN,
+    __riscv_vfmerge_vfm_f32m1 (__riscv_vfsgnj_vv_f32m1 (y, x, vl), NAN,
                               __riscv_vmfgt_vf_f32m1_b32 (ax, 1.f, vl), vl);
 }
 
@@ -10808,10 +10808,10 @@ jbm_nxf64_hypot (const vfloat64m1_t x,  ///< 1st vfloat64m1_t vector.
   const vfloat64m1_t a = __riscv_vfmax_vv_f64m1 (ax, ay, vl);
   const vfloat64m1_t b = __riscv_vfmin_vv_f64m1 (ax, ay, vl);
   const vfloat64m1_t t
-    = __riscv_vmerge_vfm_f64m1 (__riscv_vfdiv_vv_f64m1 (b, a, vl), 0.,
+    = __riscv_vfmerge_vfm_f64m1 (__riscv_vfdiv_vv_f64m1 (b, a, vl), 0.,
                                 __riscv_vmfeq_vf_f64m1_b64 (a, 0., vl), vl);
   return
-    __riscv_vmerge_vfm_f64m1
+    __riscv_vfmerge_vfm_f64m1
     (__riscv_vfadd_vv_f64m1_mu
      (__riscv_vmor_mm_b64 (__riscv_vmfne_vv_f64m1_b64 (ax, ax, vl),
                            __riscv_vmfne_vv_f64m1_b64 (ay, ay, vl), vl),
@@ -10889,7 +10889,7 @@ jbm_nxf64_mod (const vfloat64m1_t x,    ///< dividend (vfloat64m1_t).
   vfloat64m1_t rem = __riscv_vfnmsac_vv_f64m1 (x, d, r, vl);
   rem = __riscv_vfadd_vv_f64m1_mu (__riscv_vmflt_vf_f64m1_b64 (rem, 0., vl),
                                    rem, rem, d, vl);
-  rem = __riscv_vmerge_vfm_f64m1 (rem, 0.,
+  rem = __riscv_vfmerge_vfm_f64m1 (rem, 0.,
                                   __riscv_vmfeq_vv_f64m1_b64 (rem, d, vl), vl);
   return
     __riscv_vmerge_vvm_f64m1 (rem, __riscv_vfmul_vf_f64m1 (d, 0.5, vl),
@@ -10913,10 +10913,10 @@ jbm_nxf64_mod1 (const vfloat64m1_t x,   ///< dividend (vfloat64m1_t).
   vfloat64m1_t rem = __riscv_vfnmsac_vf_f64m1 (x, d, r, vl);
   rem = __riscv_vfadd_vf_f64m1_mu (__riscv_vmflt_vf_f64m1_b64 (rem, 0., vl),
                                    rem, rem, d, vl);
-  rem = __riscv_vmerge_vfm_f64m1 (rem, 0.,
+  rem = __riscv_vfmerge_vfm_f64m1 (rem, 0.,
                                   __riscv_vmfeq_vf_f64m1_b64 (rem, d, vl), vl);
   return
-    __riscv_vmerge_vfm_f64m1 (rem, d * 0.5,
+    __riscv_vfmerge_vfm_f64m1 (rem, d * 0.5,
                               __riscv_vmfgt_vf_f64m1_b64 (jbm_nxf64_abs (q, vl),
                                                           0x1p52, vl), vl);
 }
@@ -20728,7 +20728,7 @@ jbm_nxf64_exp2 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
       (__riscv_vfmax_vf_f64m1 (__riscv_vfmin_vf_f64m1 (y, 1024., vl), -1075.,
                                vl), vl), vl),
      jbm_nxf64_exp2wc
-     (__riscv_vmerge_vfm_f64m1 (__riscv_vfsub_vv_f64m1 (x, y, vl), 0.,
+     (__riscv_vfmerge_vfm_f64m1 (__riscv_vfsub_vv_f64m1 (x, y, vl), 0.,
                                 __riscv_vmfeq_vf_f64m1_b64 (jbm_nxf64_abs (y,
                                                                            vl),
                                                             INFINITY, vl), vl),
@@ -20812,9 +20812,9 @@ jbm_nxf64_log2 (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
   y = __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (__riscv_vfsub_vf_f64m1 (y, 1.,
                                                                        vl), vl),
                               __riscv_vfcvt_f_x_v_f64m1 (e, vl), vl);
-  y = __riscv_vmerge_vfm_f64m1 (y, -INFINITY,
+  y = __riscv_vfmerge_vfm_f64m1 (y, -INFINITY,
                                 __riscv_vmfeq_vf_f64m1_b64 (x, 0., vl), vl);
-  y = __riscv_vmerge_vfm_f64m1 (y, NAN,
+  y = __riscv_vfmerge_vfm_f64m1 (y, NAN,
                                 __riscv_vmflt_vf_f64m1_b64 (x, 0., vl), vl);
   return
     __riscv_vmerge_vvm_f64m1
@@ -20874,14 +20874,14 @@ jbm_nxf64_log2p1 (const vfloat64m1_t x, ///< vfloat64m1_t vector.
   m = __riscv_vfadd_vv_f64m1_mu (lt_sqrt, m, m, m, vl);
   ei = __riscv_vsub_vx_i64m1_mu (lt_sqrt, ei, ei, 1, vl);
   const vfloat64m1_t e
-    = __riscv_vmerge_vfm_f64m1 (__riscv_vfcvt_f_x_v_f64m1 (ei, vl), 0., in_wc,
+    = __riscv_vfmerge_vfm_f64m1 (__riscv_vfcvt_f_x_v_f64m1 (ei, vl), 0., in_wc,
   const vfloat64m1_t arg
     = __riscv_vmerge_vvm_f64m1 (__riscv_vfsub_vf_f64m1 (m, 1., vl), x, in_wc,
                                 vl);
   vfloat64m1_t y = __riscv_vfadd_vv_f64m1 (jbm_nxf64_log2wc (arg, vl), e, vl);
-  y = __riscv_vmerge_vfm_f64m1 (y, -INFINITY,
+  y = __riscv_vfmerge_vfm_f64m1 (y, -INFINITY,
                                 __riscv_vmfeq_vf_f64m1_b64 (x, -1., vl), vl);
-  y = __riscv_vmerge_vfm_f64m1 (y, NAN,
+  y = __riscv_vfmerge_vfm_f64m1 (y, NAN,
                                 __riscv_vmflt_vf_f64m1_b64 (x, -1., vl), vl);
   return
     __riscv_vmerge_vvm_f64m1
@@ -21023,10 +21023,10 @@ jbm_nxf64_trig (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
   const vfloat32m1_t r = __riscv_vfcvt_f_x_v_f32m1 (ri, vl);
   const vbool32_t m
     = __riscv_vmfgt_vf_f32m1_b32 (jbm_nxf32_abs (r, vl), 0x1p22f, vl);
-  const vfloat32m1_t rc = __riscv_vmerge_vfm_f32m1 (r, 0.f, m, vl);
+  const vfloat32m1_t rc = __riscv_vfmerge_vfm_f32m1 (r, 0.f, m, vl);
   *q = __riscv_vmerge_vxm_i32m1 (ri, 0, m, vl);
   return
-    __riscv_vmerge_vfm_f32m1
+    __riscv_vfmerge_vfm_f32m1
     (__riscv_vfnmsac_vf_f32m1 (__riscv_vfnmsac_vf_f32m1 (x, JBM_F32_PI_2_HI, rc,
                                                          vl), JBM_F32_PI_2_LO,
                                rc, vl), 0.f, m, vl);
@@ -21344,7 +21344,7 @@ jbm_nxf64_acosh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
   vfloat64m1_t y = jbm_nxf64_log1p (arg, vl);
   y = __riscv_vfadd_vf_f64m1_mu (big, y, y, M_LN2, vl);
   return
-    __riscv_vmerge_vfm_f64m1 (y, NAN, __riscv_vmflt_vf_f64m1_b64 (x, 1., vl),
+    __riscv_vfmerge_vfm_f64m1 (y, NAN, __riscv_vmflt_vf_f64m1_b64 (x, 1., vl),
                               vl);
 }
 
@@ -21366,7 +21366,7 @@ jbm_nxf64_atanh (const vfloat64m1_t x,  ///< vfloat64m1_t vector.
                                 __riscv_vfrsub_vf_f64m1 (ax, 1., vl), vl),
                                vl), 0.5, vl);
   return
-    __riscv_vmerge_vfm_f64m1 (__riscv_vfsgnj_vv_f64m1 (y, x, vl),
+    __riscv_vfmerge_vfm_f64m1 (__riscv_vfsgnj_vv_f64m1 (y, x, vl),
                               NAN, __riscv_vmfgt_vf_f64m1_b64 (ax, 1., vl), vl);
 }
 
