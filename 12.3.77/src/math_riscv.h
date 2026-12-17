@@ -9610,11 +9610,11 @@ jbm_nxf32_sin (const vfloat32m1_t x,    ///< vfloat32m1_t vector.
   y = __riscv_vfsgnjn_vv_f32m1_mu
     (__riscv_vmsne_vx_i32m1_b32 (__riscv_vand_vx_i32m1 (q, 2, vl), 0, vl),
      y, y, y, vl);
-  return
-    __riscv_vfsub_vv_f32m1_mu (__riscv_vmfeq_vf_f32m1_b32 (jbm_nxf32_abs (x,
-                                                                          vl),
-                                                           INFINITY, vl),
-                               y, x, x, vl);
+  const vbool32_t bad
+    = __riscv_vmsne_vx_u32m1_b32
+    (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x381, vl), 0,
+     vl);
+  return __riscv_vfmerge_vfm_f32m1 (y, NAN, bad, vl);
 }
 
 /**
@@ -9637,11 +9637,11 @@ jbm_nxf32_cos (const vfloat32m1_t x,    ///< vfloat32m1_t vector.
     (__riscv_vmsne_vx_i32m1_b32
      (__riscv_vand_vx_i32m1 (__riscv_vadd_vx_i32m1 (q, 1, vl), 2, vl), 0, vl),
      y, y, y, vl);
-  return
-    __riscv_vfsub_vv_f32m1_mu (__riscv_vmfeq_vf_f32m1_b32 (jbm_nxf32_abs (x,
-                                                                          vl),
-                                                           INFINITY, vl),
-                               y, x, x, vl);
+  const vbool32_t bad
+    = __riscv_vmsne_vx_u32m1_b32
+    (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x381, vl), 0,
+     vl);
+  return __riscv_vfmerge_vfm_f32m1 (y, NAN, bad, vl);
 }
 
 /**
@@ -9673,8 +9673,12 @@ jbm_nxf32_sincos (const vfloat32m1_t x,
     (__riscv_vmsne_vx_i32m1_b32
      (__riscv_vand_vx_i32m1 (__riscv_vadd_vx_i32m1 (q, 1, vl), 2, vl), 0, vl),
      yc, yc, yc, vl);
-  *s = __riscv_vfsub_vv_f32m1_mu (is_inf, ys, x, x, vl);
-  *c = __riscv_vfsub_vv_f32m1_mu (is_inf, yc, x, x, vl);
+  const vbool32_t bad
+    = __riscv_vmsne_vx_u32m1_b32
+    (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x381, vl), 0,
+     vl);
+  *s = __riscv_vfmerge_vfm_f32m1 (ys, NAN, bad, vl);
+  *c = __riscv_vfmerge_vfm_f32m1 (yc, NAN, bad, vl);
 }
 
 /**
@@ -20997,11 +21001,11 @@ jbm_nxf64_sin (const vfloat64m1_t x,    ///< vfloat64m1_t vector.
   y = __riscv_vfsgnjn_vv_f64m1_mu
     (__riscv_vmsne_vx_i64m1_b64 (__riscv_vand_vx_i64m1 (q, 2ll, vl), 0ll, vl),
      y, y, y, vl);
-  return
-    __riscv_vfsub_vv_f64m1_mu (__riscv_vmfeq_vf_f64m1_b64 (jbm_nxf64_abs (x,
-                                                                          vl),
-                                                           INFINITY, vl),
-                               y, x, x, vl);
+  const vbool64_t bad
+    = __riscv_vmsne_vx_u64m1_b64
+    (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x381, vl), 0,
+     vl);
+  return __riscv_vfmerge_vfm_f64m1 (y, NAN, bad, vl);
 }
 
 /**
@@ -21024,11 +21028,11 @@ jbm_nxf64_cos (const vfloat64m1_t x,    ///< vfloat64m1_t vector.
     (__riscv_vmsne_vx_i64m1_b64
      (__riscv_vand_vx_i64m1 (__riscv_vadd_vx_i64m1 (q, 1ll, vl), 2ll, vl),
       0ll, vl), y, y, y, vl);
-  return
-    __riscv_vfsub_vv_f64m1_mu (__riscv_vmfeq_vf_f64m1_b64 (jbm_nxf64_abs (x,
-                                                                          vl),
-                                                           INFINITY, vl),
-                               y, x, x, vl);
+  const vbool64_t bad
+    = __riscv_vmsne_vx_u64m1_b64
+    (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x381, vl), 0,
+     vl);
+  return __riscv_vfmerge_vfm_f64m1 (y, NAN, bad, vl);
 }
 
 /**
@@ -21060,8 +21064,12 @@ jbm_nxf64_sincos (const vfloat64m1_t x,
     (__riscv_vmsne_vx_i64m1_b64
      (__riscv_vand_vx_i64m1 (__riscv_vadd_vx_i64m1 (q, 1ll, vl), 2ll, vl),
       0ll, vl), yc, yc, yc, vl);
-  *s = __riscv_vfsub_vv_f64m1_mu (is_inf, ys, x, x, vl);
-  *c = __riscv_vfsub_vv_f64m1_mu (is_inf, yc, x, x, vl);
+  const vbool64_t bad
+    = __riscv_vmsne_vx_u64m1_b64
+    (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x381, vl), 0,
+     vl);
+  *s = __riscv_vfmerge_vfm_f64m1 (ys, NAN, bad, vl);
+  *c = __riscv_vfmerge_vfm_f64m1 (yc, NAN, bad, vl);
 }
 
 /**
