@@ -28280,7 +28280,7 @@ jbm_4xf32_asinh (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 static inline vfloat32m1_t
 jbm_4xf32_acosh (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 {
-  return jbm_nxf32_asinh (x, 4);
+  return jbm_nxf32_acosh (x, 4);
 }
 
 /**
@@ -34809,7 +34809,7 @@ jbm_2xf64_asinh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 static inline vfloat64m1_t
 jbm_2xf64_acosh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 {
-  return jbm_nxf64_asinh (x, 2);
+  return jbm_nxf64_acosh (x, 2);
 }
 
 /**
@@ -41338,7 +41338,7 @@ jbm_8xf32_asinh (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 static inline vfloat32m1_t
 jbm_8xf32_acosh (const vfloat32m1_t x)  ///< vfloat32m1_t vector.
 {
-  return jbm_nxf32_asinh (x, 8);
+  return jbm_nxf32_acosh (x, 8);
 }
 
 /**
@@ -47869,7 +47869,7 @@ jbm_4xf64_asinh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 static inline vfloat64m1_t
 jbm_4xf64_acosh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 {
-  return jbm_nxf64_asinh (x, 4);
+  return jbm_nxf64_acosh (x, 4);
 }
 
 /**
@@ -54400,7 +54400,7 @@ jbm_16xf32_asinh (const vfloat32m1_t x) ///< vfloat32m1_t vector.
 static inline vfloat32m1_t
 jbm_16xf32_acosh (const vfloat32m1_t x) ///< vfloat32m1_t vector.
 {
-  return jbm_nxf32_asinh (x, 16);
+  return jbm_nxf32_acosh (x, 16);
 }
 
 /**
@@ -60929,7 +60929,7 @@ jbm_8xf64_asinh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 static inline vfloat64m1_t
 jbm_8xf64_acosh (const vfloat64m1_t x)  ///< vfloat64m1_t vector.
 {
-  return jbm_nxf64_asinh (x, 8);
+  return jbm_nxf64_acosh (x, 8);
 }
 
 /**
