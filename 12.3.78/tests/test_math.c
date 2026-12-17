@@ -209,7 +209,7 @@ check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
 { \
   stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
   stype xm, dx; \
-  int i, j, idx, n1; \
+  int i, j, n1; \
   n1 = (int) n - 1; \
   xm = (stype) 0.5 * (xmin + xmax); \
   dx = (xmax - xm) / (stype) n1; \
@@ -222,7 +222,7 @@ check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
           else if (i == n1) \
             x[j] = xmax; \
           else \
-            x[j] = xm + (stype) (2 * idx - n1) * dx; \
+            x[j] = xm + (stype) (2 * i - n1) * dx; \
           g0[j] = g (x[j]); \
         } \
       store (f0, f (load (x))); \

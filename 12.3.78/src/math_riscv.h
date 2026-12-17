@@ -9657,8 +9657,6 @@ jbm_nxf32_sincos (const vfloat32m1_t x,
                   ///< pointer to the cos function value (vfloat32m1_t).
                   const size_t vl)      ///< array size.
 {
-  const vbool32_t is_inf
-    = __riscv_vmfeq_vf_f32m1_b32 (jbm_nxf32_abs (x, vl), INFINITY, vl);
   vfloat32m1_t sr, cr, ys, yc;
   vint32m1_t q;
   vbool32_t mo;
@@ -9691,13 +9689,17 @@ static inline vfloat32m1_t
 jbm_nxf32_tan (const vfloat32m1_t x,    ///< vfloat32m1_t vector.
                const size_t vl) ///< array size.
 {
-  vfloat32m1_t y, z;
+  vfloat32m1_t y;
   vint32m1_t q;
-  vbool32_t m1;
   y = jbm_nxf32_tanwc (jbm_nxf32_trig (x, &q, vl), vl);
-  z = __riscv_vfrdiv_vf_f32m1 (y, -1.f, vl);
-  m1 = __riscv_vmsne_vx_i32m1_b32 (__riscv_vand_vx_i32m1 (q, 1, vl), 0, vl);
-  return __riscv_vmerge_vvm_f32m1 (y, z, m1, vl);
+  const vbool32_t
+    m1 = __riscv_vmsne_vx_i32m1_b32 (__riscv_vand_vx_i32m1 (q, 1, vl), 0, vl);
+  y = __riscv_vfrdiv_vf_f32m1_mu (m1, y, y, -1.f, vl);
+  const vbool32_t bad
+    = __riscv_vmsne_vx_u32m1_b32
+    (__riscv_vand_vx_u32m1 (__riscv_vfclass_v_u32m1 (x, vl), 0x381, vl), 0,
+     vl);
+  return __riscv_vfmerge_vfm_f32m1 (y, NAN, bad, vl);
 }
 
 /**
@@ -21048,8 +21050,6 @@ jbm_nxf64_sincos (const vfloat64m1_t x,
                   ///< pointer to the cos function value (vfloat64m1_t).
                   const size_t vl)      ///< array size.
 {
-  const vbool64_t is_inf
-    = __riscv_vmfeq_vf_f64m1_b64 (jbm_nxf64_abs (x, vl), INFINITY, vl);
   vfloat64m1_t sr, cr, ys, yc;
   vint64m1_t q;
   vbool64_t mo;
@@ -21082,13 +21082,17 @@ static inline vfloat64m1_t
 jbm_nxf64_tan (const vfloat64m1_t x,    ///< vfloat64m1_t vector.
                const size_t vl) ///< array size.
 {
-  vfloat64m1_t y, z;
+  vfloat64m1_t y;
   vint64m1_t q;
-  vbool64_t m;
   y = jbm_nxf64_tanwc (jbm_nxf64_trig (x, &q, vl), vl);
-  z = __riscv_vfrdiv_vf_f64m1 (y, -1.f, vl);
-  m = __riscv_vmsne_vx_i64m1_b64 (__riscv_vand_vx_i64m1 (q, 1, vl), 0, vl);
-  return __riscv_vmerge_vvm_f64m1 (y, z, m, vl);
+  const vbool64_t
+    m1 = __riscv_vmsne_vx_i64m1_b64 (__riscv_vand_vx_i64m1 (q, 1, vl), 0, vl);
+  y = __riscv_vfrdiv_vf_f64m1_mu (m1, y, y, -1., vl);
+  const vbool64_t bad
+    = __riscv_vmsne_vx_u64m1_b64
+    (__riscv_vand_vx_u64m1 (__riscv_vfclass_v_u64m1 (x, vl), 0x381, vl), 0,
+     vl);
+  return __riscv_vfmerge_vfm_f64m1 (y, NAN, bad, vl);
 }
 
 /**
