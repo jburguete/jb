@@ -1,9 +1,54 @@
 #include "../src/math.h"
 
+#define ACOSH_MAX_f32    100.f
+#define ACOSH_MAX_f64    100.
+#define ARC_EDGE_f32     0.99f
+#define ARC_EDGE_f64     0.99
+#define ATANH_LIM_f32    0.9999f
+#define ATANH_LIM_f64    0.9999
+#define BITS_f32   32
+#define BITS_f64   64
+#define ERF_ACT_MIN_f32  (-6.f)
+#define ERF_ACT_MIN_f64  (-28.)
+#define ERF_ACT_MAX_f32  6.f
+#define ERF_ACT_MAX_f64  28.
+#define FMT_f FPF
+#define FMT_f32 "%.8g"
+#define FMT_f64 "%.17lg"
+#define FMT_d FPL
+#define LOGP1_MIN_f32    (-0.9999f)
+#define LOGP1_MIN_f64    (-0.9999)
 #define MAX_ITERATIONS 1024
 #define MAX_CHECKS 10000
+#define MONE_f32         (-1.f)
+#define MONE_f64         (-1.)
+#define ONE_f32          1.f
+#define ONE_f64          1.
+#define PI2_MAX_f32      (2.f * M_PIf)
+#define PI2_MAX_f64      (2. * M_PI)
+#define PI2_MIN_f32      (-2.f * M_PIf)
+#define PI2_MIN_f64      (-2. * M_PI)
+#define TRIG_LG_MIN_f32  (-1000.f)
+#define TRIG_LG_MIN_f64  (-1000.)
+#define TRIG_LG_MAX_f32  1000.f
+#define TRIG_LG_MAX_f64  1000.
+#define VLEN_      1
+#define VLEN_2x    2
+#define VLEN_4x    4
+#define VLEN_8x    8
+#define VLEN_16x   16
+#define VLMAX_f32 vlmax32
+#define VLMAX_f64 vlmax64
 
-#define JBM_DEFINE_F(sfx, type, one, mul) \
+#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
+#define CHECK_VLMAX(BITS, N) \
+  if ((N) > 1 && vlmax##BITS < (size_t) (N)) \
+    break
+#else
+#define CHECK_VLMAX(BITS, N) (void) 0
+#endif
+
+#define DEFINE_F(sfx, type, one, mul) \
 type \
 fn0##sfx (const type x __attribute__((unused))) \
 { \
@@ -80,7 +125,17 @@ fn14##sfx (const type x) \
   return mul (x, fn13##sfx (x)); \
 }
 
-#define JBM_DEFINE_CHECK_FUNCS(sfx, type, abs_fn, eps, fmt) \
+#define CHECK(sfx, label, x, f0, g0, prec, fmt) \
+  if (!check_##sfx ((x), (f0), (g0), (prec))) \
+    { \
+      printf ("FAIL: %s x=" fmt " f=" fmt " g=" fmt "\n", (label), x, f0, g0); \
+      return 1; \
+    }
+
+#define FMT_f32 "%.8g"
+#define FMT_f64 "%.17lg"
+
+#define DEFINE_CHECK_FUNCS(sfx, type, abs_fn, eps) \
 int \
 check_##sfx (const type x, const type f0, const type g0, const type prec) \
 { \
@@ -89,9 +144,10 @@ check_##sfx (const type x, const type f0, const type g0, const type prec) \
   if (!(abs_fn (f0 / g0 - (type) 1.) <= prec \
         || abs_fn (f0 - g0) <= prec)) \
     { \
-      printf ("f/g-1=" fmt " f-g=" fmt " p=" fmt "\n", \
+      printf ("f/g-1=" FMT_##sfx " f-g=" FMT_##sfx " p=" FMT_##sfx "\n", \
               f0 / g0 - (type) 1., f0 - g0, prec); \
-      printf ("x=" fmt " f=" fmt " g=" fmt "\n", x, f0, g0); \
+      printf ("x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
+              x, f0, g0); \
       return 0; \
     } \
   return 1; \
@@ -198,16 +254,66 @@ test_logn_##sfx (type (*f) (const type), type (*g) (const type), \
     if (check_logn_##sfx (f, g, (type) n * eps, x0)) \
       break; \
   return n; \
+} \
+\
+int \
+check_1_##sfx (const char *label, \
+               type (*f) (const type), \
+               type (*g) (const type), \
+               const type *vx, \
+               const size_t n, \
+               const type prec) \
+{ \
+  size_t i; \
+  for (i = 0; i < n; ++i) \
+    { \
+      const type x = vx[i]; \
+      const type f0 = f (x); \
+      const type g0 = g (x); \
+      if (!check_##sfx (x, f0, g0, prec)) \
+        { \
+          printf ("FAIL %s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
+                  #sfx, label, x, f0, g0); \
+          return 0; \
+        } \
+    } \
+  return 1; \
+} \
+\
+int \
+check_2_##sfx (const char *label, \
+               type (*f) (const type, const type), \
+               type (*g) (const type, const type), \
+               const type *vx, \
+               const type *vy, \
+               const size_t n, \
+               const type prec) \
+{ \
+  size_t i; \
+  for (i = 0; i < n; ++i) \
+    { \
+      const type x = vx[i]; \
+      const type y = vy[i]; \
+      const type f0 = f (x, y); \
+      const type g0 = g (x, y); \
+      if (!check_##sfx (x, f0, g0, prec)) \
+        { \
+          printf ("FAIL %s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
+                  #sfx, label, x, y, f0, g0); \
+          return 0; \
+        } \
+    } \
+  return 1; \
 }
 
-#define JBM_DEFINE_CHECK_FUNCS_VEC(sfx, vtype, stype, lanes, abs_fn, \
-                                   eps, load, store) \
+#define DEFINE_CHECK_FUNCS_VEC(sfx, vtype, stype, lanes, abs_fn, \
+                               eps, load, store) \
 int \
 check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
                            const stype prec, const stype xmin, \
-			   const stype xmax, const unsigned int n) \
+                           const stype xmax, const unsigned int n) \
 { \
-  stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
+  _Alignas (64) stype x[lanes], f0[lanes], g0[lanes]; \
   stype xm, dx; \
   int i, j, n1; \
   n1 = (int) n - 1; \
@@ -238,7 +344,7 @@ check_logn_##lanes##x##sfx (vtype (*f) (const vtype), \
                             stype (*g) (const stype), \
                             const stype prec, const stype x0) \
 { \
-  stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED, g0[lanes] JB_ALIGNED; \
+  _Alignas (64) stype x[lanes], f0[lanes], g0[lanes]; \
   stype xn; \
   unsigned int j; \
   for (xn = x0; isfinite (xn);) \
@@ -279,7 +385,7 @@ break1: \
 \
 int \
 check_##lanes##x##sfx##_log (vtype (*f) (const vtype), \
-		             stype (*g) (const stype), const stype prec) \
+                             stype (*g) (const stype), const stype prec) \
 { \
   if (!check_logn_##lanes##x##sfx (f, g, prec, (stype) 1.)) \
     return 0; \
@@ -319,13 +425,13 @@ test_logn_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
       break; \
   return n; \
 } \
+\
 int \
 check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
-                            stype (*g) (const stype), const stype *vx, \
-                            const size_t n, const stype prec, \
-                            const char *fmt) \
+                         stype (*g) (const stype), const stype *vx, \
+                         const size_t n, const stype prec) \
 { \
-  stype x[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED; \
+  _Alignas (64) stype x[lanes], f0[lanes]; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -337,14 +443,8 @@ check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
           const stype g0 = g (x[j]); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=", (unsigned int) (lanes), #sfx, \
-                      label); \
-              printf (fmt, x[j]); \
-              printf (" f="); \
-              printf (fmt, f0[j]); \
-              printf (" g="); \
-              printf (fmt, g0); \
-              printf ("\n"); \
+              printf ("FAIL %ux%s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
+                      (unsigned int) (lanes), #sfx, label, x[j], f0[j], g0); \
               return 0; \
             } \
         } \
@@ -354,13 +454,12 @@ check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
 \
 int \
 check_2_##lanes##x##sfx (const char *label, \
-                            vtype (*f) (const vtype, const vtype), \
-                            stype (*g) (const stype, const stype), \
-                            const stype *vx, const stype *vy, \
-                            const size_t n, const stype prec, \
-                            const char *fmt) \
+                         vtype (*f) (const vtype, const vtype), \
+                         stype (*g) (const stype, const stype), \
+                         const stype *vx, const stype *vy, \
+                         const size_t n, const stype prec) \
 { \
-  stype x[lanes] JB_ALIGNED, y[lanes] JB_ALIGNED, f0[lanes] JB_ALIGNED; \
+  _Alignas (64) stype x[lanes], y[lanes], f0[lanes]; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -375,16 +474,8 @@ check_2_##lanes##x##sfx (const char *label, \
           const stype g0 = g (x[j], y[j]); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=", (unsigned int) (lanes), #sfx, \
-                      label); \
-              printf (fmt, x[j]); \
-              printf (" y="); \
-              printf (fmt, y[j]); \
-              printf (" f="); \
-              printf (fmt, f0[j]); \
-              printf (" g="); \
-              printf (fmt, g0); \
-              printf ("\n"); \
+              printf ("FAIL %ux%s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
+                      (unsigned int) (lanes), #sfx, label, x[j], y[j], f0[j], g0); \
               return 0; \
             } \
         } \
@@ -392,15 +483,118 @@ check_2_##lanes##x##sfx (const char *label, \
   return 1; \
 }
 
-#define CHECK_1(sfx, label, x, f0, g0, prec, fmt) \
-  if (!check_##sfx ((x), (f0), (g0), (prec))) \
-    { \
-      printf ("FAIL: %s x=" fmt " f=" fmt " g=" fmt "\n", (label), x, f0, g0); \
-      return 1; \
-    }
-
 #define N_ELEMENTS(a) (sizeof (a) / sizeof ((a)[0]))
 
+#define EDGE_SUITE(TYPE, LANE, SUF, D) do { \
+  if (VLMAX_##TYPE < (size_t) (VLEN_##LANE)) \
+    break; \
+  if ((VLEN_##LANE) == 1) \
+    printf ("Checking %d bits functions\n", BITS_##TYPE); \
+  else \
+    printf ("Checking %dx%d bits functions\n", VLEN_##LANE, BITS_##TYPE); \
+  if (!check_2_##LANE##TYPE ("hypot", jbm_##LANE##TYPE##_hypot, hypot##SUF, hypot_##D##x, hypot_##D##y, N_ELEMENTS (hypot_##D##x), TOL_BASE_##TYPE)) return 1; \
+  if (!check_2_##LANE##TYPE ("mod", jbm_##LANE##TYPE##_mod, fmod##SUF, mod_##D##x, mod_##D##y, N_ELEMENTS (mod_##D##x), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("cbrt", jbm_##LANE##TYPE##_cbrt, cbrt##SUF, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("exp2", jbm_##LANE##TYPE##_exp2, exp2##SUF, exp2_##D##v, N_ELEMENTS (exp2_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("exp", jbm_##LANE##TYPE##_exp, exp##SUF, exp_##D##v, N_ELEMENTS (exp_##D##v), TOL_EXP_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("exp10", jbm_##LANE##TYPE##_exp10, exp10##SUF, exp10_##D##v, N_ELEMENTS (exp10_##D##v), TOL_EXP10_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("expm1", jbm_##LANE##TYPE##_expm1, expm1##SUF, expm1_##D##v, N_ELEMENTS (expm1_##D##v), TOL_EXP_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("log2", jbm_##LANE##TYPE##_log2, log2##SUF, log_##D##v, N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("log", jbm_##LANE##TYPE##_log, log##SUF, log_##D##v, N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("log10", jbm_##LANE##TYPE##_log10, log10##SUF, log_##D##v, N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("log2p1", jbm_##LANE##TYPE##_log2p1, log2p1##SUF, logp1_##D##v, N_ELEMENTS (logp1_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("log1p", jbm_##LANE##TYPE##_log1p, log1p##SUF, logp1_##D##v, N_ELEMENTS (logp1_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("log10p1", jbm_##LANE##TYPE##_log10p1, log10p1##SUF, logp1_##D##v, N_ELEMENTS (logp1_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_2_##LANE##TYPE ("pow", jbm_##LANE##TYPE##_pow, pow##SUF, pow_##D##x, pow_##D##y, N_ELEMENTS (pow_##D##x), TOL_POW_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("sin", jbm_##LANE##TYPE##_sin, sin##SUF, trig_##D##v, N_ELEMENTS (trig_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("cos", jbm_##LANE##TYPE##_cos, cos##SUF, trig_##D##v, N_ELEMENTS (trig_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("tan", jbm_##LANE##TYPE##_tan, tan##SUF, tan_##D##v, N_ELEMENTS (tan_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("sin_sp", jbm_##LANE##TYPE##_sin, sin##SUF, trig_##D##sp, N_ELEMENTS (trig_##D##sp), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("cos_sp", jbm_##LANE##TYPE##_cos, cos##SUF, trig_##D##sp, N_ELEMENTS (trig_##D##sp), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("tan_sp", jbm_##LANE##TYPE##_tan, tan##SUF, trig_##D##sp, N_ELEMENTS (trig_##D##sp), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("atan", jbm_##LANE##TYPE##_atan, atan##SUF, atan_##D##v, N_ELEMENTS (atan_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_2_##LANE##TYPE ("atan2", jbm_##LANE##TYPE##_atan2, atan2##SUF, atan2_##D##y, atan2_##D##x, N_ELEMENTS (atan2_##D##y), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("asin", jbm_##LANE##TYPE##_asin, asin##SUF, arc_##D##v, N_ELEMENTS (arc_##D##v), TOL_ARC_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("acos", jbm_##LANE##TYPE##_acos, acos##SUF, arc_##D##v, N_ELEMENTS (arc_##D##v), TOL_ARC_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("sinh", jbm_##LANE##TYPE##_sinh, sinh##SUF, hyp_##D##v, N_ELEMENTS (hyp_##D##v), TOL_HYP_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("cosh", jbm_##LANE##TYPE##_cosh, cosh##SUF, hyp_##D##v, N_ELEMENTS (hyp_##D##v), TOL_HYP_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("tanh", jbm_##LANE##TYPE##_tanh, tanh##SUF, hyp_##D##v, N_ELEMENTS (hyp_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("asinh", jbm_##LANE##TYPE##_asinh, asinh##SUF, asinh_##D##v, N_ELEMENTS (asinh_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("acosh", jbm_##LANE##TYPE##_acosh, acosh##SUF, acosh_##D##v, N_ELEMENTS (acosh_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("atanh", jbm_##LANE##TYPE##_atanh, atanh##SUF, atanh_##D##v, N_ELEMENTS (atanh_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("erf", jbm_##LANE##TYPE##_erf, erf##SUF, erf_##D##v, N_ELEMENTS (erf_##D##v), TOL_BASE_##TYPE)) return 1; \
+  if (!check_1_##LANE##TYPE ("erfc", jbm_##LANE##TYPE##_erfc, erfc##SUF, erf_##D##v, N_ELEMENTS (erf_##D##v), TOL_BASE_##TYPE)) return 1; \
+} while (0)
+
+#define CHECK_UNI_RANGE(TYPE, LANE, LABEL, FN, REF, A, B) do { \
+  n = test_uni_##LANE##TYPE (FN, REF, A, B); \
+  if (n == MAX_ITERATIONS) \
+    return 1; \
+  printf ("check %s: OK(%u)\n", LABEL, n); \
+} while (0)
+
+#define CHECK_LOG_RANGE(TYPE, LANE, LABEL, FN, REF) do { \
+  n = test_##LANE##TYPE##_log (FN, REF); \
+  if (n == MAX_ITERATIONS) \
+    return 1; \
+  printf ("check %s: OK(%u)\n", LABEL, n); \
+} while (0)
+
+#define CHECK_LOGN_RANGE(TYPE, LANE, LABEL, FN, REF) do { \
+  n = test_logn_##LANE##TYPE (FN, REF, ONE_##TYPE); \
+  if (n == MAX_ITERATIONS) \
+    return 1; \
+  printf ("check %s: OK(%u)\n", LABEL, n); \
+} while (0)
+
+#define RANGE_SUITE(TYPE, LANE, SUF) do { \
+  if (VLMAX_##TYPE < (size_t) (VLEN_##LANE)) \
+    break; \
+  if ((VLEN_##LANE) == 1) \
+    printf ("Checking %d bits range functions\n", BITS_##TYPE); \
+  else \
+    printf ("Checking %dx%d bits range functions\n", VLEN_##LANE, BITS_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "abs", jbm_##LANE##TYPE##_abs, fabs##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "cbrt_log", jbm_##LANE##TYPE##_cbrt, cbrt##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "cbrt", jbm_##LANE##TYPE##_cbrt, cbrt##SUF, MONE_##TYPE, ONE_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "exp2", jbm_##LANE##TYPE##_exp2, exp2##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "exp", jbm_##LANE##TYPE##_exp, exp##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "exp10", jbm_##LANE##TYPE##_exp10, exp10##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "expm1", jbm_##LANE##TYPE##_expm1, expm1##SUF); \
+  CHECK_LOGN_RANGE (TYPE, LANE, "log2", jbm_##LANE##TYPE##_log2, log2##SUF); \
+  CHECK_LOGN_RANGE (TYPE, LANE, "log", jbm_##LANE##TYPE##_log, log##SUF); \
+  CHECK_LOGN_RANGE (TYPE, LANE, "log10", jbm_##LANE##TYPE##_log10, log10##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "log2p1_log", jbm_##LANE##TYPE##_log2p1, log2p1##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "log2p1", jbm_##LANE##TYPE##_log2p1, log2p1##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "log1p_log", jbm_##LANE##TYPE##_log1p, log1p##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "log1p", jbm_##LANE##TYPE##_log1p, log1p##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "log10p1_log", jbm_##LANE##TYPE##_log10p1, log10p1##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "log10p1", jbm_##LANE##TYPE##_log10p1, log10p1##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "sin", jbm_##LANE##TYPE##_sin, sin##SUF, PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "sin_lg", jbm_##LANE##TYPE##_sin, sin##SUF, TRIG_LG_MIN_##TYPE, TRIG_LG_MAX_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "cos", jbm_##LANE##TYPE##_cos, cos##SUF, PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "cos_lg", jbm_##LANE##TYPE##_cos, cos##SUF, TRIG_LG_MIN_##TYPE, TRIG_LG_MAX_##TYPE); \
+  n = test_uni_##LANE##TYPE (jbm_##LANE##TYPE##_tan, tan##SUF, PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
+  if (n == MAX_ITERATIONS) \
+    printf ("check tan: No\n"); \
+  else \
+    printf ("check tan: OK(%u)\n", n); \
+  CHECK_LOG_RANGE (TYPE, LANE, "atan", jbm_##LANE##TYPE##_atan, atan##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "asin", jbm_##LANE##TYPE##_asin, asin##SUF, MONE_##TYPE, ONE_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "asin_edge", jbm_##LANE##TYPE##_asin, asin##SUF, ARC_EDGE_##TYPE, ONE_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "acos", jbm_##LANE##TYPE##_acos, acos##SUF, MONE_##TYPE, ONE_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "acos_edge", jbm_##LANE##TYPE##_acos, acos##SUF, ARC_EDGE_##TYPE, ONE_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "sinh", jbm_##LANE##TYPE##_sinh, sinh##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "cosh", jbm_##LANE##TYPE##_cosh, cosh##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "tanh", jbm_##LANE##TYPE##_tanh, tanh##SUF); \
+  CHECK_LOG_RANGE (TYPE, LANE, "asinh", jbm_##LANE##TYPE##_asinh, asinh##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "acosh", jbm_##LANE##TYPE##_acosh, acosh##SUF, ONE_##TYPE, ACOSH_MAX_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "atanh", jbm_##LANE##TYPE##_atanh, atanh##SUF, -ATANH_LIM_##TYPE, ATANH_LIM_##TYPE); \
+  CHECK_UNI_RANGE (TYPE, LANE, "erf", jbm_##LANE##TYPE##_erf, erf##SUF, ERF_ACT_MIN_##TYPE, ERF_ACT_MAX_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "erf_log", jbm_##LANE##TYPE##_erf, erf##SUF); \
+  CHECK_UNI_RANGE (TYPE, LANE, "erfc", jbm_##LANE##TYPE##_erfc, erfc##SUF, ERF_ACT_MIN_##TYPE, ERF_ACT_MAX_##TYPE); \
+  CHECK_LOG_RANGE (TYPE, LANE, "erfc_log", jbm_##LANE##TYPE##_erfc, erfc##SUF); \
+} while (0)
 
 typedef struct
 {
@@ -1015,30 +1209,30 @@ darray_print (const JBDOUBLE *fa, const unsigned int n)
     }
 }
 
-JBM_DEFINE_F (f, JBFLOAT, JBM_F128 (1.), JBM_MUL);
-JBM_DEFINE_F (d, JBDOUBLE, JBM_F128 (1.), JBM_MUL);
-JBM_DEFINE_CHECK_FUNCS (f32, float, fabsf, FLT_EPSILON, "%.8g");
-JBM_DEFINE_CHECK_FUNCS (f64, double, fabs, DBL_EPSILON, "%.17lg");
+DEFINE_F (f, JBFLOAT, JBM_F128 (1.), JBM_MUL);
+DEFINE_F (d, JBDOUBLE, JBM_F128 (1.), JBM_MUL);
+DEFINE_CHECK_FUNCS (f32, float, fabsf, FLT_EPSILON);
+DEFINE_CHECK_FUNCS (f64, double, fabs, DBL_EPSILON);
 #ifdef __SSE4_2__
-JBM_DEFINE_F (_4xf32, __m128, _mm_set1_ps (1.f), _mm_mul_ps);
-JBM_DEFINE_F (_2xf64, __m128d, _mm_set1_pd (1.), _mm_mul_pd);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, __m128, float, 4, fabsf, FLT_EPSILON,
+DEFINE_F (_4xf32, __m128, _mm_set1_ps (1.f), _mm_mul_ps);
+DEFINE_F (_2xf64, __m128d, _mm_set1_pd (1.), _mm_mul_pd);
+DEFINE_CHECK_FUNCS_VEC (f32, __m128, float, 4, fabsf, FLT_EPSILON,
                             _mm_load_ps, _mm_store_ps);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m128d, double, 2, fabs, DBL_EPSILON,
+DEFINE_CHECK_FUNCS_VEC (f64, __m128d, double, 2, fabs, DBL_EPSILON,
                             _mm_load_pd, _mm_store_pd);
 #ifdef __AVX2__
-JBM_DEFINE_F (_8xf32, __m256, _mm256_set1_ps (1.f), _mm256_mul_ps);
-JBM_DEFINE_F (_4xf64, __m256d, _mm256_set1_pd (1.), _mm256_mul_pd);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, __m256, float, 8, fabsf, FLT_EPSILON,
+DEFINE_F (_8xf32, __m256, _mm256_set1_ps (1.f), _mm256_mul_ps);
+DEFINE_F (_4xf64, __m256d, _mm256_set1_pd (1.), _mm256_mul_pd);
+DEFINE_CHECK_FUNCS_VEC (f32, __m256, float, 8, fabsf, FLT_EPSILON,
                             _mm256_load_ps, _mm256_store_ps);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m256d, double, 4, fabs, DBL_EPSILON,
+DEFINE_CHECK_FUNCS_VEC (f64, __m256d, double, 4, fabs, DBL_EPSILON,
                             _mm256_load_pd, _mm256_store_pd);
 #ifdef JBM_AVX512
-JBM_DEFINE_F (_16xf32, __m512, _mm512_set1_ps (1.f), _mm512_mul_ps);
-JBM_DEFINE_F (_8xf64, __m512d, _mm512_set1_pd (1.), _mm512_mul_pd);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, __m512, float, 16, fabsf, FLT_EPSILON,
+DEFINE_F (_16xf32, __m512, _mm512_set1_ps (1.f), _mm512_mul_ps);
+DEFINE_F (_8xf64, __m512d, _mm512_set1_pd (1.), _mm512_mul_pd);
+DEFINE_CHECK_FUNCS_VEC (f32, __m512, float, 16, fabsf, FLT_EPSILON,
                             _mm512_load_ps, _mm512_store_ps);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m512d, double, 8, fabs, DBL_EPSILON,
+DEFINE_CHECK_FUNCS_VEC (f64, __m512d, double, 8, fabs, DBL_EPSILON,
                             _mm512_load_pd, _mm512_store_pd);
 #endif
 #endif
@@ -1049,19 +1243,19 @@ JBM_DEFINE_CHECK_FUNCS_VEC (f64, __m512d, double, 8, fabs, DBL_EPSILON,
 #define JBM_MUL_2x64(a, b) __riscv_vfmul_vv_f64m1 ((a), (b), 2)
 #define JBM_MUL_4x64(a, b) __riscv_vfmul_vv_f64m1 ((a), (b), 4)
 #define JBM_MUL_8x64(a, b) __riscv_vfmul_vv_f64m1 ((a), (b), 8)
-JBM_DEFINE_F (_4xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 4),
+DEFINE_F (_4xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 4),
               JBM_MUL_4x32);
-JBM_DEFINE_F (_8xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 8),
+DEFINE_F (_8xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 8),
               JBM_MUL_8x32);
-JBM_DEFINE_F (_16xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 16),
+DEFINE_F (_16xf32, vfloat32m1_t, __riscv_vfmv_v_f_f32m1 (1.f, 16),
               JBM_MUL_16x32);
-JBM_DEFINE_F (_2xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 2),
+DEFINE_F (_2xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 2),
               JBM_MUL_2x64);
-JBM_DEFINE_F (_4xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 4),
+DEFINE_F (_4xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 4),
               JBM_MUL_4x64);
-JBM_DEFINE_F (_8xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 8),
+DEFINE_F (_8xf64, vfloat64m1_t, __riscv_vfmv_v_f_f64m1 (1., 8),
               JBM_MUL_8x64);
-#define JBM_DEFINE_LS(lanes, bits, vtype, stype) \
+#define DEFINE_LS(lanes, bits, vtype, stype) \
 static inline vtype \
 load_##lanes##xf##bits (const stype *p) \
 { \
@@ -1072,23 +1266,23 @@ store_##lanes##xf##bits (stype *p, const vtype v) \
 { \
   __riscv_vse##bits##_v_f##bits##m1 (p, v, lanes); \
 }
-JBM_DEFINE_LS (4, 32, vfloat32m1_t, float);
-JBM_DEFINE_LS (2, 64, vfloat64m1_t, double);
-JBM_DEFINE_LS (8, 32, vfloat32m1_t, float);
-JBM_DEFINE_LS (4, 64, vfloat64m1_t, double);
-JBM_DEFINE_LS (16, 32, vfloat32m1_t, float);
-JBM_DEFINE_LS (8, 64, vfloat64m1_t, double);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 4, fabsf,
+DEFINE_LS (4, 32, vfloat32m1_t, float);
+DEFINE_LS (2, 64, vfloat64m1_t, double);
+DEFINE_LS (8, 32, vfloat32m1_t, float);
+DEFINE_LS (4, 64, vfloat64m1_t, double);
+DEFINE_LS (16, 32, vfloat32m1_t, float);
+DEFINE_LS (8, 64, vfloat64m1_t, double);
+DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 4, fabsf,
                             FLT_EPSILON, load_4xf32, store_4xf32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 2, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 2, fabs,
                             DBL_EPSILON, load_2xf64, store_2xf64);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 8, fabsf,
+DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 8, fabsf,
                             FLT_EPSILON, load_8xf32, store_8xf32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 4, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 4, fabs,
                             DBL_EPSILON, load_4xf64, store_4xf64);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 16, fabsf,
+DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 16, fabsf,
                             FLT_EPSILON, load_16xf32, store_16xf32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 8, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 8, fabs,
                             DBL_EPSILON, load_8xf64, store_8xf64);
 #elifdef __ARM_FEATURE_SVE2
 #define JBM_MUL_4x32(a, b)  svmul_f32_x (svptrue_pat_b32 (SV_VL4), (a), (b))
@@ -1097,13 +1291,13 @@ JBM_DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 8, fabs,
 #define JBM_MUL_2x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL2), (a), (b))
 #define JBM_MUL_4x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL4), (a), (b))
 #define JBM_MUL_8x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL8), (a), (b))
-JBM_DEFINE_F (_4xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_4x32);
-JBM_DEFINE_F (_8xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_8x32);
-JBM_DEFINE_F (_16xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_16x32);
-JBM_DEFINE_F (_2xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_2x64);
-JBM_DEFINE_F (_4xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_4x64);
-JBM_DEFINE_F (_8xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_8x64);
-#define JBM_DEFINE_LS(lanes, bits, vtype, stype) \
+DEFINE_F (_4xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_4x32);
+DEFINE_F (_8xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_8x32);
+DEFINE_F (_16xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_16x32);
+DEFINE_F (_2xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_2x64);
+DEFINE_F (_4xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_4x64);
+DEFINE_F (_8xf64, svfloat64_t, svdup_n_f64 (1.), JBM_MUL_8x64);
+#define DEFINE_LS(lanes, bits, vtype, stype) \
 static inline vtype \
 load_##lanes##xf##bits (const stype *p) \
 { \
@@ -1114,34 +1308,34 @@ store_##lanes##xf##bits (stype *p, const vtype v) \
 { \
   svst1_f##bits (svptrue_pat_b##bits (SV_VL##lanes), p, v); \
 }
-JBM_DEFINE_LS (4, 32, svfloat32_t, float);
-JBM_DEFINE_LS (2, 64, svfloat64_t, double);
-JBM_DEFINE_LS (8, 32, svfloat32_t, float);
-JBM_DEFINE_LS (4, 64, svfloat64_t, double);
-JBM_DEFINE_LS (16, 32, svfloat32_t, float);
-JBM_DEFINE_LS (8, 64, svfloat64_t, double);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 4, fabsf,
+DEFINE_LS (4, 32, svfloat32_t, float);
+DEFINE_LS (2, 64, svfloat64_t, double);
+DEFINE_LS (8, 32, svfloat32_t, float);
+DEFINE_LS (4, 64, svfloat64_t, double);
+DEFINE_LS (16, 32, svfloat32_t, float);
+DEFINE_LS (8, 64, svfloat64_t, double);
+DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 4, fabsf,
                             FLT_EPSILON, load_4xf32, store_4xf32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 2, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 2, fabs,
                             DBL_EPSILON, load_2xf64, store_2xf64);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 8, fabsf,
+DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 8, fabsf,
                             FLT_EPSILON, load_8xf32, store_8xf32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 4, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 4, fabs,
                             DBL_EPSILON, load_4xf64, store_4xf64);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 16, fabsf,
+DEFINE_CHECK_FUNCS_VEC (f32, svfloat32_t, float, 16, fabsf,
                             FLT_EPSILON, load_16xf32, store_16xf32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 8, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, svfloat64_t, double, 8, fabs,
                             DBL_EPSILON, load_8xf64, store_8xf64);
 #elifdef __ARM_NEON
-JBM_DEFINE_F (_4xf32, float32x4_t, vdupq_n_f32 (1.f), vmulq_f32);
-JBM_DEFINE_F (_2xf64, float64x2_t, vdupq_n_f64 (1.), vmulq_f64);
-JBM_DEFINE_CHECK_FUNCS_VEC (f32, float32x4_t, float, 4, fabsf,
+DEFINE_F (_4xf32, float32x4_t, vdupq_n_f32 (1.f), vmulq_f32);
+DEFINE_F (_2xf64, float64x2_t, vdupq_n_f64 (1.), vmulq_f64);
+DEFINE_CHECK_FUNCS_VEC (f32, float32x4_t, float, 4, fabsf,
                             FLT_EPSILON, vld1q_f32, vst1q_f32);
-JBM_DEFINE_CHECK_FUNCS_VEC (f64, float64x2_t, double, 2, fabs,
+DEFINE_CHECK_FUNCS_VEC (f64, float64x2_t, double, 2, fabs,
                             DBL_EPSILON, vld1q_f64, vst1q_f64);
 #endif
-JBM_DEFINE_CHECK_FUNCS (f, JBFLOAT, FABS, JBM_EPSILON, FPF);
-JBM_DEFINE_CHECK_FUNCS (d, JBDOUBLE, FABSL, JBM_EPSILONL, FPL);
+DEFINE_CHECK_FUNCS (f, JBFLOAT, FABS, JBM_EPSILON);
+DEFINE_CHECK_FUNCS (d, JBDOUBLE, FABSL, JBM_EPSILONL);
 
 double
 log1 (const double x)
@@ -1903,6 +2097,7 @@ main (void)
   JBFLOAT f, f2;
   double x, y;
   float xf, yf;
+  size_t vlmax32, vlmax64;
 #ifdef __SSE4_2__
   double *d_1, *d_2;
   uint64_t *L_1;
@@ -1915,7 +2110,6 @@ main (void)
 #endif
 #endif
 #elifdef __riscv_vector
-  size_t vlmax32, vlmax64;
   double *d_1, *d_2;
   uint64_t *L_1;
   vfloat64m1_t d_2xf64, d2_2xf64, d_4xf64, d2_4xf64, d_8xf64, d2_8xf64;
@@ -1938,6 +2132,19 @@ main (void)
   unsigned long int ul, ul2;
   int i, is, is2;
   unsigned int n, us, us2;
+
+#define TOL_BASE_f32  p[0]
+#define TOL_BASE_f64  pd[0]
+#define TOL_EXP_f32   p[3]
+#define TOL_EXP_f64   pd[6]
+#define TOL_EXP10_f32 p[4]
+#define TOL_EXP10_f64 pd[7]
+#define TOL_POW_f32   p[3]
+#define TOL_POW_f64   pd[5]
+#define TOL_ARC_f32   p[1]
+#define TOL_ARC_f64   pd[0]
+#define TOL_HYP_f32   p[2]
+#define TOL_HYP_f64   pd[6]
 
   // constants
   printf ("FLT_MIN=%.7e FLT_MAX=%.7e\n", FLT_MIN, FLT_MAX);
@@ -1978,776 +2185,6 @@ main (void)
 
   // checks
 
-  printf ("checking float functions\n");
-  n = test_uni_f32 (jbm_f32_abs, fabsf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_cbrt, cbrtf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_f32 (jbm_f32_cbrt, cbrtf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_exp2, exp2f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_exp, expf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_exp10, exp10f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_expm1, expm1f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_f32 (jbm_f32_log2, log2f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_f32 (jbm_f32_log, logf, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_f32 (jbm_f32_log10, log10f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_sin, sinf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_cos, cosf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_tan, tanf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_f32_log (jbm_f32_atan, atanf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_asin, asinf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_acos, acosf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_sinh, sinhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_cosh, coshf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_f32_log (jbm_f32_tanh, tanhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_erf, erff, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_f32 (jbm_f32_erfc, erfcf, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-  printf ("checking double functions\n");
-  n = test_uni_f64 (jbm_f64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_cbrt, cbrt, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_f64 (jbm_f64_cbrt, cbrt, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_exp2, exp2);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_exp, exp);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_exp10, exp10);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_expm1, expm1);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_f64 (jbm_f64_log2, log2, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_f64 (jbm_f64_log, log, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_f64 (jbm_f64_log10, log10, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_sin, sin, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_cos, cos, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_tan, tan, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_f64_log (jbm_f64_atan, atan);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_asin, asin, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_acos, acos, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_sinh, sinh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_cosh, cosh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_f64_log (jbm_f64_tanh, tanh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_erf, erf, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_f64 (jbm_f64_erfc, erfc, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#ifdef JBM_VECTORIZED
-
-#ifdef __riscv_vector
-  printf ("check RISCV vector functions\n");
-  vlmax32 = __riscv_vsetvlmax_e32m1 ();
-  vlmax64 = __riscv_vsetvlmax_e64m1 ();
-  printf ("maximum 32 bits vector size=%lu\n", vlmax32);
-  printf ("maximum 64 bits vector size=%lu\n", vlmax64);
-#elifdef __ARM_FEATURE_SVE2
-  printf ("check ARM SVE2 vector functions\n");
-  vlmax32 = svcntw ();
-  vlmax64 = svcntd ();
-  printf ("maximum 32 bits vector size=%lu\n", (unsigned long) vlmax32);
-  printf ("maximum 64 bits vector size=%lu\n", (unsigned long) vlmax64);
-#endif
-
-#ifdef __SSE4_2__
-  printf ("checking __m128 functions\n");
-#elifdef __riscv_vector
-  if (vlmax32 < 4)
-    goto no_length;
-  printf ("checking vfloat32m1_t functions (128 bits)\n");
-#elifdef __ARM_FEATURE_SVE2
-  printf ("checking svfloat32_t functions (128 bits)\n");
-#elifdef __ARM_NEON
-  printf ("checking float32x4_t functions\n");
-#endif
-
-  n = test_uni_4xf32 (jbm_4xf32_abs, fabsf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_cbrt, cbrtf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_4xf32 (jbm_4xf32_cbrt, cbrtf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_exp2, exp2f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_exp, expf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_exp10, exp10f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_expm1, expm1f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_4xf32 (jbm_4xf32_log2, log2f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_4xf32 (jbm_4xf32_log, logf, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_4xf32 (jbm_4xf32_log10, log10f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_sin, sinf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_cos, cosf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_tan, tanf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_4xf32_log (jbm_4xf32_atan, atanf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_asin, asinf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_acos, acosf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_sinh, sinhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_cosh, coshf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_4xf32_log (jbm_4xf32_tanh, tanhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_erf, erff, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_4xf32 (jbm_4xf32_erfc, erfcf, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#ifdef __SSE4_2__
-  printf ("checking __m128d functions\n");
-#elifdef __riscv_vector
-  if (vlmax64 < 2)
-    goto no_length;
-  printf ("checking vfloat64m1_t functions (128 bits)\n");
-#elifdef __ARM_SVE2
-  printf ("checking svfloat64_t functions (128 bits)\n");
-#elifdef __ARM_NEON
-  printf ("checking float64x2_t functions\n");
-#endif
-
-  n = test_uni_2xf64 (jbm_2xf64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_cbrt, cbrt, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_2xf64 (jbm_2xf64_cbrt, cbrt, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_exp2, exp2);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_exp, exp);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_exp10, exp10);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_expm1, expm1);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_2xf64 (jbm_2xf64_log2, log2, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_2xf64 (jbm_2xf64_log, log, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_2xf64 (jbm_2xf64_log10, log10, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_sin, sin, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_cos, cos, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_tan, tan, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_2xf64_log (jbm_2xf64_atan, atan);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_asin, asin, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_acos, acos, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_sinh, sinh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_cosh, cosh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_2xf64_log (jbm_2xf64_tanh, tanh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_erf, erf, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_2xf64 (jbm_2xf64_erfc, erfc, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#endif
-
-#if defined (__AVX2__) || defined (__riscv_vector) \
-  || defined (__ARM_FEATURE_SVE2)
-
-#ifdef __AVX2__
-  printf ("checking __m256 functions\n");
-#elifdef __riscv_vector
-  if (vlmax32 < 8)
-    goto no_length;
-  printf ("checking vfloat32m1_t functions (256 bits)\n");
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax32 < 8)
-    goto no_length;
-  printf ("checking svfloat32_t functions (256 bits)\n");
-#endif
-
-  n = test_uni_8xf32 (jbm_8xf32_abs, fabsf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_cbrt, cbrtf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_8xf32 (jbm_8xf32_cbrt, cbrtf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_exp2, exp2f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_exp, expf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_exp10, exp10f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_expm1, expm1f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_8xf32 (jbm_8xf32_log2, log2f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_8xf32 (jbm_8xf32_log, logf, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_8xf32 (jbm_8xf32_log10, log10f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_sin, sinf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_cos, cosf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_tan, tanf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_8xf32_log (jbm_8xf32_atan, atanf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_asin, asinf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_acos, acosf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_sinh, sinhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_cosh, coshf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_8xf32_log (jbm_8xf32_tanh, tanhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_erf, erff, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_8xf32 (jbm_8xf32_erfc, erfcf, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#ifdef __AVX2__
-  printf ("checking __m256d functions\n");
-#elifdef __riscv_vector
-  if (vlmax64 < 4)
-    goto no_length;
-  printf ("checking vfloat64m1_t functions (256 bits)\n");
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax64 < 4)
-    goto no_length;
-  printf ("checking svfloat64_t functions (256 bits)\n");
-#endif
-
-  n = test_uni_4xf64 (jbm_4xf64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_cbrt, cbrt, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_4xf64 (jbm_4xf64_cbrt, cbrt, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_exp2, exp2);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_exp, exp);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_exp10, exp10);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_expm1, expm1);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_4xf64 (jbm_4xf64_log2, log2, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_4xf64 (jbm_4xf64_log, log, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_4xf64 (jbm_4xf64_log10, log10, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_sin, sin, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_cos, cos, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_tan, tan, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_4xf64_log (jbm_4xf64_atan, atan);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_asin, asin, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_acos, acos, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_sinh, sinh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_cosh, cosh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_4xf64_log (jbm_4xf64_tanh, tanh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_erf, erf, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_4xf64 (jbm_4xf64_erfc, erfc, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#endif
-
-#if defined (JBM_AVX512) || defined (__riscv_vector) \
-  || defined (__ARM_FEATURE_SVE2)
-
-#ifdef JBM_AVX512
-  printf ("checking __m512 functions\n");
-#elifdef __riscv_vector
-  if (vlmax32 < 16)
-    goto no_length;
-  printf ("checking vfloat32m1_t functions (512 bits)\n");
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax32 < 16)
-    goto no_length;
-  printf ("checking svfloat32_t functions (512 bits)\n");
-#endif
-
-  n = test_uni_16xf32 (jbm_16xf32_abs, fabsf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_cbrt, cbrtf, -FLT_MAX, FLT_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_16xf32 (jbm_16xf32_cbrt, cbrtf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_exp2, exp2f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_exp, expf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_exp10, exp10f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_expm1, expm1f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_16xf32 (jbm_16xf32_log2, log2f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_16xf32 (jbm_16xf32_log, logf, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_16xf32 (jbm_16xf32_log10, log10f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_sin, sinf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_cos, cosf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_tan, tanf, -2.f * M_PIf, 2.f * M_PIf);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_16xf32_log (jbm_16xf32_atan, atanf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_asin, asinf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_acos, acosf, -1.f, 1.f);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_sinh, sinhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_cosh, coshf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_16xf32_log (jbm_16xf32_tanh, tanhf);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_erf, erff, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_16xf32 (jbm_16xf32_erfc, erfcf, -FLT_MAX_EXP, FLT_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#ifdef JBM_AVX512
-  printf ("checking __m512d functions\n");
-#elifdef __riscv_vector
-  if (vlmax64 < 8)
-    goto no_length;
-  printf ("checking vfloat64m1_t functions (512 bits)\n");
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax64 < 8)
-    goto no_length;
-  printf ("checking svfloat64_t functions (512 bits)\n");
-#endif
-
-  n = test_uni_8xf64 (jbm_8xf64_abs, fabs, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check abs: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_cbrt, cbrt, -0.5f * DBL_MAX, 0.5f * DBL_MAX);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  n = test_uni_8xf64 (jbm_8xf64_cbrt, cbrt, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cbrt: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_exp2, exp2);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp2: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_exp, exp);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_exp10, exp10);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check exp10: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_expm1, expm1);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check expm1: OK(%u)\n", n);
-  n = test_logn_8xf64 (jbm_8xf64_log2, log2, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log2: OK(%u)\n", n);
-  n = test_logn_8xf64 (jbm_8xf64_log, log, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log: OK(%u)\n", n);
-  n = test_logn_8xf64 (jbm_8xf64_log10, log10, 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check log10: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_sin, sin, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sin: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_cos, cos, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cos: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_tan, tan, -2. * M_PI, 2. * M_PI);
-  if (n == MAX_ITERATIONS)
-    printf ("check tan: No\n");
-  n = test_8xf64_log (jbm_8xf64_atan, atan);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check atan: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_asin, asin, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check asin: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_acos, acos, -1., 1.);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check acos: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_sinh, sinh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check sinh: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_cosh, cosh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check cosh: OK(%u)\n", n);
-  n = test_8xf64_log (jbm_8xf64_tanh, tanh);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check tanh: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_erf, erf, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erf: OK(%u)\n", n);
-  n = test_uni_8xf64 (jbm_8xf64_erfc, erfc, -DBL_MAX_EXP, DBL_MAX_EXP);
-  if (n == MAX_ITERATIONS)
-    return 1;
-  printf ("check erfc: OK(%u)\n", n);
-
-#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
-no_length:
-#endif
-
-#endif
-
   // init some vectors
   for (i = 0; i < 32; ++i)
     {
@@ -2763,1002 +2200,61 @@ no_length:
         ++is;
       }
 
-  // tests
+  // Scalar 32 bits
   printf ("Checking 32 bits functions\n");
-
-  // hypot
-  for (i = 0; i < (int) (sizeof (hypot_x) / sizeof (float)); ++i)
-    {
-      xf = hypot_x[i];
-      yf = hypot_y[i];
-      CHECK_1 (f32, "hypot", xf, jbm_f32_hypot (xf, yf), hypotf (xf, yf), p[0],
-               "%.8g");
-    }
-
-  // mod
-  for (i = 0; i < (int) (sizeof (mod_x) / sizeof (float)); ++i)
-    {
-      xf = mod_x[i];
-      yf = mod_y[i];
-      CHECK_1 (f32, "mod", xf, jbm_f32_mod (xf, yf), fmodf (xf, yf), p[0],
-               "%.8g");
-    }
-
-  // frexp & ldexp
-  for (i = 0; i < (int) (sizeof (frexp_v) / sizeof (float)); ++i)
+  for (i = 0; i < (int) N_ELEMENTS (frexp_v); ++i)
     if (!check_frexp_ldexp_f32 (frexp_v[i], p[0]))
       return 1;
+  EDGE_SUITE (f32, , f, );
 
-  // cbrt
-  for (i = 0; i < (int) (sizeof (cbrt_v) / sizeof (float)); ++i)
-    {
-      xf = cbrt_v[i];
-      CHECK_1 (f32, "cbrt", xf, jbm_f32_cbrt (xf), cbrtf (xf), p[0], "%.8g");
-    }
-
-  // exp2
-  for (i = 0; i < (int) (sizeof (exp2_v) / sizeof (float)); ++i)
-    {
-      xf = exp2_v[i];
-      CHECK_1 (f32, "exp2", xf, jbm_f32_exp2 (xf), exp2f (xf), p[0], "%.8g");
-    }
-
-  // exp
-  for (i = 0; i < (int) (sizeof (exp_v) / sizeof (float)); ++i)
-    {
-      xf = exp_v[i];
-      CHECK_1 (f32, "exp", xf, jbm_f32_exp (xf), expf (xf), p[3], "%.8g");
-    }
-
-  // exp10
-  for (i = 0; i < (int) (sizeof (exp10_v) / sizeof (float)); ++i)
-    {
-      xf = exp10_v[i];
-      CHECK_1 (f32, "exp10", xf, jbm_f32_exp10 (xf), exp10f (xf), p[4], "%.8g");
-    }
-
-  // expm1
-  for (i = 0; i < (int) (sizeof (expm1_v) / sizeof (float)); ++i)
-    {
-      xf = expm1_v[i];
-      CHECK_1 (f32, "expm1", xf, jbm_f32_expm1 (xf), expm1f (xf), p[3], "%.8g");
-    }
-
-  // log2, log, log10
-  for (i = 0; i < (int) (sizeof (log_v) / sizeof (float)); ++i)
-    {
-      xf = log_v[i];
-      CHECK_1 (f32, "log2", xf, jbm_f32_log2 (xf), log2f (xf), p[0], "%.8g");
-      CHECK_1 (f32, "log", xf, jbm_f32_log (xf), logf (xf), p[0], "%.8g");
-      CHECK_1 (f32, "log10", xf, jbm_f32_log10 (xf), log10f (xf), p[0], "%.8g");
-    }
-
-  // log2p1, log1p, log10p1
-  for (i = 0; i < (int) (sizeof (log_v) / sizeof (float)); ++i)
-    {
-      xf = logp1_v[i];
-      CHECK_1 (f32, "log2p1", xf, jbm_f32_log2p1 (xf), log2p1f (xf), p[0],
-               "%.8g");
-      CHECK_1 (f32, "log1p", xf, jbm_f32_log1p (xf), log1pf (xf), p[0], "%.8g");
-      CHECK_1 (f32, "log10p1", xf, jbm_f32_log10p1 (xf), log10p1f (xf), p[0],
-               "%.8g");
-    }
-
-  // pown
-  for (i = 0; i < (int) (sizeof (pown_e) / sizeof (int)); ++i)
-    {
-      is = pown_e[i];
-      CHECK_1 (f32, "pown", (float) is, jbm_f32_pown (10.f, is),
-               powf (10.f, (float) is), p[1], "%.8g");
-      CHECK_1 (f32, "pown", (float) is, jbm_f32_pown (-10.f, is),
-               powf (-10.f, (float) is), p[1], "%.8g");
-    }
-
-  // pow
-  for (i = 0; i < (int) (sizeof (pow_x) / sizeof (float)); ++i)
-    {
-      xf = pow_x[i];
-      yf = pow_y[i];
-      CHECK_1 (f32, "pow", xf, jbm_f32_pow (xf, yf), powf (xf, yf), p[3],
-               "%.8g");
-    }
-
-  // sin, cos, tan
-  for (i = -12; i <= 12; ++i)
-    {
-      xf = (float) i *M_PIf / 6.f;
-      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[3], "%.8g");
-      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[2], "%.8g");
-      if (i % 3 != 0 || i % 6 == 0)
-        CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[3], "%.8g");
-    }
-  for (i = 0; i < (int) (sizeof (trig_sp) / sizeof (float)); ++i)
-    {
-      xf = trig_sp[i];
-      CHECK_1 (f32, "sin", xf, jbm_f32_sin (xf), sinf (xf), p[3], "%.8g");
-      CHECK_1 (f32, "cos", xf, jbm_f32_cos (xf), cosf (xf), p[2], "%.8g");
-      CHECK_1 (f32, "tan", xf, jbm_f32_tan (xf), tanf (xf), p[3], "%.8g");
-    }
-
-  // atan
-  for (i = 0; i < (int) (sizeof (atan_v) / sizeof (float)); ++i)
-    {
-      xf = atan_v[i];
-      CHECK_1 (f32, "atan", xf, jbm_f32_atan (xf), atanf (xf), p[0], "%.8g");
-    }
-
-  // atan2
-  for (i = 0; i < (int) (sizeof (atan2_y) / sizeof (float)); ++i)
-    {
-      yf = atan2_y[i];
-      xf = atan2_x[i];
-      CHECK_1 (f32, "atan2", yf, jbm_f32_atan2 (yf, xf), atan2f (yf, xf), p[0],
-               "%.8g");
-    }
-
-  // asin & acos
-  for (i = 0; i < (int) (sizeof (arc_v) / sizeof (float)); ++i)
-    {
-      xf = arc_v[i];
-      CHECK_1 (f32, "asin", xf, jbm_f32_asin (xf), asinf (xf), p[1], "%.8g");
-      CHECK_1 (f32, "acos", xf, jbm_f32_acos (xf), acosf (xf), p[1], "%.8g");
-    }
-
-  // sinh, cosh, tanh
-  for (i = 0; i < (int) (sizeof (hyp_v) / sizeof (float)); ++i)
-    {
-      xf = hyp_v[i];
-      CHECK_1 (f32, "sinh", xf, jbm_f32_sinh (xf), sinhf (xf), p[2], "%.8g");
-      CHECK_1 (f32, "cosh", xf, jbm_f32_cosh (xf), coshf (xf), p[2], "%.8g");
-      CHECK_1 (f32, "tanh", xf, jbm_f32_tanh (xf), tanhf (xf), p[0], "%.8g");
-    }
-
-  // asinh
-  for (i = 0; i < (int) (sizeof (asinh_v) / sizeof (float)); ++i)
-    {
-      xf = asinh_v[i];
-      CHECK_1 (f32, "asinh", xf, jbm_f32_asinh (xf), asinhf (xf), p[1], "%.8g");
-    }
-
-  // acosh
-  for (i = 0; i < (int) (sizeof (acosh_v) / sizeof (float)); ++i)
-    {
-      xf = acosh_v[i];
-      CHECK_1 (f32, "acosh", xf, jbm_f32_acosh (xf), acoshf (xf), p[1], "%.8g");
-    }
-
-  // atanh
-  for (i = 0; i < (int) (sizeof (atanh_v) / sizeof (float)); ++i)
-    {
-      xf = atanh_v[i];
-      CHECK_1 (f32, "atanh", xf, jbm_f32_atanh (xf), atanhf (xf), p[1], "%.8g");
-    }
-
-  // erf & erfc
-  for (i = 0; i < (int) (sizeof (erf_v) / sizeof (float)); ++i)
-    {
-      xf = erf_v[i];
-      CHECK_1 (f32, "erf", xf, jbm_f32_erf (xf), erff (xf), p[0], "%.8g");
-      CHECK_1 (f32, "erfc", xf, jbm_f32_erfc (xf), erfcf (xf), p[1], "%.8g");
-    }
-
+  // Scalar 64 bits
   printf ("Checking 64 bits functions\n");
-
-  // hypot
-  for (i = 0; i < (int) (sizeof (hypot_dx) / sizeof (double)); ++i)
-    {
-      x = hypot_dx[i];
-      y = hypot_dy[i];
-      CHECK_1 (f64, "hypot", x, jbm_f64_hypot (x, y), hypot (x, y), pd[0],
-               "%.17lg");
-    }
-
-  // mod
-  for (i = 0; i < (int) (sizeof (mod_dx) / sizeof (double)); ++i)
-    {
-      x = mod_dx[i];
-      y = mod_dy[i];
-      CHECK_1 (f64, "mod", x, jbm_f64_mod (x, y), fmod (x, y), pd[0], "%.17lg");
-    }
-
-  // frexp & ldexp
-  for (i = 0; i < (int) (sizeof (frexp_dv) / sizeof (double)); ++i)
+  for (i = 0; i < (int) N_ELEMENTS (frexp_dv); ++i)
     if (!check_frexp_ldexp_f64 (frexp_dv[i], pd[0]))
       return 1;
-
-  // cbrt
-  for (i = 0; i < (int) (sizeof (cbrt_dv) / sizeof (double)); ++i)
-    {
-      x = cbrt_dv[i];
-      CHECK_1 (f64, "cbrt", x, jbm_f64_cbrt (x), cbrt (x), pd[0], "%.17lg");
-    }
-
-  // exp2
-  for (i = 0; i < (int) (sizeof (exp2_dv) / sizeof (double)); ++i)
-    {
-      x = exp2_dv[i];
-      CHECK_1 (f64, "exp2", x, jbm_f64_exp2 (x), exp2 (x), pd[0], "%.17lg");
-    }
-
-  // exp
-  for (i = 0; i < (int) (sizeof (exp_dv) / sizeof (double)); ++i)
-    {
-      x = exp_dv[i];
-      CHECK_1 (f64, "exp", x, jbm_f64_exp (x), exp (x), pd[6], "%.17lg");
-    }
-
-  // exp10
-  for (i = 0; i < (int) (sizeof (exp10_dv) / sizeof (double)); ++i)
-    {
-      x = exp10_dv[i];
-      CHECK_1 (f64, "exp10", x, jbm_f64_exp10 (x), exp10 (x), pd[7], "%.17lg");
-    }
-
-  // expm1
-  for (i = 0; i < (int) (sizeof (expm1_dv) / sizeof (double)); ++i)
-    {
-      x = expm1_dv[i];
-      CHECK_1 (f64, "expm1", x, jbm_f64_expm1 (x), expm1 (x), pd[6], "%.17lg");
-    }
-
-  // log2, log, log10
-  for (i = 0; i < (int) (sizeof (log_dv) / sizeof (double)); ++i)
-    {
-      x = log_dv[i];
-      CHECK_1 (f64, "log2", x, jbm_f64_log2 (x), log2 (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "log", x, jbm_f64_log (x), log (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "log10", x, jbm_f64_log10 (x), log10 (x), pd[0], "%.17lg");
-    }
-
-  // log2p1, log1p, log10p1
-  for (i = 0; i < (int) (sizeof (logp1_dv) / sizeof (double)); ++i)
-    {
-      xf = logp1_dv[i];
-      CHECK_1 (f64, "log2p1", x, jbm_f64_log2p1 (x), log2p1 (x), p[0], "%.17g");
-      CHECK_1 (f64, "log1p", x, jbm_f64_log1p (x), log1p (x), p[0], "%.17g");
-      CHECK_1 (f64, "log10p1", x, jbm_f64_log10p1 (x), log10p1 (x), p[0],
-               "%.17g");
-    }
-
-  // pown
-  for (i = 0; i < (int) (sizeof (pown_de) / sizeof (int)); ++i)
-    {
-      is = pown_de[i];
-      CHECK_1 (f64, "pown", (double) is, jbm_f64_pown (10., is),
-               pow (10., (double) is), pd[1], "%.17lg");
-      CHECK_1 (f64, "pown", (double) is, jbm_f64_pown (-10., is),
-               pow (-10., (double) is), pd[1], "%.17lg");
-    }
-
-  // pow
-  for (i = 0; i < (int) (sizeof (pow_dx) / sizeof (double)); ++i)
-    {
-      x = pow_dx[i];
-      y = pow_dy[i];
-      CHECK_1 (f64, "pow", x, jbm_f64_pow (x, y), pow (x, y), pd[5], "%.17lg");
-    }
-
-  // sin, cos, tan
-  for (i = -12; i <= 12; ++i)
-    {
-      x = (double) i *M_PI / 6.;
-      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd[0], "%.17lg");
-      if (i % 3 != 0 || i % 6 == 0)
-        CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd[1], "%.17lg");
-    }
-  for (i = 0; i < (int) (sizeof (trig_dsp) / sizeof (double)); ++i)
-    {
-      x = trig_dsp[i];
-      CHECK_1 (f64, "sin", x, jbm_f64_sin (x), sin (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "cos", x, jbm_f64_cos (x), cos (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "tan", x, jbm_f64_tan (x), tan (x), pd[0], "%.17lg");
-    }
-
-  // atan
-  for (i = 0; i < (int) (sizeof (atan_dv) / sizeof (double)); ++i)
-    {
-      x = atan_dv[i];
-      CHECK_1 (f64, "atan", x, jbm_f64_atan (x), atan (x), pd[0], "%.17lg");
-    }
-
-  // atan2
-  for (i = 0; i < (int) (sizeof (atan2_dy) / sizeof (double)); ++i)
-    {
-      y = atan2_dy[i];
-      x = atan2_dx[i];
-      CHECK_1 (f64, "atan2", y, jbm_f64_atan2 (y, x), atan2 (y, x), pd[0],
-               "%.17lg");
-    }
-
-  // asin & acos
-  for (i = 0; i < (int) (sizeof (arc_dv) / sizeof (double)); ++i)
-    {
-      x = arc_dv[i];
-      CHECK_1 (f64, "asin", x, jbm_f64_asin (x), asin (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "acos", x, jbm_f64_acos (x), acos (x), pd[0], "%.17lg");
-    }
-
-  // sinh, cosh, tanh
-  for (i = 0; i < (int) (sizeof (hyp_dv) / sizeof (double)); ++i)
-    {
-      x = hyp_dv[i];
-      CHECK_1 (f64, "sinh", x, jbm_f64_sinh (x), sinh (x), pd[6], "%.17lg");
-      CHECK_1 (f64, "cosh", x, jbm_f64_cosh (x), cosh (x), pd[6], "%.17lg");
-      CHECK_1 (f64, "tanh", x, jbm_f64_tanh (x), tanh (x), pd[0], "%.17lg");
-    }
-
-  // asinh
-  for (i = 0; i < (int) (sizeof (asinh_dv) / sizeof (double)); ++i)
-    {
-      x = asinh_dv[i];
-      CHECK_1 (f64, "asinh", x, jbm_f64_asinh (x), asinh (x), pd[0], "%.17lg");
-    }
-
-  // acosh
-  for (i = 0; i < (int) (sizeof (acosh_dv) / sizeof (double)); ++i)
-    {
-      x = acosh_dv[i];
-      CHECK_1 (f64, "acosh", x, jbm_f64_acosh (x), acosh (x), pd[0], "%.17lg");
-    }
-
-  // atanh
-  for (i = 0; i < (int) (sizeof (atanh_dv) / sizeof (double)); ++i)
-    {
-      x = atanh_dv[i];
-      CHECK_1 (f64, "atanh", x, jbm_f64_atanh (x), atanh (x), pd[0], "%.17lg");
-    }
-
-  // erf & erfc
-  for (i = 0; i < (int) (sizeof (erf_dv) / sizeof (double)); ++i)
-    {
-      x = erf_dv[i];
-      CHECK_1 (f64, "erf", x, jbm_f64_erf (x), erf (x), pd[0], "%.17lg");
-      CHECK_1 (f64, "erfc", x, jbm_f64_erfc (x), erfc (x), pd[1], "%.17lg");
-    }
+  EDGE_SUITE (f64, , , d);
 
 #if JBM_VECTORIZED
 
-  printf ("Checking 4x32 bits functions\n");
+  // 128 bits
+  EDGE_SUITE (f32, 4x, f, );
+  EDGE_SUITE (f64, 2x, , d);
 
-  if (!check_2_4xf32 ("hypot", jbm_4xf32_hypot, hypotf,
-                      hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
-    return 1;
-  if (!check_2_4xf32 ("mod", jbm_4xf32_mod, fmodf,
-                      mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("cbrt", jbm_4xf32_cbrt, cbrtf,
-                      cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("exp2", jbm_4xf32_exp2, exp2f,
-                      exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("exp", jbm_4xf32_exp, expf,
-                      exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("exp10", jbm_4xf32_exp10, exp10f,
-                      exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("expm1", jbm_4xf32_expm1, expm1f,
-                      expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("log2", jbm_4xf32_log2, log2f,
-                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("log", jbm_4xf32_log, logf,
-                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("log10", jbm_4xf32_log10, log10f,
-                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("log2p1", jbm_4xf32_log2p1, log2p1f,
-                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("log1p", jbm_4xf32_log1p, log1pf,
-                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("log10p1", jbm_4xf32_log10p1, log10p1f,
-                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_2_4xf32 ("pow", jbm_4xf32_pow, powf,
-                      pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("sin", jbm_4xf32_sin, sinf,
-                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("cos", jbm_4xf32_cos, cosf,
-                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("tan", jbm_4xf32_tan, tanf,
-                      tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("sin_sp", jbm_4xf32_sin, sinf,
-                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("cos_sp", jbm_4xf32_cos, cosf,
-                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("tan_sp", jbm_4xf32_tan, tanf,
-                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("atan", jbm_4xf32_atan, atanf,
-                      atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
-    return 1;
-  if (!check_2_4xf32 ("atan2", jbm_4xf32_atan2, atan2f,
-                      atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("asin", jbm_4xf32_asin, asinf,
-                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("acos", jbm_4xf32_acos, acosf,
-                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("sinh", jbm_4xf32_sinh, sinhf,
-                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("cosh", jbm_4xf32_cosh, coshf,
-                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("tanh", jbm_4xf32_tanh, tanhf,
-                      hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("asinh", jbm_4xf32_asinh, asinhf,
-                      asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("acosh", jbm_4xf32_acosh, acoshf,
-                      acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("atanh", jbm_4xf32_atanh, atanhf,
-                      atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("erf", jbm_4xf32_erf, erff,
-                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_4xf32 ("erfc", jbm_4xf32_erfc, erfcf,
-                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
-    return 1;
+  // 256 bits
+#if defined (__AVX2__) || defined (__riscv_vector) \
+  || defined (__ARM_FEATURE_SVE2)
+  EDGE_SUITE (f32, 8x, f, );
+  EDGE_SUITE (f64, 4x, , d);
+#endif
 
-  printf ("Checking 2x64 bits functions\n");
+  // 512 bits
+#if defined (JBM_AVX512) || defined (__riscv_vector) \
+  || defined (__ARM_FEATURE_SVE2)
+  EDGE_SUITE (f32, 16x, f, );
+  EDGE_SUITE (f64, 8x, , d);
+#endif
 
-  if (!check_2_2xf64 ("hypot", jbm_2xf64_hypot, hypot, hypot_dx, hypot_dy,
-                      N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_2xf64 ("mod", jbm_2xf64_mod, fmod,
-                      mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("cbrt", jbm_2xf64_cbrt, cbrt,
-                      cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("exp2", jbm_2xf64_exp2, exp2,
-                      exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("exp", jbm_2xf64_exp, exp,
-                      exp_dv, N_ELEMENTS (exp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("exp10", jbm_2xf64_exp10, exp10,
-                      exp10_dv, N_ELEMENTS (exp10_dv), pd[7], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("expm1", jbm_2xf64_expm1, expm1,
-                      expm1_dv, N_ELEMENTS (expm1_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("log2", jbm_2xf64_log2, log2,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("log", jbm_2xf64_log, log,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("log10", jbm_2xf64_log10, log10,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("log2p1", jbm_2xf64_log2p1, log2p1,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("log1p", jbm_2xf64_log1p, log1p,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("log10p1", jbm_2xf64_log10p1, log10p1,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_2xf64 ("pow", jbm_2xf64_pow, pow,
-                      pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[5], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("sin", jbm_2xf64_sin, sin,
-                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("cos", jbm_2xf64_cos, cos,
-                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("tan", jbm_2xf64_tan, tan,
-                      tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("sin_sp", jbm_2xf64_sin, sin,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("cos_sp", jbm_2xf64_cos, cos,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("tan_sp", jbm_2xf64_tan, tan,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("atan", jbm_2xf64_atan, atan,
-                      atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_2xf64 ("atan2", jbm_2xf64_atan2, atan2, atan2_dy, atan2_dx,
-                      N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("asin", jbm_2xf64_asin, asin,
-                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("acos", jbm_2xf64_acos, acos,
-                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("sinh", jbm_2xf64_sinh, sinh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("cosh", jbm_2xf64_cosh, cosh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("tanh", jbm_2xf64_tanh, tanh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("asinh", jbm_2xf64_asinh, asinh,
-                      asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("acosh", jbm_2xf64_acosh, acosh,
-                      acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("atanh", jbm_2xf64_atanh, atanh,
-                      atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("erf", jbm_2xf64_erf, erf,
-                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_2xf64 ("erfc", jbm_2xf64_erfc, erfc,
-                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
-    return 1;
+#endif
+
+  RANGE_SUITE (f32, , f);
+  RANGE_SUITE (f64, , );
+
+#if JBM_VECTORIZED
+
+  RANGE_SUITE (f32, 4x, f);
+  RANGE_SUITE (f64, 2x, );
 
 #if defined (__AVX2__) || defined (__riscv_vector) \
   || defined (__ARM_FEATURE_SVE2)
-
-#ifdef __riscv_vector
-  if (vlmax32 < 8)
-    goto no_length_2;
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax32 < 8)
-    goto no_length_2;
+  RANGE_SUITE (f32, 8x, f);
+  RANGE_SUITE (f64, 4x, );
 #endif
 
-  printf ("Checking 8x32 bits functions\n");
-
-  if (!check_2_8xf32 ("hypot", jbm_8xf32_hypot, hypotf,
-                      hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
-    return 1;
-  if (!check_2_8xf32 ("mod", jbm_8xf32_mod, fmodf,
-                      mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("cbrt", jbm_8xf32_cbrt, cbrtf,
-                      cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("exp2", jbm_8xf32_exp2, exp2f,
-                      exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("exp", jbm_8xf32_exp, expf,
-                      exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("exp10", jbm_8xf32_exp10, exp10f,
-                      exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("expm1", jbm_8xf32_expm1, expm1f,
-                      expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("log2", jbm_8xf32_log2, log2f,
-                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("log", jbm_8xf32_log, logf,
-                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("log10", jbm_8xf32_log10, log10f,
-                      log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("log2p1", jbm_8xf32_log2p1, log2p1f,
-                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("log1p", jbm_8xf32_log1p, log1pf,
-                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("log10p1", jbm_8xf32_log10p1, log10p1f,
-                      logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_2_8xf32 ("pow", jbm_8xf32_pow, powf,
-                      pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("sin", jbm_8xf32_sin, sinf,
-                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("cos", jbm_8xf32_cos, cosf,
-                      trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("tan", jbm_8xf32_tan, tanf,
-                      tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("sin_sp", jbm_8xf32_sin, sinf,
-                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("cos_sp", jbm_8xf32_cos, cosf,
-                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("tan_sp", jbm_8xf32_tan, tanf,
-                      trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("atan", jbm_8xf32_atan, atanf,
-                      atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
-    return 1;
-  if (!check_2_8xf32 ("atan2", jbm_8xf32_atan2, atan2f,
-                      atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("asin", jbm_8xf32_asin, asinf,
-                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("acos", jbm_8xf32_acos, acosf,
-                      arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("sinh", jbm_8xf32_sinh, sinhf,
-                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("cosh", jbm_8xf32_cosh, coshf,
-                      hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("tanh", jbm_8xf32_tanh, tanhf,
-                      hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("asinh", jbm_8xf32_asinh, asinhf,
-                      asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("acosh", jbm_8xf32_acosh, acoshf,
-                      acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("atanh", jbm_8xf32_atanh, atanhf,
-                      atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("erf", jbm_8xf32_erf, erff,
-                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_8xf32 ("erfc", jbm_8xf32_erfc, erfcf,
-                      erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
-    return 1;
-
-#ifdef __riscv_vector
-  if (vlmax64 < 4)
-    goto no_length_2;
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax64 < 4)
-    goto no_length_2;
+#if defined (JBM_AVX512) || defined (__riscv_vector) || \
+  defined (__ARM_FEATURE_SVE2)
+  RANGE_SUITE (f32, 16x, f);
+  RANGE_SUITE (f64, 8x, );
 #endif
-
-  printf ("Checking 4x64 bits functions\n");
-
-  if (!check_2_4xf64 ("hypot", jbm_4xf64_hypot, hypot, hypot_dx, hypot_dy,
-                      N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_4xf64 ("mod", jbm_4xf64_mod, fmod,
-                      mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("cbrt", jbm_4xf64_cbrt, cbrt,
-                      cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("exp2", jbm_4xf64_exp2, exp2,
-                      exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("exp", jbm_4xf64_exp, exp,
-                      exp_dv, N_ELEMENTS (exp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("exp10", jbm_4xf64_exp10, exp10,
-                      exp10_dv, N_ELEMENTS (exp10_dv), pd[7], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("expm1", jbm_4xf64_expm1, expm1,
-                      expm1_dv, N_ELEMENTS (expm1_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("log2", jbm_4xf64_log2, log2,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("log", jbm_4xf64_log, log,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("log10", jbm_4xf64_log10, log10,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("log2p1", jbm_4xf64_log2p1, log2p1,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("log1p", jbm_4xf64_log1p, log1p,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("log10p1", jbm_4xf64_log10p1, log10p1,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_4xf64 ("pow", jbm_4xf64_pow, pow,
-                      pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[5], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("sin", jbm_4xf64_sin, sin,
-                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("cos", jbm_4xf64_cos, cos,
-                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("tan", jbm_4xf64_tan, tan,
-                      tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("sin_sp", jbm_4xf64_sin, sin,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("cos_sp", jbm_4xf64_cos, cos,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("tan_sp", jbm_4xf64_tan, tan,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("atan", jbm_4xf64_atan, atan,
-                      atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_4xf64 ("atan2", jbm_4xf64_atan2, atan2, atan2_dy, atan2_dx,
-                      N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("asin", jbm_4xf64_asin, asin,
-                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("acos", jbm_4xf64_acos, acos,
-                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("sinh", jbm_4xf64_sinh, sinh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("cosh", jbm_4xf64_cosh, cosh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("tanh", jbm_4xf64_tanh, tanh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("asinh", jbm_4xf64_asinh, asinh,
-                      asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("acosh", jbm_4xf64_acosh, acosh,
-                      acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("atanh", jbm_4xf64_atanh, atanh,
-                      atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("erf", jbm_4xf64_erf, erf,
-                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_4xf64 ("erfc", jbm_4xf64_erfc, erfc,
-                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
-    return 1;
-
-#endif
-
-#if defined (JBM_AVX512) || defined (__riscv_vector) \
-  || defined (__ARM_FEATURE_SVE2)
-
-#ifdef __riscv_vector
-  if (vlmax32 < 16)
-    goto no_length_2;
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax32 < 16)
-    goto no_length_2;
-#endif
-
-  printf ("Checking 16x32 bits functions\n");
-
-  if (!check_2_16xf32 ("hypot", jbm_16xf32_hypot, hypotf,
-                       hypot_x, hypot_y, N_ELEMENTS (hypot_x), p[0], "%.8g"))
-    return 1;
-  if (!check_2_16xf32 ("mod", jbm_16xf32_mod, fmodf,
-                       mod_x, mod_y, N_ELEMENTS (mod_x), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("cbrt", jbm_16xf32_cbrt, cbrtf,
-                       cbrt_v, N_ELEMENTS (cbrt_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("exp2", jbm_16xf32_exp2, exp2f,
-                       exp2_v, N_ELEMENTS (exp2_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("exp", jbm_16xf32_exp, expf,
-                       exp_v, N_ELEMENTS (exp_v), p[3], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("exp10", jbm_16xf32_exp10, exp10f,
-                       exp10_v, N_ELEMENTS (exp10_v), p[4], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("expm1", jbm_16xf32_expm1, expm1f,
-                       expm1_v, N_ELEMENTS (expm1_v), p[3], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("log2", jbm_16xf32_log2, log2f,
-                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("log", jbm_16xf32_log, logf,
-                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("log10", jbm_16xf32_log10, log10f,
-                       log_v, N_ELEMENTS (log_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("log2p1", jbm_16xf32_log2p1, log2p1f,
-                       logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("log1p", jbm_16xf32_log1p, log1pf,
-                       logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("log10p1", jbm_16xf32_log10p1, log10p1f,
-                       logp1_v, N_ELEMENTS (logp1_v), p[0], "%.8g"))
-    return 1;
-  if (!check_2_16xf32 ("pow", jbm_16xf32_pow, powf,
-                       pow_x, pow_y, N_ELEMENTS (pow_x), p[3], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("sin", jbm_16xf32_sin, sinf,
-                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("cos", jbm_16xf32_cos, cosf,
-                       trig_v, N_ELEMENTS (trig_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("tan", jbm_16xf32_tan, tanf,
-                       tan_v, N_ELEMENTS (tan_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("sin_sp", jbm_16xf32_sin, sinf,
-                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("cos_sp", jbm_16xf32_cos, cosf,
-                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("tan_sp", jbm_16xf32_tan, tanf,
-                       trig_sp, N_ELEMENTS (trig_sp), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("atan", jbm_16xf32_atan, atanf,
-                       atan_v, N_ELEMENTS (atan_v), p[0], "%.8g"))
-    return 1;
-  if (!check_2_16xf32 ("atan2", jbm_16xf32_atan2, atan2f,
-                       atan2_y, atan2_x, N_ELEMENTS (atan2_y), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("asin", jbm_16xf32_asin, asinf,
-                       arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("acos", jbm_16xf32_acos, acosf,
-                       arc_v, N_ELEMENTS (arc_v), p[1], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("sinh", jbm_16xf32_sinh, sinhf,
-                       hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("cosh", jbm_16xf32_cosh, coshf,
-                       hyp_v, N_ELEMENTS (hyp_v), p[2], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("tanh", jbm_16xf32_tanh, tanhf,
-                       hyp_v, N_ELEMENTS (hyp_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("asinh", jbm_16xf32_asinh, asinhf,
-                       asinh_v, N_ELEMENTS (asinh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("acosh", jbm_16xf32_acosh, acoshf,
-                       acosh_v, N_ELEMENTS (acosh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("atanh", jbm_16xf32_atanh, atanhf,
-                       atanh_v, N_ELEMENTS (atanh_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("erf", jbm_16xf32_erf, erff,
-                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
-    return 1;
-  if (!check_1_16xf32 ("erfc", jbm_16xf32_erfc, erfcf,
-                       erf_v, N_ELEMENTS (erf_v), p[0], "%.8g"))
-    return 1;
-
-#ifdef __riscv_vector
-  if (vlmax64 < 8)
-    goto no_length_2;
-#elifdef __ARM_FEATURE_SVE2
-  if (vlmax64 < 8)
-    goto no_length_2;
-#endif
-
-  printf ("Checking 8x64 bits functions\n");
-
-  if (!check_2_8xf64 ("hypot", jbm_8xf64_hypot, hypot, hypot_dx, hypot_dy,
-                      N_ELEMENTS (hypot_dx), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_8xf64 ("mod", jbm_8xf64_mod, fmod,
-                      mod_dx, mod_dy, N_ELEMENTS (mod_dx), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("cbrt", jbm_8xf64_cbrt, cbrt,
-                      cbrt_dv, N_ELEMENTS (cbrt_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("exp2", jbm_8xf64_exp2, exp2,
-                      exp2_dv, N_ELEMENTS (exp2_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("exp", jbm_8xf64_exp, exp,
-                      exp_dv, N_ELEMENTS (exp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("exp10", jbm_8xf64_exp10, exp10,
-                      exp10_dv, N_ELEMENTS (exp10_dv), pd[7], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("expm1", jbm_8xf64_expm1, expm1,
-                      expm1_dv, N_ELEMENTS (expm1_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("log2", jbm_8xf64_log2, log2,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("log", jbm_8xf64_log, log,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("log10", jbm_8xf64_log10, log10,
-                      log_dv, N_ELEMENTS (log_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("log2p1", jbm_8xf64_log2p1, log2p1,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("log1p", jbm_8xf64_log1p, log1p,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("log10p1", jbm_8xf64_log10p1, log10p1,
-                      logp1_dv, N_ELEMENTS (logp1_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_8xf64 ("pow", jbm_8xf64_pow, pow,
-                      pow_dx, pow_dy, N_ELEMENTS (pow_dx), pd[5], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("sin", jbm_8xf64_sin, sin,
-                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("cos", jbm_8xf64_cos, cos,
-                      trig_dv, N_ELEMENTS (trig_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("tan", jbm_8xf64_tan, tan,
-                      tan_dv, N_ELEMENTS (tan_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("sin_sp", jbm_8xf64_sin, sin,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("cos_sp", jbm_8xf64_cos, cos,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("tan_sp", jbm_8xf64_tan, tan,
-                      trig_dsp, N_ELEMENTS (trig_dsp), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("atan", jbm_8xf64_atan, atan,
-                      atan_dv, N_ELEMENTS (atan_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_2_8xf64 ("atan2", jbm_8xf64_atan2, atan2, atan2_dy, atan2_dx,
-                      N_ELEMENTS (atan2_dy), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("asin", jbm_8xf64_asin, asin,
-                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("acos", jbm_8xf64_acos, acos,
-                      arc_dv, N_ELEMENTS (arc_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("sinh", jbm_8xf64_sinh, sinh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("cosh", jbm_8xf64_cosh, cosh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[6], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("tanh", jbm_8xf64_tanh, tanh,
-                      hyp_dv, N_ELEMENTS (hyp_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("asinh", jbm_8xf64_asinh, asinh,
-                      asinh_dv, N_ELEMENTS (asinh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("acosh", jbm_8xf64_acosh, acosh,
-                      acosh_dv, N_ELEMENTS (acosh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("atanh", jbm_8xf64_atanh, atanh,
-                      atanh_dv, N_ELEMENTS (atanh_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("erf", jbm_8xf64_erf, erf,
-                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
-    return 1;
-  if (!check_1_8xf64 ("erfc", jbm_8xf64_erfc, erfc,
-                      erf_dv, N_ELEMENTS (erf_dv), pd[0], "%.17lg"))
-    return 1;
-
-#endif
-
-#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
-no_length_2:
-#endif
-
 #endif
 
   for (i = 0; i < 3; ++i)
