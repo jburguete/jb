@@ -7381,7 +7381,8 @@ jbm_4xf32_log10 (const float32x4_t x)   ///< float32x4_t vector.
 }
 
 /**
- * Function to calculate the function x^e with e an integer number (float32x4_t).
+ * Function to calculate the function x^e with e an integer number
+ * (float32x4_t).
  *
  * \return function value (float32x4_t) (float32x4_t).
  */
@@ -7393,12 +7394,24 @@ jbm_4xf32_pown (const float32x4_t x,    ///< float32x4_t vector.
   unsigned int i;
   f = vdupq_n_f32 (1.f);
   if (e < 0)
-    xn = jbm_4xf32_reciprocal (x);
+    {
+      xn = vdivq_f32 (f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_4xf32_sqr (xn))
-    if (i & 1)
-      f = vmulq_f32 (f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = vmulq_f32 (f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_4xf32_sqr (xn);
+    }
   return f;
 }
 
@@ -8040,28 +8053,39 @@ jbm_4xf32_solve_cubic_reduced (const float32x4_t a,
                                const float32x4_t x2)
 ///< float32x4_t vector of right limits of the solution intervals.
 {
-  const float32x4_t c2p_3 = vdupq_n_f32 (2.f * M_PIf / 3.f);
-  const float32x4_t c_3 = vdupq_n_f32 (1.f / 3.f);
-  float32x4_t a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = vmulq_f32 (a, c_3);
-  k0 = vmulq_f32 (a3, a3);
-  k1 = vsubq_f32 (vmulq_f32 (b, c_3), k0);
-  k0 = vsubq_f32 (vmulq_f32 (vsubq_f32 (vmulq_f32 (b, a3), c),
-                             vdupq_n_f32 (0.5f)), vmulq_f32 (a3, k0));
-  k2 = vfmaq_f32 (vmulq_f32 (k1, vmulq_f32 (k1, k1)), k0, k0);
-  l1 = vsqrtq_f32 (jbm_4xf32_opposite (k1));
-  l0 = vmulq_f32
-    (jbm_4xf32_acos (vdivq_f32 (k0, vmulq_f32 (l1, vmulq_f32 (l1, l1)))), c_3);
-  l1 = vaddq_f32 (l1, l1);
-  l2 = vsubq_f32 (vmulq_f32 (l1, jbm_4xf32_cos (l0)), a3);
-  l3 = vsubq_f32 (vmulq_f32 (l1, jbm_4xf32_cos (vaddq_f32 (l0, c2p_3))), a3);
-  l3 = vbslq_f32 (vorrq_u32 (vcltq_f32 (l2, x1), vcgtq_f32 (l2, x2)), l2, l3);
-  l4 = vsubq_f32 (vmulq_f32 (l1, jbm_4xf32_cos (vsubq_f32 (l0, c2p_3))), a3);
-  l4 = vbslq_f32 (vorrq_u32 (vcltq_f32 (l3, x1), vcgtq_f32 (l3, x2)), l3, l4);
-  k1 = vsqrtq_f32 (k2);
-  l5 = jbm_4xf32_cbrt (vaddq_f32 (k0, k1));
-  l5 = vaddq_f32 (l5, vsubq_f32 (jbm_4xf32_cbrt (vsubq_f32 (k0, k1)), a3));
-  return vbslq_f32 (vcltzq_f32 (k2), l4, l5);
+  const float32x4_t v0 = vdupq_n_f32 (0.f);
+  const float32x4_t v1 = vdupq_n_f32 (1.f);
+  const float32x4_t vm1 = vdupq_n_f32 (-1.f);
+  const float32x4_t v2pi3 = vdupq_n_f32 (2.f * M_PIf / 3.f);
+  const float32x4_t a3 = vmulq_n_f32 (a, 1.f / 3.f);
+  const float32x4_t a3_2 = jbm_4xf32_sqr (a3);
+  const float32x4_t k1 = vsubq_f32 (vmulq_n_f32 (b, 1.f / 3.f), a3_2);
+  const float32x4_t k0
+    = vsubq_f32 (vmulq_n_f32 (vfmsq_f32 (vnegq_f32 (c), b, a3), 0.5f),
+                 vmulq_f32 (a3, a3_2));
+  const float32x4_t k2
+    = vfmaq_f32 (vmulq_f32 (k0, k0), k1, jbm_4xf32_sqr (k1));
+  const uint32x4_t m_trig = vcltq_f32 (k2, v0);
+  float32x4_t l1 = vsqrtq_f32 (vmaxq_f32 (jbm_4xf32_opposite (k1), v0));
+  float32x4_t ratio = vdivq_f32 (k0, vmulq_f32 (l1, jbm_4xf32_sqr (l1)));
+  ratio = vmaxq_f32 (vminq_f32 (ratio, v1), vm1);
+  const float32x4_t l0 = vmulq_n_f32 (jbm_4xf32_acos (ratio), 1.f / 3.f);
+  l1 = jbm_4xf32_dbl (l1);
+  const float32x4_t r0 = vsubq_f32 (vmulq_f32 (l1, jbm_4xf32_cos (l0)), a3);
+  const float32x4_t r1
+    = vsubq_f32 (vmulq_f32 (l1, jbm_4xf32_cos (vaddq_f32 (l0, v2pi3))), a3);
+  float32x4_t l4
+    = vbslq_f32 (vorrq_u32 (vcltq_f32 (r0, x1), vcgtq_f32 (r0, x2)), r1, r0);
+  const float32x4_t r2
+    = vsubq_f32 (vmulq_f32 (l1, jbm_4xf32_cos (vsubq_f32 (l0, v2pi3))), a3);
+  l4 = vbslq_f32 (vorrq_u32 (vcltq_f32 (l4, x1), vcgtq_f32 (l4, x2)), r2, l4);
+  const float32x4_t s = vsqrtq_f32 (vmaxq_f32 (k2, v0));
+  float32x4_t u = jbm_4xf32_cbrt (vaddq_f32 (jbm_4xf32_abs (k0), s));
+  u = jbm_4xf32_copysign (u, k0);
+  const uint32x4_t u_eq0 = vceqq_f32 (u, v0);
+  const float32x4_t v = vbslq_f32 (u_eq0, v0, vdivq_f32 (k1, u));
+  const float32x4_t l5 = vsubq_f32 (vsubq_f32 (u, v), a3);
+  return vbslq_f32 (m_trig, l4, l5);
 }
 
 /**
@@ -15205,24 +15229,37 @@ jbm_2xf64_log10 (const float64x2_t x)   ///< float64x2_t vector.
 }
 
 /**
- * Function to calculate the function x^e with e an integer number (float64x2_t).
+ * Function to calculate the function x^e with e an integer number
+ * (float64x2_t).
  *
- * \return function value (float64x2_t) (float64x2_t).
+ * \return function value (float64x2_t).
  */
 static inline float64x2_t
 jbm_2xf64_pown (const float64x2_t x,    ///< float64x2_t vector.
-                int e)          ///< exponent (int).
+                const int e)    ///< exponent (int).
 {
   float64x2_t f, xn;
   unsigned int i;
   f = vdupq_n_f64 (1.);
   if (e < 0)
-    xn = jbm_2xf64_reciprocal (x);
+    {
+      xn = vdivq_f64 (f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_2xf64_sqr (xn))
-    if (i & 1)
-      f = vmulq_f64 (f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = vmulq_f64 (f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_2xf64_sqr (xn);
+    }
   return f;
 }
 
@@ -15865,30 +15902,39 @@ jbm_2xf64_solve_cubic_reduced (const float64x2_t a,
                                const float64x2_t x2)
 ///< float64x2_t vector of right limits of the solution intervals.
 {
-  const float64x2_t c2p_3 = vdupq_n_f64 (2. * M_PI / 3.);
-  const float64x2_t c_3 = vdupq_n_f64 (1. / 3.);
-  float64x2_t a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = vmulq_f64 (a, c_3);
-  k0 = vmulq_f64 (a3, a3);
-  k1 = vsubq_f64 (vmulq_f64 (b, c_3), k0);
-  k0 = vsubq_f64 (vmulq_f64 (vsubq_f64 (vmulq_f64 (b, a3), c),
-                             vdupq_n_f64 (0.5)), vmulq_f64 (a3, k0));
-  k2 = vfmaq_f64 (vmulq_f64 (k1, vmulq_f64 (k1, k1)), k0, k0);
-  l1 = vsqrtq_f64 (jbm_2xf64_opposite (k1));
-  l0 = vmulq_f64 (jbm_2xf64_acos (vdivq_f64 (k0,
-                                             vmulq_f64 (l1,
-                                                        vmulq_f64 (l1, l1)))),
-                  c_3);
-  l1 = vaddq_f64 (l1, l1);
-  l2 = vsubq_f64 (vmulq_f64 (l1, jbm_2xf64_cos (l0)), a3);
-  l3 = vsubq_f64 (vmulq_f64 (l1, jbm_2xf64_cos (vaddq_f64 (l0, c2p_3))), a3);
-  l3 = vbslq_f64 (vorrq_u64 (vcltq_f64 (l2, x1), vcgtq_f64 (l2, x2)), l2, l3);
-  l4 = vsubq_f64 (vmulq_f64 (l1, jbm_2xf64_cos (vsubq_f64 (l0, c2p_3))), a3);
-  l4 = vbslq_f64 (vorrq_u64 (vcltq_f64 (l3, x1), vcgtq_f64 (l3, x2)), l3, l4);
-  k1 = vsqrtq_f64 (k2);
-  l5 = jbm_2xf64_cbrt (vaddq_f64 (k0, k1));
-  l5 = vaddq_f64 (l5, vsubq_f64 (jbm_2xf64_cbrt (vsubq_f64 (k0, k1)), a3));
-  return vbslq_f64 (vcltzq_f64 (k2), l4, l5);
+  const float64x2_t v0 = vdupq_n_f64 (0.);
+  const float64x2_t v1 = vdupq_n_f64 (1.);
+  const float64x2_t vm1 = vdupq_n_f64 (-1.);
+  const float64x2_t v2pi3 = vdupq_n_f64 (2. * M_PI / 3.);
+  const float64x2_t a3 = vmulq_n_f64 (a, 1. / 3.);
+  const float64x2_t a3_2 = jbm_2xf64_sqr (a3);
+  const float64x2_t k1 = vsubq_f64 (vmulq_n_f64 (b, 1. / 3.), a3_2);
+  const float64x2_t k0
+    = vsubq_f64 (vmulq_n_f64 (vfmsq_f64 (vnegq_f64 (c), b, a3), 0.5),
+                 vmulq_f64 (a3, a3_2));
+  const float64x2_t k2
+    = vfmaq_f64 (vmulq_f64 (k0, k0), k1, jbm_2xf64_sqr (k1));
+  const uint64x2_t m_trig = vcltq_f64 (k2, v0);
+  float64x2_t l1 = vsqrtq_f64 (vmaxq_f64 (jbm_2xf64_opposite (k1), v0));
+  float64x2_t ratio = vdivq_f64 (k0, vmulq_f64 (l1, jbm_2xf64_sqr (l1)));
+  ratio = vmaxq_f64 (vminq_f64 (ratio, v1), vm1);
+  const float64x2_t l0 = vmulq_n_f64 (jbm_2xf64_acos (ratio), 1. / 3.);
+  l1 = jbm_2xf64_dbl (l1);
+  const float64x2_t r0 = vsubq_f64 (vmulq_f64 (l1, jbm_2xf64_cos (l0)), a3);
+  const float64x2_t r1
+    = vsubq_f64 (vmulq_f64 (l1, jbm_2xf64_cos (vaddq_f64 (l0, v2pi3))), a3);
+  float64x2_t l4
+    = vbslq_f64 (vorrq_u64 (vcltq_f64 (r0, x1), vcgtq_f64 (r0, x2)), r1, r0);
+  const float64x2_t r2
+    = vsubq_f64 (vmulq_f64 (l1, jbm_2xf64_cos (vsubq_f64 (l0, v2pi3))), a3);
+  l4 = vbslq_f64 (vorrq_u64 (vcltq_f64 (l4, x1), vcgtq_f64 (l4, x2)), r2, l4);
+  const float64x2_t s = vsqrtq_f64 (vmaxq_f64 (k2, v0));
+  float64x2_t u = jbm_2xf64_cbrt (vaddq_f64 (jbm_2xf64_abs (k0), s));
+  u = jbm_2xf64_copysign (u, k0);
+  const uint64x2_t u_eq0 = vceqq_f64 (u, v0);
+  const float64x2_t v = vbslq_f64 (u_eq0, v0, vdivq_f64 (k1, u));
+  const float64x2_t l5 = vsubq_f64 (vsubq_f64 (u, v), a3);
+  return vbslq_f64 (m_trig, l4, l5);
 }
 
 /**

@@ -3965,13 +3965,22 @@ jbm_f32_pown (const float x,    ///< float number.
   unsigned int i;
   f = 1.f;
   if (e < 0)
-    xn = 1.f / x;
+    {
+      xn = 1.f / x;
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1)
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
     {
       if (i & 1)
         f *= xn;
+      i >>= 1;
+      if (!i)
+        break;
       xn *= xn;
     }
   return f;
@@ -4390,6 +4399,500 @@ jbm_f32_erfc (const float x)    ///< float number.
   if (x < -1.f)
     return 2.f - jbm_f32_erfcwc (-x);
   return 1.f - jbm_f32_erfwc (x);
+}
+
+/**
+ * Function to check small float numbers.
+ *
+ * \return 1 on small number, 0 otherwise.
+ */
+static inline int
+jbm_f32_small (const float x)   ///< float number.
+{
+  if (jbm_f32_abs (x) < FLT_EPSILON)
+    return 1;
+  return 0;
+}
+
+/**
+ * Function to calculate the number with the lower module in the [a, b]
+ * interval (float arguments).
+ * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
+ * 0, & a\cdot b\le 0;\\
+ * a, & a,b\ne 0,\;|a|<|b|;\\
+ * b, & a,b\ne 0,\;|a|\ge|b|;
+ * \end{array}\right.\f$.
+ *
+ * \return modmin float number.
+ */
+static inline float
+jbm_f32_modmin (const float a, ///< 1st float number.
+                 const float b) ///< 2nd float number.
+{
+  if (a * b <= 0.f)
+    return 0.f;
+  return (jbm_f32_abs (a) < jbm_f32_abs (b)) ? a : b;
+}
+
+/**
+ * Function to interchange 2 float numbers.
+ */
+static inline void
+jbm_f32_fchange (float *restrict a,     ///< 1st float number pointer.
+                 float *restrict b)     ///< 2nd float number pointer.
+{
+  float c;
+  JB_CHANGE (*a, *b, c);
+}
+
+/**
+ * Function to perform an extrapolation between 2 2D points (float).
+ *
+ * \return y-coordinate of the extrapolated point.
+ */
+static inline float
+jbm_f32_extrapolate (const float x,
+                     ///< x-coordinate of the extrapolated point.
+                     const float x1,    ///< x-coordinate of the 1st point.
+                     const float x2,    ///< x-coordinate of the 2nd point.
+                     const float y1,    ///< y-coordinate of the 1st point.
+                     const float y2)    ///< y-coordinate of the 2nd point.
+{
+  return JBM_EXTRAPOLATE (x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to perform an interpolation (the result is bounded) between 2 2D
+ * points (float).
+ *
+ * \return y-coordinate of the interpolated point.
+ */
+static inline float
+jbm_f32_interpolate (const float x,
+                     ///< x-coordinate of the interpolated point.
+                     const float x1,    ///< x-coordinate of the 1st point.
+                     const float x2,    ///< x-coordinate of the 2nd point.
+                     const float y1,    ///< y-coordinate of the 1st point.
+                     const float y2)    ///< y-coordinate of the 2nd point.
+{
+  if (x <= x1)
+    return y1;
+  if (x >= x2)
+    return y2;
+  return jbm_f32_extrapolate (x, x1, x2, y1, y2);
+}
+
+/**
+ * Function to calculate the length of a 2D segment (float).
+ *
+ * \return segment length.
+ */
+static inline float
+jbm_f32_v2_length (const float x1,
+                   ///< x-coordinate of the 1st point defining the segment.
+                   const float y1,
+                   ///< y-coordinate of the 1st point defining the segment.
+                   const float x2,
+                   ///< x-coordinate of the 2nd point defining the segment.
+                   const float y2)
+                   ///< y-coordinate of the 2nd point defining the segment.
+{
+  return jbm_f32_hypot (x2 - x1, y2 - y1);
+}
+
+/**
+ * Function to calculate the length of a 3D segment (float).
+ *
+ * \return segment length.
+ */
+static inline float
+jbm_f32_v3_length (const float x1,
+                   ///< x-coordinate of the 1st point defining the segment.
+                   const float y1,
+                   ///< y-coordinate of the 1st point defining the segment.
+                   const float z1,
+                   ///< z-coordinate of the 1st point defining the segment.
+                   const float x2,
+                   ///< x-coordinate of the 2nd point defining the segment.
+                   const float y2,
+                   ///< y-coordinate of the 2nd point defining the segment.
+                   const float z2)
+                   ///< z-coordinate of the 2nd point defining the segment.
+{
+  return jbm_f32_hypot (jbm_f32_hypot (x2 - x1, y2 - y1), z2 - z1);
+}
+
+/**
+ * Function to calculate the solution of a reduced quadratic equation in
+ * an interval \f$\left[x_1,x_2\right]\f$ in the form \f$x^2+a\,x+b=0\f$
+ * (float).
+ *
+ * \return solution value.
+ */
+static inline float
+jbm_f32_solve_quadratic_reduced (float a,
+                                 ///< 1st order coefficient of the equation.
+                                 float b,
+                                 ///< 0th order coefficient of the equation.
+                                 const float x1,
+                                 ///< left limit of the solution interval.
+                                 const float x2)
+                                 ///< right limit of the solution interval.
+{
+  float k;
+  a *= -0.5f;
+  b = sqrtf (a * a - b);
+  k = a + b;
+  if (k < x1 || k > x2)
+    k = a - b;
+  return k;
+}
+
+/**
+ * Function to calculate the solution of a quadratic equation in an interval
+ * \f$\left[x_1,x_2\right]\f$ in the form \f$a\,x^2+b\,x+c=0\f$
+ * (float).
+ *
+ * \return solution value.
+ */
+static inline float
+jbm_f32_solve_quadratic (const float a,
+                         ///< 2nd order coefficient of the equation.
+                         const float b,
+                         ///< 1st order coefficient of the equation.
+                         const float c,
+                         ///< 0th order coefficient of the equation.
+                         const float x1,
+                         ///< left limit of the solution interval.
+                         const float x2)
+                         ///< right limit of the solution interval.
+{
+  if (jbm_f32_small (a))
+    return -c / b;
+  return jbm_f32_solve_quadratic_reduced (b / a, c / a, x1, x2);
+}
+
+/**
+ * Function to calculate the solution of a reduced cubic equation in an interval
+ * \f$\left[x_1,x_2\right]\f$ in the form \f$x^3+a\,x^2+b\,x+c=0\f$
+ * (float).
+ *
+ * \return solution value.
+ */
+static inline float
+jbm_f32_solve_cubic_reduced (float a,
+                             ///< 2nd order coefficient of the equation.
+                             const float b,
+                             ///< 1st order coefficient of the equation.
+                             const float c,
+                             ///< 0th order coefficient of the equation.
+                             const float x1,
+                             ///< left limit of the solution interval.
+                             const float x2)
+                             ///< right limit of the solution interval.
+{
+  float k0, k1, k2;
+  a /= 3.f;
+  k0 = a * a;
+  k1 = b / 3.f - k0;
+  k0 = (b * a - c) / 2.f - a * k0;
+  k2 = k1 * k1 * k1 + k0 * k0;
+  if (k2 < 0.f)
+    {
+      k1 = sqrtf (-k1);
+      k2 = fmaxf (-1.f, fminf (1.f, k0 / (k1 * k1 * k1)));
+      k0 = jbm_f32_acos (k2) / 3.f;
+      k1 *= 2.f;
+      k2 = k1 * jbm_f32_cos (k0) - a;
+      if (k2 < x1 || k2 > x2)
+        {
+          k2 = k1 * jbm_f32_cos (k0 + 2.f * M_PIf / 3.f) - a;
+          if (k2 < x1 || k2 > x2)
+            k2 = k1 * jbm_f32_cos (k0 - 2.f * M_PIf / 3.f) - a;
+        }
+    }
+  else
+    {
+      k2 = sqrtf (k2);
+      if (k0 >= 0.f)
+        k0 = jbm_f32_cbrt (k0 + k2);
+      else
+        k0 = -jbm_f32_cbrt (k2 - k0);
+      k2 = (k0 != 0.f) ? (k0 - k1 / k0 - a) : (-a);
+    }
+  return k2;
+}
+
+/**
+ * Function to calculate the solution of a cubic equation in an interval
+ * \f$\left[x_1,x_2\right]\f$ in the form \f$a\,x^3+b\,x^2+c\,x+d=0\f$
+ * (float).
+ *
+ * \return solution value.
+ */
+static inline float
+jbm_f32_solve_cubic (const float a,
+                     ///< 3rd order coefficient of the equation.
+                     const float b,
+                     ///< 2nd order coefficient of the equation.
+                     const float c,
+                     ///< 1st order coefficient of the equation.
+                     const float d,
+                     ///< 0th order coefficient of the equation.
+                     const float x1,
+                     ///< left limit of the solution interval.
+                     const float x2)
+                     ///< right limit of the solution interval.
+{
+  if (jbm_f32_small (a))
+    return jbm_f32_solve_quadratic (b, c, d, x1, x2);
+  return jbm_f32_solve_cubic_reduced (b / a, c / a, d / a, x1, x2);
+}
+
+/**
+ * Function to calculate the total (1st order upwind) flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=0\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_total (const float d1 __attribute__((unused)),
+                            ///< 1st flux limiter function parameter.
+                            const float d2 __attribute__((unused)))
+                            ///< 2nd flux limiter function parameter.
+{
+  return 0.f;
+}
+
+/**
+ * Function to calculate the null (2nd order upwind) flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=1\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_null (const float d1 __attribute__((unused)),
+                           ///< 1st flux limiter function parameter.
+                           const float d2 __attribute__((unused)))
+                           ///< 2nd flux limiter function parameter.
+{
+  return 1.f;
+}
+
+/**
+ * Function to calculate the centred (2nd order centred) flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{d_1}{d_2}\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_centred (const float d1,
+                              ///< 1st flux limiter function parameter.
+                              const float d2)
+                              ///< 2nd flux limiter function parameter.
+{
+  if (jbm_f32_small (d2))
+    return 0.f;
+  return d1 / d2;
+}
+
+/**
+ * Function to calculate the superbee flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
+ * \min\left(1,\,\frac{2\,d_1}{d_2}\right),\,
+ * \min\left(2,\,\frac{d_1}{d_2}\right)\right]\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_superbee (const float d1,
+                               ///< 1st flux limiter function parameter.
+                               const float d2)
+                               ///< 2nd flux limiter function parameter.
+{
+  float r;
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  r = d1 / d2;
+  return fmaxf (fminf (r + r, 1.f), fminf (r, 2.f));
+}
+
+/**
+ * Function to calculate the minmod flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
+ * \min\left(1,\,\frac{d_1}{d_2}\right)\right]\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_minmod (const float d1,
+                             ///< 1st flux limiter function parameter.
+                             const float d2)
+                             ///< 2nd flux limiter function parameter.
+{
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  return fminf (d1 / d2, 1.f);
+}
+
+/**
+ * Function to calculate the van Leer flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=
+ * \frac{\frac{d_1}{d_2}+\left|\frac{d_1}{d_2}\right|}
+ * {1+\left|\frac{d_1}{d_2}\right|}\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_VanLeer (const float d1,
+                              ///< 1st flux limiter function parameter.
+                              const float d2)
+                              ///< 2nd flux limiter function parameter.
+{
+  float r, k;
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  r = d1 / d2;
+  k = jbm_f32_abs (r);
+  return (r + k) / (1.f + k);
+}
+
+/**
+ * Function to calculate the van Albada flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{\frac{d_1}{d_2}+\frac{d_1^2}{d_2^2}}
+ * {1+\frac{d_1^2}{d_2^2}}\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_VanAlbada (const float d1,
+                                ///< 1st flux limiter function parameter.
+                                const float d2)
+                                ///< 2nd flux limiter function parameter.
+{
+  float r, k;
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  r = d1 / d2;
+  k = r * r;
+  return (r + k) / (1.f + k);
+}
+
+/**
+ * Function to calculate the minsuper flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
+ * \min\left(2,\,\frac{d_1}{d_2}\right)\right]\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_minsuper (const float d1,
+                               ///< 1st flux limiter function parameter.
+                               const float d2)
+                               ///< 2nd flux limiter function parameter.
+{
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  return fminf (d1 / d2, 2.f);
+}
+
+/**
+ * Function to calculate the supermin flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
+ * \min\left(1,\,\frac{2\,d_1}{d_2}\right)\right]\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_supermin (const float d1,
+                               ///< 1st flux limiter function parameter.
+                               const float d2)
+                               ///< 2nd flux limiter function parameter.
+{
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  return fminf (jbm_f32_dbl (d1 / d2), 1.f);
+}
+
+/**
+ * Function to calculate the monotonized central flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
+ * \min\left(2,\,\frac{1+\frac{d_1}{d_2}}{2},\,\frac{2\,d_1}{d_2}\right)
+ * \right]\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_monotonized_central (const float d1,
+                                          ///< 1st flux limiter function parameter.
+                                          const float d2)
+                                          ///< 2nd flux limiter function parameter.
+{
+  float k;
+  if (d1 * d2 <= FLT_EPSILON)
+    return 0.f;
+  k = d1 / d2;
+  if (k >= 3.f)
+    return 2.f;
+  if (k <= 1.f / 3.f)
+    return k + k;
+  return 0.5f * (k + 1.f);
+}
+
+/**
+ * Function to calculate the mean flux limiter:
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter_mean (const float d1,
+                           ///< 1st flux limiter function parameter.
+                           const float d2)
+                           ///< 2nd flux limiter function parameter.
+{
+  if (jbm_f32_small (d2))
+    return 0.f;
+  return 0.5f * (d1 / d2 + 1.f);
+}
+
+/**
+ * Function to do a flux limiter function (float).
+ *
+ * \return flux limiter function value.
+ */
+static inline float
+jbm_f32_flux_limiter (const float d1,
+                      ///< 1st flux limiter function parameter.
+                      const float d2,
+                      ///< 2nd flux limiter function parameter.
+                      unsigned int type)
+                      ///< type of flux limiter function.
+{
+  switch (type)
+    {
+    case JBM_FLUX_LIMITER_TYPE_TOTAL:
+      return jbm_f32_flux_limiter_total (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_NULL:
+      return jbm_f32_flux_limiter_null (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_CENTRED:
+      return jbm_f32_flux_limiter_centred (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_SUPERBEE:
+      return jbm_f32_flux_limiter_superbee (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_MINMOD:
+      return jbm_f32_flux_limiter_minmod (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_VAN_LEER:
+      return jbm_f32_flux_limiter_VanLeer (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_VAN_ALBADA:
+      return jbm_f32_flux_limiter_VanAlbada (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_MINSUPER:
+      return jbm_f32_flux_limiter_minsuper (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_SUPERMIN:
+      return jbm_f32_flux_limiter_supermin (d1, d2);
+    case JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL:
+      return jbm_f32_flux_limiter_monotonized_central (d1, d2);
+    }
+  return jbm_f32_flux_limiter_mean (d1, d2);
 }
 
 /**

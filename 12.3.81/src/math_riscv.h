@@ -9491,12 +9491,24 @@ jbm_nxf32_pown (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
   unsigned int i;
   f = __riscv_vfmv_v_f_f32m1 (1.f, vl);
   if (e < 0)
-    xn = jbm_nxf32_reciprocal (x, vl);
+    {
+      xn = __riscv_vfdiv_vv_f32m1 (f, x, vl);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_nxf32_sqr (xn, vl))
-    if (i & 1)
-      f = __riscv_vfmul_vv_f32m1 (f, xn, vl);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = __riscv_vfmul_vv_f32m1 (f, xn, vl);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_nxf32_sqr (xn, vl);
+    }
   return f;
 }
 
@@ -10263,69 +10275,75 @@ jbm_nxf32_solve_cubic_reduced (const vfloat32m1_t a,
 ///< vfloat32m1_t vector of right limits of the solution intervals.
                                const size_t vl) ///< array size.
 {
-  vfloat32m1_t a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = __riscv_vfmul_vf_f32m1 (a, 1.f / 3.f, vl);
-  k0 = jbm_nxf32_sqr (a3, vl);
-  k1 =
-    __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1 (b, 1.f / 3.f, vl), k0, vl);
-  k0 =
-    __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1 (__riscv_vfmsub_vv_f32m1
-                                                    (b, a3, c, vl),
-                                                    0.5f, vl),
-                            __riscv_vfmul_vv_f32m1 (a3, k0, vl), vl);
-  k2 = __riscv_vfmacc_vv_f32m1 (__riscv_vfmul_vv_f32m1 (k1,
-                                                        jbm_nxf32_sqr (k1, vl),
-                                                        vl), k0, k0, vl);
-
-  l1 = __riscv_vfsqrt_v_f32m1 (jbm_nxf32_opposite (k1, vl), vl);
-  l0 =
-    __riscv_vfmul_vf_f32m1 (jbm_nxf32_acos
-                            (__riscv_vfdiv_vv_f32m1 (k0,
-                                                     __riscv_vfmul_vv_f32m1
-                                                     (l1,
+  const vfloat32m1_t a3 = __riscv_vfmul_vf_f32m1 (a, 1.f / 3.f, vl);
+  const vfloat32m1_t a3_2 = jbm_nxf32_sqr (a3, vl);
+  const vfloat32m1_t k1
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1 (b, 1.f / 3.f, vl), a3_2,
+                              vl);
+  const vfloat32m1_t k0
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1
+                              (__riscv_vfmsub_vv_f32m1 (b, a3, c, vl), 0.5f,
+                               vl),
+                              __riscv_vfmul_vv_f32m1 (a3, a3_2, vl), vl);
+  const vfloat32m1_t k2
+    = __riscv_vfmacc_vv_f32m1 (__riscv_vfmul_vv_f32m1
+                               (k1, jbm_nxf32_sqr (k1, vl), vl), k0, k0, vl);
+  const vbool32_t m_trig = __riscv_vmflt_vf_f32m1_b32 (k2, 0.f, vl);
+  vfloat32m1_t l1
+    = __riscv_vfsqrt_v_f32m1 (__riscv_vfmax_vf_f32m1
+                              (jbm_nxf32_opposite (k1, vl), 0.f, vl), vl);
+  vfloat32m1_t ratio
+    = __riscv_vfdiv_vv_f32m1 (k0,
+                              __riscv_vfmul_vv_f32m1 (l1,
                                                       jbm_nxf32_sqr (l1, vl),
-                                                      vl), vl), vl), 1.f / 3.f,
-                            vl);
+                                                      vl), vl);
+  ratio
+    = __riscv_vfmax_vf_f32m1 (__riscv_vfmin_vf_f32m1 (ratio, 1.f, vl), -1.f,
+                              vl);
+  const vfloat32m1_t l0
+    = __riscv_vfmul_vf_f32m1 (jbm_nxf32_acos (ratio, vl), 1.f / 3.f, vl);
   l1 = jbm_nxf32_dbl (l1, vl);
-  l2 =
-    __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1 (l1, jbm_nxf32_cos (l0, vl),
-                                                    vl), a3, vl);
-  l3 =
-    __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1 (l1,
-                                                    jbm_nxf32_cos
-                                                    (__riscv_vfadd_vf_f32m1
-                                                     (l0, 2.f * M_PIf / 3.f,
-                                                      vl), vl), vl), a3, vl);
-  l3 =
-    __riscv_vmerge_vvm_f32m1 (l2, l3,
-                              __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32
-                                                   (l2, x1, vl),
-                                                   __riscv_vmfgt_vv_f32m1_b32
-                                                   (l2, x2, vl), vl), vl);
-  l4 =
-    __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1 (l1,
-                                                    jbm_nxf32_cos
-                                                    (__riscv_vfsub_vf_f32m1
-                                                     (l0, 2.f * M_PIf / 3.f,
-                                                      vl), vl), vl), a3, vl);
-  l4 =
-    __riscv_vmerge_vvm_f32m1 (l3, l4,
-                              __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32
-                                                   (l3, x1, vl),
-                                                   __riscv_vmfgt_vv_f32m1_b32
-                                                   (l3, x2, vl), vl), vl);
 
-  k1 = __riscv_vfsqrt_v_f32m1 (k2, vl);
-  l5 = jbm_nxf32_cbrt (__riscv_vfadd_vv_f32m1 (k0, k1, vl), vl);
-  l5 =
-    __riscv_vfadd_vv_f32m1 (l5,
-                            __riscv_vfsub_vv_f32m1 (jbm_nxf32_cbrt
-                                                    (__riscv_vfsub_vv_f32m1
-                                                     (k0, k1, vl), vl),
-                                                    a3, vl), vl);
-  return __riscv_vmerge_vvm_f32m1 (l5, l4,
-                                   __riscv_vmflt_vf_f32m1_b32 (k2, 0.f, vl),
-                                   vl);
+  const vfloat32m1_t r0
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1
+                              (l1, jbm_nxf32_cos (l0, vl), vl), a3, vl);
+  const vfloat32m1_t r1
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1
+                              (l1,
+                               jbm_nxf32_cos (__riscv_vfadd_vf_f32m1
+                                              (l0, 2.f * M_PIf / 3.f, vl),
+                                              vl), vl), a3, vl);
+  vfloat32m1_t l4
+    = __riscv_vmerge_vvm_f32m1 (r0, r1,
+                              __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32
+                                                   (r0, x1, vl),
+                                                   __riscv_vmfgt_vv_f32m1_b32
+                                                   (r0, x2, vl), vl), vl);
+  const vfloat32m1_t r2
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1
+                              (l1,
+                               jbm_nxf32_cos (__riscv_vfsub_vf_f32m1
+                                              (l0, 2.f * M_PIf / 3.f, vl),
+                                              vl), vl), a3, vl);
+  l4
+    = __riscv_vmerge_vvm_f32m1 (l4, r2,
+                              __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32
+                                                   (l4, x1, vl),
+                                                   __riscv_vmfgt_vv_f32m1_b32
+                                                   (l4, x2, vl), vl), vl);
+  const vfloat32m1_t s
+    = __riscv_vfsqrt_v_f32m1 (__riscv_vfmax_vf_f32m1 (k2, 0.f, vl), vl);
+  vfloat32m1_t u
+    = jbm_nxf32_cbrt (__riscv_vfadd_vv_f32m1 (jbm_nxf32_abs (k0, vl), s, vl),
+                      vl);
+  u = jbm_nxf32_copysign (u, k0, vl);
+  const vbool32_t u_nz = __riscv_vmfne_vf_f32m1_b32 (u, 0.f, vl);
+  vfloat32m1_t v = __riscv_vfmv_v_f_f32m1 (0.f, vl);
+  v = __riscv_vfdiv_vv_f32m1_mu (u_nz, v, k1, u, vl);
+  const vfloat32m1_t l5
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfsub_vv_f32m1 (u, v, vl), a3, vl);
+
+  return __riscv_vmerge_vvm_f32m1 (l5, l4, m_trig, vl);
 }
 
 /**
@@ -20869,23 +20887,35 @@ jbm_nxf64_log10p1 (const vfloat64m1_t x,        ///< vfloat64m1_t vector.
  * Function to calculate the function x^e with e an integer number
  * (vfloat64m1_t).
  *
- * \return function value (vfloat64m1_t) (vfloat64m1_t).
+ * \return function value (vfloat64m1_t).
  */
 static inline vfloat64m1_t
 jbm_nxf64_pown (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
-                int e,          ///< exponent (int).
-                const size_t vl)        ///< array size.
+                const int e,    ///< exponent (int).
+                const size_t vl)        ///< vector size.
 {
   vfloat64m1_t f, xn;
   unsigned int i;
   f = __riscv_vfmv_v_f_f64m1 (1., vl);
   if (e < 0)
-    xn = jbm_nxf64_reciprocal (x, vl);
+    {
+      xn = __riscv_vfdiv_vv_f64m1 (f, x, vl);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_nxf64_sqr (xn, vl))
-    if (i & 1)
-      f = __riscv_vfmul_vv_f64m1 (f, xn, vl);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = __riscv_vfmul_vv_f64m1 (f, xn, vl);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_nxf64_sqr (xn, vl);
+    }
   return f;
 }
 
@@ -21381,8 +21411,7 @@ jbm_nxf64_erf (const vfloat64m1_t x,    ///< vfloat64m1_t vector.
     = jbm_nxf64_copysign (__riscv_vfrsub_vf_f64m1
                           (jbm_nxf64_erfcwc (ax, vl), 1., vl), x, vl);
   return __riscv_vmerge_vvm_f64m1 (f, jbm_nxf64_erfwc (x, vl),
-                                   __riscv_vmfle_vf_f64m1_b64 (ax, 1., vl),
-                                   vl);
+                                   __riscv_vmfle_vf_f64m1_b64 (ax, 1., vl), vl);
 }
 
 /**
@@ -21652,60 +21681,71 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
 ///< vfloat64m1_t vector of right limits of the solution intervals.
                                const size_t vl) ///< array size.
 {
-  vfloat64m1_t a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = __riscv_vfmul_vf_f64m1 (a, 1. / 3., vl);
-  k0 = jbm_nxf64_sqr (a3, vl);
-  k1 = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vf_f64m1 (b, 1. / 3., vl), k0, vl);
-  k0 =
-    __riscv_vfsub_vv_f64m1
-    (__riscv_vfmul_vf_f64m1 (__riscv_vfmsub_vv_f64m1 (b, a3, c, vl), 0.5, vl),
-     __riscv_vfmul_vv_f64m1 (a3, k0, vl), vl);
-  k2 = __riscv_vfmacc_vv_f64m1 (__riscv_vfmul_vv_f64m1 (k1,
-                                                        jbm_nxf64_sqr (k1, vl),
-                                                        vl), k0, k0, vl);
-  l1 = __riscv_vfsqrt_v_f64m1 (jbm_nxf64_opposite (k1, vl), vl);
-  l0 =
-    __riscv_vfmul_vf_f64m1
-    (jbm_nxf64_acos
-     (__riscv_vfdiv_vv_f64m1 (k0, __riscv_vfmul_vv_f64m1 (l1,
-                                                          jbm_nxf64_sqr (l1,
-                                                                         vl),
-                                                          vl), vl), vl),
-     1. / 3., vl);
+  const vfloat64m1_t a3 = __riscv_vfmul_vf_f64m1 (a, 1. / 3., vl);
+  const vfloat64m1_t a3_2 = jbm_nxf64_sqr (a3, vl);
+  const vfloat64m1_t k1
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vf_f64m1 (b, 1. / 3., vl), a3_2,
+                              vl);
+  const vfloat64m1_t k0
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vf_f64m1
+                              (__riscv_vfmsub_vv_f64m1 (b, a3, c, vl), 0.5, vl),
+                              __riscv_vfmul_vv_f64m1 (a3, a3_2, vl), vl);
+  const vfloat64m1_t k2
+    = __riscv_vfmacc_vv_f64m1 (__riscv_vfmul_vv_f64m1
+                               (k1, jbm_nxf64_sqr (k1, vl), vl), k0, k0, vl);
+  const vbool64_t m_trig = __riscv_vmflt_vf_f64m1_b64 (k2, 0., vl);
+  vfloat64m1_t l1
+    = __riscv_vfsqrt_v_f64m1 (__riscv_vfmax_vf_f64m1
+                              (jbm_nxf64_opposite (k1, vl), 0., vl), vl);
+  vfloat64m1_t ratio
+    = __riscv_vfdiv_vv_f64m1 (k0,
+                              __riscv_vfmul_vv_f64m1 (l1,
+                                                      jbm_nxf64_sqr (l1, vl),
+                                                      vl), vl);
+  ratio
+    = __riscv_vfmax_vf_f64m1 (__riscv_vfmin_vf_f64m1 (ratio, 1., vl), -1., vl);
+  const vfloat64m1_t l0
+    = __riscv_vfmul_vf_f64m1 (jbm_nxf64_acos (ratio, vl), 1. / 3., vl);
   l1 = jbm_nxf64_dbl (l1, vl);
-  l2 =
-    __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1 (l1, jbm_nxf64_cos (l0, vl),
-                                                    vl), a3, vl);
-  l3 =
-    __riscv_vfsub_vv_f64m1
-    (__riscv_vfmul_vv_f64m1
-     (l1, jbm_nxf64_cos (__riscv_vfadd_vf_f64m1 (l0, 2. * M_PI / 3., vl), vl),
-      vl), a3, vl);
-  l3 =
-    __riscv_vmerge_vvm_f64m1
-    (l2, l3, __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64 (l2, x1, vl),
-                                  __riscv_vmfgt_vv_f64m1_b64 (l2, x2, vl), vl),
-     vl);
-  l4 =
-    __riscv_vfsub_vv_f64m1
-    (__riscv_vfmul_vv_f64m1
-     (l1, jbm_nxf64_cos (__riscv_vfsub_vf_f64m1 (l0, 2. * M_PI / 3., vl), vl),
-      vl), a3, vl);
-  l4 =
-    __riscv_vmerge_vvm_f64m1
-    (l3, l4, __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64 (l3, x1, vl),
-                                  __riscv_vmfgt_vv_f64m1_b64 (l3, x2, vl), vl),
-     vl);
-  k1 = __riscv_vfsqrt_v_f64m1 (k2, vl);
-  l5 = jbm_nxf64_cbrt (__riscv_vfadd_vv_f64m1 (k0, k1, vl), vl);
-  l5 =
-    __riscv_vfadd_vv_f64m1
-    (l5,
-     __riscv_vfsub_vv_f64m1 (jbm_nxf64_cbrt (__riscv_vfsub_vv_f64m1 (k0, k1,
-                                                                     vl), vl),
-                             a3, vl), vl);
-  return __riscv_vmerge_vvm_f64m1 (l5, l4,
-                                   __riscv_vmflt_vf_f64m1_b64 (k2, 0., vl), vl);
+  const vfloat64m1_t r0
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
+                              (l1, jbm_nxf64_cos (l0, vl), vl), a3, vl);
+  const vfloat64m1_t r1
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
+                              (l1,
+                               jbm_nxf64_cos (__riscv_vfadd_vf_f64m1
+                                              (l0, 2. * M_PI / 3., vl), vl),
+                               vl), a3, vl);
+  vfloat64m1_t l4
+    = __riscv_vmerge_vvm_f64m1 (r0, r1,
+                              __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64
+                                                   (r0, x1, vl),
+                                                   __riscv_vmfgt_vv_f64m1_b64
+                                                   (r0, x2, vl), vl), vl);
+  const vfloat64m1_t r2
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
+                              (l1,
+                               jbm_nxf64_cos (__riscv_vfsub_vf_f64m1
+                                              (l0, 2. * M_PI / 3., vl), vl),
+                               vl), a3, vl);
+  l4
+    = __riscv_vmerge_vvm_f64m1 (l4, r2,
+                              __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64
+                                                   (l4, x1, vl),
+                                                   __riscv_vmfgt_vv_f64m1_b64
+                                                   (l4, x2, vl), vl), vl);
+  const vfloat64m1_t s
+    = __riscv_vfsqrt_v_f64m1 (__riscv_vfmax_vf_f64m1 (k2, 0., vl), vl);
+  vfloat64m1_t u
+    = jbm_nxf64_cbrt (__riscv_vfadd_vv_f64m1 (jbm_nxf64_abs (k0, vl), s, vl),
+                      vl);
+  u = jbm_nxf64_copysign (u, k0, vl);
+  const vbool64_t u_nz = __riscv_vmfne_vf_f64m1_b64 (u, 0., vl);
+  vfloat64m1_t v = __riscv_vfmv_v_f64m1 (0., vl);
+  v = __riscv_vfdiv_vv_f64m1_mu (u_nz, v, k1, u, vl);
+  const vfloat64m1_t l5
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfsub_vv_f64m1 (u, v, vl), a3, vl);
+  return __riscv_vmerge_vvm_f64m1 (l5, l4, m_trig, vl);
 }
 
 /**

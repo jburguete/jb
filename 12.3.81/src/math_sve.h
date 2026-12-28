@@ -8484,12 +8484,24 @@ jbm_nxf32_pown (const svbool_t pg,      ///< predicate.
   unsigned int i;
   f = svdup_n_f32 (1.f);
   if (e < 0)
-    xn = jbm_nxf32_reciprocal (pg, x);
+    {
+      xn = svdiv_f32_x (pg, f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_nxf32_sqr (pg, xn))
-    if (i & 1)
-      f = svmul_f32_x (pg, f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = svmul_f32_x (pg, f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_nxf32_sqr (xn, pg);
+    }
   return f;
 }
 
@@ -9176,48 +9188,51 @@ jbm_nxf32_solve_cubic_reduced (const svbool_t pg,       ///< predicate.
                                const svfloat32_t x2)
 ///< svfloat32_t vector of right limits of the solution intervals.
 {
-  svfloat32_t a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = svmul_n_f32_x (pg, a, 1.f / 3.f);
-  k0 = jbm_nxf32_sqr (pg, a3);
-  k1 = svsub_f32_x (pg, svmul_n_f32_x (pg, b, 1.f / 3.f), k0);
-  k0 = svsub_f32_x (pg,
-                    svmul_n_f32_x (pg,
-                                   svsub_f32_x (pg, svmul_f32_x (pg, b, a3), c),
-                                   0.5f), svmul_f32_x (pg, a3, k0));
-  k2 = svmla_f32_x (pg, svmul_f32_x (pg, k1, jbm_nxf32_sqr (pg, k1)), k0, k0);
-  l1 = svsqrt_f32_x (pg, jbm_nxf32_opposite (pg, k1));
-  l0 = svmul_n_f32_x
-    (pg,
-     jbm_nxf32_acos (pg,
-                     svdiv_f32_x (pg, k0,
-                                  svmul_f32_x (pg, l1,
-                                               jbm_nxf32_sqr (pg, l1)))),
-     1.f / 3.f);
-  l1 = jbm_nxf32_dbl (pg, l1);
-  l2 = svsub_f32_x (pg, svmul_f32_x (pg, l1, jbm_nxf32_cos (pg, l0)), a3);
-  l3 =
-    svsub_f32_x
-    (pg,
-     svmul_f32_x (pg, l1,
-                  jbm_nxf32_cos (pg, svadd_n_f32_x (pg, l0,
-                                                    2.f * M_PIf / 3.f))), a3);
-  l3 = svsel_f32 (svorr_b_z (pg, svcmplt_f32 (pg, l2, x1),
-                             svcmpgt_f32 (pg, l2, x2)), l2, l3);
-  l4 =
-    svsub_f32_x
-    (pg,
-     svmul_f32_x (pg, l1,
-                  jbm_nxf32_cos (pg, svsub_n_f32_x (pg, l0,
-                                                    2.f * M_PIf / 3.f))), a3);
-  l4 = svsel_f32 (svorr_b_z (pg, svcmplt_f32 (pg, l3, x1),
-                             svcmpgt_f32 (pg, l3, x2)), l3, l4);
-  k1 = svsqrt_f32_x (pg, k2);
-  l5 = jbm_nxf32_cbrt (pg, svadd_f32_x (pg, k0, k1));
-  l5 = svadd_f32_x (pg, l5,
-                    svsub_f32_x (pg,
-                                 jbm_nxf32_cbrt (pg, svsub_f32_x (pg, k0, k1)),
-                                 a3));
-  return svsel_f32 (svcmplt_n_f32 (pg, k2, 0.f), l4, l5);
+  const svfloat32_t v0 = svdup_n_f32 (0.f);
+  const svfloat32_t a3 = svmul_n_f32_x (pg, a, 1.f / 3.f);
+  const svfloat32_t a3_2 = jbm_nxf32_sqr (a3, pg);
+  const svfloat32_t k1 = svsub_f32_x (pg, svmul_n_f32_x (pg, b, 1.f / 3.f), a3_2);
+  const svfloat32_t k0
+    = svsub_f32_x (pg,
+                   svmul_n_f32_x (pg, svmsb_f32_x (pg, b, a3, c), 0.5f),
+                   svmul_f32_x (pg, a3, a3_2));
+  const svfloat32_t k2
+    = svmad_f32_x (pg, k1, jbm_nxf32_sqr (k1, pg), svmul_f32_x (pg, k0, k0));
+  const svbool_t m_trig = svcmplt_f32 (pg, k2, v0);
+  svfloat32_t l1
+    = svsqrt_f32_x (pg, svmax_f32_x (pg, jbm_nxf32_opposite (k1, pg), v0));
+  svfloat32_t ratio
+    = svdiv_f32_x (pg, k0, svmul_f32_x (pg, l1, jbm_nxf32_sqr (l1, pg)));
+  ratio = svmax_n_f32_x (pg, svmin_n_f32_x (pg, ratio, 1.f), -1.f);
+  const svfloat32_t l0 = svmul_n_f32_x (pg, jbm_nxf32_acos (ratio, pg), 1.f / 3.f);
+  l1 = jbm_nxf32_dbl (l1, pg);
+  const svfloat32_t r0
+    = svsub_f32_x (pg, svmul_f32_x (pg, l1, jbm_nxf32_cos (l0, pg)), a3);
+  const svfloat32_t r1
+    = svsub_f32_x (pg,
+                   svmul_f32_x (pg, l1,
+                                jbm_nxf32_cos (svadd_n_f32_x (pg, l0,
+                                                              2.f * M_PIf / 3.f),
+                                               pg)), a3);
+  svfloat32_t l4
+    = svsel_f32 (svorr_b_z (pg, svcmplt_f32 (pg, r0, x1),
+                            svcmpgt_f32 (pg, r0, x2)), r1, r0);
+  const svfloat32_t r2
+    = svsub_f32_x (pg,
+                   svmul_f32_x (pg, l1,
+                                jbm_nxf32_cos (svsub_n_f32_x (pg, l0,
+                                                              2.f * M_PIf / 3.f),
+                                               pg)), a3);
+  l4 = svsel_f32 (svorr_b_z (pg, svcmplt_f32 (pg, l4, x1),
+                             svcmpgt_f32 (pg, l4, x2)), r2, l4);
+  const svfloat32_t s = svsqrt_f32_x (pg, svmax_f32_x (pg, k2, v0));
+  svfloat32_t u
+    = jbm_nxf32_cbrt (svadd_f32_x (pg, jbm_nxf32_abs (k0, pg), s), pg);
+  u = jbm_nxf32_copysign (u, k0, pg);
+  const svbool_t u_nz = svcmpne_f32 (pg, u, v0);
+  const svfloat32_t v = svdiv_f32_z (u_nz, k1, u);
+  const svfloat32_t l5 = svsub_f32_x (pg, svsub_f32_x (pg, u, v), a3);
+  return svsel_f32 (m_trig, l4, l5);
 }
 
 /**
@@ -17327,12 +17342,24 @@ jbm_nxf64_pown (const svbool_t pg,      ///< predicate.
   unsigned int i;
   f = svdup_n_f64 (1.);
   if (e < 0)
-    xn = jbm_nxf64_reciprocal (pg, x);
+    {
+      xn = svdiv_f64_x (pg, f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_nxf64_sqr (pg, xn))
-    if (i & 1)
-      f = svmul_f64_x (pg, f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = svmul_f64_x (pg, f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_nxf64_sqr (xn, pg);
+    }
   return f;
 }
 
@@ -17987,50 +18014,51 @@ jbm_nxf64_solve_cubic_reduced (const svbool_t pg,       ///< predicate.
                                const svfloat64_t x2)
 ///< svfloat64_t vector of right limits of the solution intervals.
 {
-  svfloat64_t a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = svmul_n_f64_x (pg, a, 1. / 3.);
-  k0 = jbm_nxf64_sqr (pg, a3);
-  k1 = svsub_f64_x (pg, svmul_n_f64_x (pg, b, 1. / 3.), k0);
-  k0 = svsub_f64_x (pg,
-                    svmul_n_f64_x (pg,
-                                   svsub_f64_x (pg, svmul_f64_x (pg, b, a3), c),
-                                   0.5), svmul_f64_x (pg, a3, k0));
-  k2 = svmla_f64_x (pg, svmul_f64_x (pg, k1, jbm_nxf64_sqr (pg, k1)), k0, k0);
-
-  l1 = svsqrt_f64_x (pg, jbm_nxf64_opposite (pg, k1));
-  l0 = svmul_n_f64_x
-    (pg,
-     jbm_nxf64_acos (pg,
-                     svdiv_f64_x (pg, k0,
-                                  svmul_f64_x (pg, l1,
-                                               jbm_nxf64_sqr (pg, l1)))),
-     1. / 3.);
-  l1 = jbm_nxf64_dbl (pg, l1);
-  l2 = svsub_f64_x (pg, svmul_f64_x (pg, l1, jbm_nxf64_cos (pg, l0)), a3);
-  l3 =
-    svsub_f64_x
-    (pg,
-     svmul_f64_x (pg, l1,
-                  jbm_nxf64_cos (pg, svadd_n_f64_x (pg, l0, 2. * M_PI / 3.))),
-     a3);
-  l3 = svsel_f64 (svorr_b_z (pg, svcmplt_f64 (pg, l2, x1),
-                             svcmpgt_f64 (pg, l2, x2)), l2, l3);
-  l4 =
-    svsub_f64_x
-    (pg,
-     svmul_f64_x (pg, l1,
-                  jbm_nxf64_cos (pg, svsub_n_f64_x (pg, l0, 2. * M_PI / 3.))),
-     a3);
-  l4 = svsel_f64 (svorr_b_z (pg, svcmplt_f64 (pg, l3, x1),
-                             svcmpgt_f64 (pg, l3, x2)), l3, l4);
-
-  k1 = svsqrt_f64_x (pg, k2);
-  l5 = jbm_nxf64_cbrt (pg, svadd_f64_x (pg, k0, k1));
-  l5 = svadd_f64_x (pg, l5,
-                    svsub_f64_x (pg,
-                                 jbm_nxf64_cbrt (pg, svsub_f64_x (pg, k0, k1)),
-                                 a3));
-  return svsel_f64 (svcmplt_n_f64 (pg, k2, 0.), l4, l5);
+  const svfloat64_t v0 = svdup_n_f64 (0.);
+  const svfloat64_t a3 = svmul_n_f64_x (pg, a, 1. / 3.);
+  const svfloat64_t a3_2 = jbm_nxf64_sqr (a3, pg);
+  const svfloat64_t k1 = svsub_f64_x (pg, svmul_n_f64_x (pg, b, 1. / 3.), a3_2);
+  const svfloat64_t k0
+    = svsub_f64_x (pg,
+                   svmul_n_f64_x (pg, svmsb_f64_x (pg, b, a3, c), 0.5),
+                   svmul_f64_x (pg, a3, a3_2));
+  const svfloat64_t k2
+    = svmad_f64_x (pg, k1, jbm_nxf64_sqr (k1, pg), svmul_f64_x (pg, k0, k0));
+  const svbool_t m_trig = svcmplt_f64 (pg, k2, v0);
+  svfloat64_t l1
+    = svsqrt_f64_x (pg, svmax_f64_x (pg, jbm_nxf64_opposite (k1, pg), v0));
+  svfloat64_t ratio
+    = svdiv_f64_x (pg, k0, svmul_f64_x (pg, l1, jbm_nxf64_sqr (l1, pg)));
+  ratio = svmax_n_f64_x (pg, svmin_n_f64_x (pg, ratio, 1.), -1.);
+  const svfloat64_t l0 = svmul_n_f64_x (pg, jbm_nxf64_acos (ratio, pg), 1. / 3.);
+  l1 = jbm_nxf64_dbl (l1, pg);
+  const svfloat64_t r0
+    = svsub_f64_x (pg, svmul_f64_x (pg, l1, jbm_nxf64_cos (l0, pg)), a3);
+  const svfloat64_t r1
+    = svsub_f64_x (pg,
+                   svmul_f64_x (pg, l1,
+                                jbm_nxf64_cos (svadd_n_f64_x (pg, l0,
+                                                              2. * M_PI / 3.),
+                                               pg)), a3);
+  svfloat64_t l4
+    = svsel_f64 (svorr_b_z (pg, svcmplt_f64 (pg, r0, x1),
+                            svcmpgt_f64 (pg, r0, x2)), r1, r0);
+  const svfloat64_t r2
+    = svsub_f64_x (pg,
+                   svmul_f64_x (pg, l1,
+                                jbm_nxf64_cos (svsub_n_f64_x (pg, l0,
+                                                              2. * M_PI / 3.),
+                                               pg)), a3);
+  l4 = svsel_f64 (svorr_b_z (pg, svcmplt_f64 (pg, l4, x1),
+                             svcmpgt_f64 (pg, l4, x2)), r2, l4);
+  const svfloat64_t s = svsqrt_f64_x (pg, svmax_f64_x (pg, k2, v0));
+  svfloat64_t u
+    = jbm_nxf64_cbrt (svadd_f64_x (pg, jbm_nxf64_abs (k0, pg), s), pg);
+  u = jbm_nxf64_copysign (u, k0, pg);
+  const svbool_t u_nz = svcmpne_f64 (pg, u, v0);
+  const svfloat64_t v = svdiv_f64_z (u_nz, k1, u);
+  const svfloat64_t l5 = svsub_f64_x (pg, svsub_f64_x (pg, u, v), a3);
+  return svsel_f64 (m_trig, l4, l5);
 }
 
 /**

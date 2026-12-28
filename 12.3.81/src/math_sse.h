@@ -7810,12 +7810,24 @@ jbm_4xf32_pown (const __m128 x, ///< __m128 vector.
   unsigned int i;
   f = _mm_set1_ps (1.f);
   if (e < 0)
-    xn = _mm_div_ps (f, x);
+    {
+      xn = _mm_div_ps (f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_4xf32_sqr (xn))
-    if (i & 1)
-      f = _mm_mul_ps (f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = _mm_mul_ps (f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_4xf32_sqr (xn);
+    }
   return f;
 }
 
@@ -8381,34 +8393,46 @@ jbm_4xf32_solve_cubic_reduced (const __m128 a,
                                const __m128 x2)
 ///< __m128 vector of right limits of the solution intervals.
 {
-  const __m128 c2p_3 = _mm_set1_ps (2.f * M_PIf / 3.f);
-  const __m128 c_3 = _mm_set1_ps (1.f / 3.f);
-  __m128 a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = _mm_mul_ps (a, c_3);
-  k0 = _mm_mul_ps (a3, a3);
-  k1 = _mm_fmsub_ps (b, c_3, k0);
-  k0 =
-    _mm_fmsub_ps (_mm_fmsub_ps (b, a3, c),
-                  _mm_set1_ps (0.5f), _mm_mul_ps (a3, k0));
-  k2 = _mm_fmadd_ps (k0, k0, _mm_mul_ps (k1, _mm_mul_ps (k1, k1)));
-  l1 = _mm_sqrt_ps (jbm_4xf32_opposite (k1));
-  l0 =
-    _mm_mul_ps (jbm_4xf32_acos
-                (_mm_div_ps (k0, _mm_mul_ps (l1, _mm_mul_ps (l1, l1)))), c_3);
-  l1 = _mm_add_ps (l1, l1);
-  l2 = _mm_fmsub_ps (l1, jbm_4xf32_cos (l0), a3);
-  l3 = _mm_fmsub_ps (l1, jbm_4xf32_cos (_mm_add_ps (l0, c2p_3)), a3);
-  l3 =
-    _mm_blendv_ps (l3, l2,
-                   _mm_or_ps (_mm_cmplt_ps (l2, x1), _mm_cmpgt_ps (l2, x2)));
-  l4 = _mm_fmsub_ps (l1, jbm_4xf32_cos (_mm_sub_ps (l0, c2p_3)), a3);
-  l4 =
-    _mm_blendv_ps (l4, l3,
-                   _mm_or_ps (_mm_cmplt_ps (l3, x1), _mm_cmpgt_ps (l3, x2)));
-  k1 = _mm_sqrt_ps (k2);
-  l5 = jbm_4xf32_cbrt (_mm_add_ps (k0, k1));
-  l5 = _mm_add_ps (l5, _mm_sub_ps (jbm_4xf32_cbrt (_mm_sub_ps (k0, k1)), a3));
-  return _mm_blendv_ps (l5, l4, _mm_cmplt_ps (k2, _mm_setzero_ps ()));
+  const __m128 v0 = _mm_setzero_ps ();
+  const __m128 v1 = _mm_set1_ps (1.f);
+  const __m128 vm1 = _mm_set1_ps (-1.f);
+  const __m128 v13 = _mm_set1_ps (1.f / 3.f);
+  const __m128 v2pi3 = _mm_set1_ps (2.f * M_PIf / 3.f);
+  const __m128 a3 = _mm_mul_ps (a, v13);
+  const __m128 a3_2 = jbm_4xf32_sqr (a3);
+  const __m128 k1 = _mm_sub_ps (_mm_mul_ps (b, v13), a3_2);
+  const __m128 k0
+    = _mm_sub_ps (_mm_mul_ps (_mm_fmsub_ps (b, a3, c),
+                              _mm_set1_ps (0.5f)),
+                  _mm_mul_ps (a3, a3_2));
+  const __m128 k2
+    = _mm_fmadd_ps (k1, jbm_4xf32_sqr (k1), _mm_mul_ps (k0, k0));
+  const __m128 m_trig = _mm_cmplt_ps (k2, v0);
+  __m128 l1 = _mm_sqrt_ps (_mm_max_ps (jbm_4xf32_opposite (k1), v0));
+  __m128 ratio = _mm_div_ps (k0, _mm_mul_ps (l1, jbm_4xf32_sqr (l1)));
+  ratio = _mm_max_ps (_mm_min_ps (ratio, v1), vm1);
+  const __m128 l0 = _mm_mul_ps (jbm_4xf32_acos (ratio), v13);
+  l1 = jbm_4xf32_dbl (l1);
+  const __m128 r0 = _mm_sub_ps (_mm_mul_ps (l1, jbm_4xf32_cos (l0)), a3);
+  const __m128 r1
+    = _mm_sub_ps (_mm_mul_ps (l1, jbm_4xf32_cos (_mm_add_ps (l0, v2pi3))), a3);
+  __m128 l4
+    = _mm_blendv_ps (r0, r1,
+                     _mm_or_ps (_mm_cmplt_ps (r0, x1),
+                                _mm_cmpgt_ps (r0, x2)));
+  const __m128 r2
+    = _mm_sub_ps (_mm_mul_ps (l1, jbm_4xf32_cos (_mm_sub_ps (l0, v2pi3))), a3);
+  l4
+    = _mm_blendv_ps (l4, r2,
+                     _mm_or_ps (_mm_cmplt_ps (l4, x1),
+                                _mm_cmpgt_ps (l4, x2)));
+  const __m128 s = _mm_sqrt_ps (_mm_max_ps (k2, v0));
+  __m128 u = jbm_4xf32_cbrt (_mm_add_ps (jbm_4xf32_abs (k0), s));
+  u = jbm_4xf32_copysign (u, k0);
+  const __m128 u_nz = _mm_cmpneq_ps (u, v0);
+  const __m128 v = _mm_and_ps (u_nz, _mm_div_ps (k1, u));
+  const __m128 l5 = _mm_sub_ps (_mm_sub_ps (u, v), a3);
+  return _mm_blendv_ps (l5, l4, m_trig);
 }
 
 /**
@@ -16144,12 +16168,24 @@ jbm_2xf64_pown (const __m128d x,        ///< __m128d vector.
   unsigned int i;
   f = _mm_set1_pd (1.);
   if (e < 0)
-    xn = _mm_div_pd (f, x);
+    {
+      xn = _mm_div_pd (f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_2xf64_sqr (xn))
-    if (i & 1)
-      f = _mm_mul_pd (f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = _mm_mul_pd (f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_2xf64_sqr (xn);
+    }
   return f;
 }
 
@@ -16861,38 +16897,46 @@ jbm_2xf64_solve_cubic_reduced (const __m128d a,
                                const __m128d x2)
 ///< __m128d vector of right limits of the solution intervals.
 {
-  const __m128d c2p_3 = _mm_set1_pd (2. * M_PI / 3.);
-  const __m128d c_3 = _mm_set1_pd (1. / 3.);
-  __m128d a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = _mm_mul_pd (a, c_3);
-  k0 = _mm_mul_pd (a3, a3);
-  k1 = _mm_fmsub_pd (b, c_3, k0);
-  k0 =
-    _mm_fmsub_pd (_mm_fmsub_pd (b, a3, c),
-                  _mm_set1_pd (0.5), _mm_mul_pd (a3, k0));
-  k2 = _mm_fmadd_pd (k0, k0, _mm_mul_pd (k1, _mm_mul_pd (k1, k1)));
-  l1 = _mm_sqrt_pd (jbm_2xf64_opposite (k1));
-  l0 =
-    _mm_mul_pd (jbm_2xf64_acos
-                (_mm_div_pd (k0, _mm_mul_pd (l1, _mm_mul_pd (l1, l1)))), c_3);
-  l1 = _mm_add_pd (l1, l1);
-  l2 = _mm_fmsub_pd (l1, jbm_2xf64_cos (l0), a3);
-  l3 = _mm_fmsub_pd (l1, jbm_2xf64_cos (_mm_add_pd (l0, c2p_3)), a3);
-  l3 =
-    _mm_blendv_pd (l3, l2,
-                   _mm_or_pd (_mm_cmp_pd
-                              (l2, x1, _CMP_LT_OS),
-                              _mm_cmp_pd (l2, x2, _CMP_GT_OS)));
-  l4 = _mm_fmsub_pd (l1, jbm_2xf64_cos (_mm_sub_pd (l0, c2p_3)), a3);
-  l4 =
-    _mm_blendv_pd (l4, l3,
-                   _mm_or_pd (_mm_cmp_pd
-                              (l3, x1, _CMP_LT_OS),
-                              _mm_cmp_pd (l3, x2, _CMP_GT_OS)));
-  k1 = _mm_sqrt_pd (k2);
-  l5 = jbm_2xf64_cbrt (_mm_add_pd (k0, k1));
-  l5 = _mm_add_pd (l5, _mm_sub_pd (jbm_2xf64_cbrt (_mm_sub_pd (k0, k1)), a3));
-  return _mm_blendv_pd (l5, l4, _mm_cmp_pd (k2, _mm_setzero_pd (), _CMP_LT_OS));
+  const __m128d v0 = _mm_setzero_pd ();
+  const __m128d v1 = _mm_set1_pd (1.);
+  const __m128d vm1 = _mm_set1_pd (-1.);
+  const __m128d v13 = _mm_set1_pd (1. / 3.);
+  const __m128d v2pi3 = _mm_set1_pd (2. * M_PI / 3.);
+  const __m128d a3 = _mm_mul_pd (a, v13);
+  const __m128d a3_2 = jbm_2xf64_sqr (a3);
+  const __m128d k1 = _mm_sub_pd (_mm_mul_pd (b, v13), a3_2);
+  const __m128d k0
+    = _mm_sub_pd (_mm_mul_pd (_mm_fmsub_pd (b, a3, c),
+                              _mm_set1_pd (0.5)),
+                  _mm_mul_pd (a3, a3_2));
+  const __m128d k2
+    = _mm_fmadd_pd (k1, jbm_2xf64_sqr (k1), _mm_mul_pd (k0, k0));
+  const __m128d m_trig = _mm_cmplt_pd (k2, v0);
+  __m128d l1 = _mm_sqrt_pd (_mm_max_pd (jbm_2xf64_opposite (k1), v0));
+  __m128d ratio = _mm_div_pd (k0, _mm_mul_pd (l1, jbm_2xf64_sqr (l1)));
+  ratio = _mm_max_pd (_mm_min_pd (ratio, v1), vm1);
+  const __m128d l0 = _mm_mul_pd (jbm_2xf64_acos (ratio), v13);
+  l1 = jbm_2xf64_dbl (l1);
+  const __m128d r0 = _mm_sub_pd (_mm_mul_pd (l1, jbm_2xf64_cos (l0)), a3);
+  const __m128d r1
+    = _mm_sub_pd (_mm_mul_pd (l1, jbm_2xf64_cos (_mm_add_pd (l0, v2pi3))), a3);
+  __m128d l4
+    = _mm_blendv_pd (r0, r1,
+                     _mm_or_pd (_mm_cmplt_pd (r0, x1),
+                                _mm_cmpgt_pd (r0, x2)));
+  const __m128d r2
+    = _mm_sub_pd (_mm_mul_pd (l1, jbm_2xf64_cos (_mm_sub_pd (l0, v2pi3))), a3);
+  l4
+    = _mm_blendv_pd (l4, r2,
+                     _mm_or_pd (_mm_cmplt_pd (l4, x1),
+                                _mm_cmpgt_pd (l4, x2)));
+  const __m128d s = _mm_sqrt_pd (_mm_max_pd (k2, v0));
+  __m128d u = jbm_2xf64_cbrt (_mm_add_pd (jbm_2xf64_abs (k0), s));
+  u = jbm_2xf64_copysign (u, k0);
+  const __m128d u_nz = _mm_cmpneq_pd (u, v0);
+  const __m128d v = _mm_and_pd (u_nz, _mm_div_pd (k1, u));
+  const __m128d l5 = _mm_sub_pd (_mm_sub_pd (u, v), a3);
+  return _mm_blendv_pd (l5, l4, m_trig);
 }
 
 /**

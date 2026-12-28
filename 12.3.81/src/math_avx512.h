@@ -7705,12 +7705,24 @@ jbm_16xf32_pown (const __m512 x,        ///< __m512 vector.
   unsigned int i;
   f = _mm512_set1_ps (1.f);
   if (e < 0)
-    xn = _mm512_div_ps (f, x);
+    {
+      xn = _mm512_div_ps (f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_16xf32_sqr (xn))
-    if (i & 1)
-      f = _mm512_mul_ps (f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = _mm512_mul_ps (f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_16xf32_sqr (xn);
+    }
   return f;
 }
 
@@ -8376,34 +8388,50 @@ jbm_16xf32_solve_cubic_reduced (const __m512 a,
                                 const __m512 x2)
 ///< __m512 vector of right limits of the solution intervals.
 {
-  const __m512 c2p_3 = _mm512_set1_ps (2.f * M_PIf / 3.f);
-  const __m512 c_3 = _mm512_set1_ps (1.f / 3.f);
-  __m512 a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = _mm512_mul_ps (a, c_3);
-  k0 = _mm512_mul_ps (a3, a3);
-  k1 = _mm512_fmsub_ps (b, c_3, k0);
-  k0 = _mm512_fmsub_ps (_mm512_fmsub_ps (b, a3, c), _mm512_set1_ps (0.5f),
-                        _mm512_mul_ps (a3, k0));
-  k2 = _mm512_fmadd_ps (k0, k0, _mm512_mul_ps (k1, _mm512_mul_ps (k1, k1)));
-  l1 = _mm512_sqrt_ps (jbm_16xf32_opposite (k1));
-  l0 = _mm512_mul_ps
-    (jbm_16xf32_acos
-     (_mm512_div_ps (k0, _mm512_mul_ps (l1, _mm512_mul_ps (l1, l1)))), c_3);
-  l1 = _mm512_add_ps (l1, l1);
-  l2 = _mm512_fmsub_ps (l1, jbm_16xf32_cos (l0), a3);
-  l3 = _mm512_fmsub_ps (l1, jbm_16xf32_cos (_mm512_add_ps (l0, c2p_3)), a3);
-  l3 = _mm512_mask_mov_ps (l3, _mm512_cmp_ps_mask (l2, x1, _CMP_LT_OS)
-                           | _mm512_cmp_ps_mask (l2, x2, _CMP_GT_OS), l2);
-  l4 = _mm512_fmsub_ps (l1, jbm_16xf32_cos (_mm512_sub_ps (l0, c2p_3)), a3);
-  l4 = _mm512_mask_mov_ps (l4, _mm512_cmp_ps_mask (l3, x1, _CMP_LT_OS)
-                           | _mm512_cmp_ps_mask (l3, x2, _CMP_GT_OS), l3);
-  k1 = _mm512_sqrt_ps (k2);
-  l5 = jbm_16xf32_cbrt (_mm512_add_ps (k0, k1));
-  l5 = _mm512_add_ps (l5,
-                      _mm512_sub_ps (jbm_16xf32_cbrt (_mm512_sub_ps (k0, k1)),
-                                     a3));
-  return _mm512_mask_mov_ps (l5, _mm512_cmp_ps_mask (k2, _mm512_setzero_ps (),
-                                                     _CMP_LT_OS), l4);
+  const __m512 v0 = _mm512_setzero_ps ();
+  const __m512 v1 = _mm512_set1_ps (1.f);
+  const __m512 vm1 = _mm512_set1_ps (-1.f);
+  const __m512 v13 = _mm512_set1_ps (1.f / 3.f);
+  const __m512 v2pi3 = _mm512_set1_ps (2.f * M_PIf / 3.f);
+  const __m512 a3 = _mm512_mul_ps (a, v13);
+  const __m512 a3_2 = jbm_16xf32_sqr (a3);
+  const __m512 k1 = _mm512_sub_ps (_mm512_mul_ps (b, v13), a3_2);
+  const __m512 k0
+    = _mm512_sub_ps (_mm512_mul_ps (_mm512_fmsub_ps (b, a3, c),
+                                    _mm512_set1_ps (0.5f)),
+                     _mm512_mul_ps (a3, a3_2));
+  const __m512 k2
+    = _mm512_fmadd_ps (k1, jbm_16xf32_sqr (k1), _mm512_mul_ps (k0, k0));
+  const __mmask16 m_trig = _mm512_cmp_ps_mask (k2, v0, _CMP_LT_OQ);
+  __m512 l1 = _mm512_sqrt_ps (_mm512_max_ps (jbm_16xf32_opposite (k1), v0));
+  __m512 ratio = _mm512_div_ps (k0, _mm512_mul_ps (l1, jbm_16xf32_sqr (l1)));
+  ratio = _mm512_max_ps (_mm512_min_ps (ratio, v1), vm1);
+  const __m512 l0 = _mm512_mul_ps (jbm_16xf32_acos (ratio), v13);
+  l1 = jbm_16xf32_dbl (l1);
+  const __m512 r0 = _mm512_sub_ps (_mm512_mul_ps (l1, jbm_16xf32_cos (l0)), a3);
+  const __m512 r1
+    = _mm512_sub_ps (_mm512_mul_ps (l1,
+                                     jbm_16xf32_cos (_mm512_add_ps (l0, v2pi3))),
+                     a3);
+  __m512 l4
+    = _mm512_mask_mov_ps (r0,
+                          _mm512_cmp_ps_mask (r0, x1, _CMP_LT_OQ)
+                          | _mm512_cmp_ps_mask (r0, x2, _CMP_GT_OQ), r1);
+  const __m512 r2
+    = _mm512_sub_ps (_mm512_mul_ps (l1,
+                                     jbm_16xf32_cos (_mm512_sub_ps (l0, v2pi3))),
+                     a3);
+  l4
+    = _mm512_mask_mov_ps (l4,
+                          _mm512_cmp_ps_mask (l4, x1, _CMP_LT_OQ)
+                          | _mm512_cmp_ps_mask (l4, x2, _CMP_GT_OQ), r2);
+  const __m512 s = _mm512_sqrt_ps (_mm512_max_ps (k2, v0));
+  __m512 u = jbm_16xf32_cbrt (_mm512_add_ps (jbm_16xf32_abs (k0), s));
+  u = jbm_16xf32_copysign (u, k0);
+  const __mmask16 u_nz = _mm512_cmp_ps_mask (u, v0, _CMP_NEQ_OQ);
+  const __m512 v = _mm512_maskz_div_ps (u_nz, k1, u);
+  const __m512 l5 = _mm512_sub_ps (_mm512_sub_ps (u, v), a3);
+  return _mm512_mask_mov_ps (l5, m_trig, l4);
 }
 
 /**
@@ -15671,12 +15699,24 @@ jbm_8xf64_pown (const __m512d x,        ///< __m512d vector.
   unsigned int i;
   f = _mm512_set1_pd (1.);
   if (e < 0)
-    xn = _mm512_div_pd (f, x);
+    {
+      xn = _mm512_div_pd (f, x);
+      i = -(unsigned int) e;
+    }
   else
-    xn = x;
-  for (i = (unsigned int) abs (e); i; i >>= 1, xn = jbm_8xf64_sqr (xn))
-    if (i & 1)
-      f = _mm512_mul_pd (f, xn);
+    {
+      xn = x;
+      i = (unsigned int) e;
+    }
+  for (;;)
+    {
+      if (i & 1)
+        f = _mm512_mul_pd (f, xn);
+      i >>= 1;
+      if (!i)
+        break;
+      xn = jbm_8xf64_sqr (xn);
+    }
   return f;
 }
 
@@ -16349,36 +16389,50 @@ jbm_8xf64_solve_cubic_reduced (const __m512d a,
                                const __m512d x2)
 ///< __m512d vector of right limits of the solution intervals.
 {
-  const __m512d c2p_3 = _mm512_set1_pd (2. * M_PI / 3.);
-  const __m512d c_3 = _mm512_set1_pd (1. / 3.);
-  __m512d a3, k0, k1, k2, l0, l1, l2, l3, l4, l5;
-  a3 = _mm512_mul_pd (a, c_3);
-  k0 = _mm512_mul_pd (a3, a3);
-  k1 = _mm512_fmsub_pd (b, c_3, k0);
-  k0 = _mm512_fmsub_pd (_mm512_fmsub_pd (b, a3, c), _mm512_set1_pd (0.5),
-                        _mm512_mul_pd (a3, k0));
-  k2 = _mm512_fmadd_pd (k0, k0, _mm512_mul_pd (k1, _mm512_mul_pd (k1, k1)));
-  l1 = _mm512_sqrt_pd (jbm_8xf64_opposite (k1));
-  l0 = _mm512_mul_pd
-    (jbm_8xf64_acos (_mm512_div_pd (k0,
-                                    _mm512_mul_pd (l1,
-                                                   _mm512_mul_pd (l1, l1)))),
-     c_3);
-  l1 = _mm512_add_pd (l1, l1);
-  l2 = _mm512_fmsub_pd (l1, jbm_8xf64_cos (l0), a3);
-  l3 = _mm512_fmsub_pd (l1, jbm_8xf64_cos (_mm512_add_pd (l0, c2p_3)), a3);
-  l3 = _mm512_mask_mov_pd (l3, _mm512_cmp_pd_mask (l2, x1, _CMP_LT_OS)
-                           | _mm512_cmp_pd_mask (l2, x2, _CMP_GT_OS), l2);
-  l4 = _mm512_fmsub_pd (l1, jbm_8xf64_cos (_mm512_sub_pd (l0, c2p_3)), a3);
-  l4 = _mm512_mask_mov_pd (l4, _mm512_cmp_pd_mask (l3, x1, _CMP_LT_OS)
-                           | _mm512_cmp_pd_mask (l3, x2, _CMP_GT_OS), l3);
-  k1 = _mm512_sqrt_pd (k2);
-  l5 = jbm_8xf64_cbrt (_mm512_add_pd (k0, k1));
-  l5 = _mm512_add_pd (l5,
-                      _mm512_sub_pd (jbm_8xf64_cbrt (_mm512_sub_pd (k0, k1)),
-                                     a3));
-  return _mm512_mask_mov_pd (l5, _mm512_cmp_pd_mask (k2, _mm512_setzero_pd (),
-                                                     _CMP_LT_OS), l4);
+  const __m512d v0 = _mm512_setzero_pd ();
+  const __m512d v1 = _mm512_set1_pd (1.);
+  const __m512d vm1 = _mm512_set1_pd (-1.);
+  const __m512d v13 = _mm512_set1_pd (1. / 3.);
+  const __m512d v2pi3 = _mm512_set1_pd (2. * M_PI / 3.);
+  const __m512d a3 = _mm512_mul_pd (a, v13);
+  const __m512d a3_2 = jbm_8xf64_sqr (a3);
+  const __m512d k1 = _mm512_sub_pd (_mm512_mul_pd (b, v13), a3_2);
+  const __m512d k0
+    = _mm512_sub_pd (_mm512_mul_pd (_mm512_fmsub_pd (b, a3, c),
+                                    _mm512_set1_pd (0.5)),
+                     _mm512_mul_pd (a3, a3_2));
+  const __m512d k2
+    = _mm512_fmadd_pd (k1, jbm_8xf64_sqr (k1), _mm512_mul_pd (k0, k0));
+  const __mmask8 m_trig = _mm512_cmp_pd_mask (k2, v0, _CMP_LT_OQ);
+  __m512d l1 = _mm512_sqrt_pd (_mm512_max_pd (jbm_8xf64_opposite (k1), v0));
+  __m512d ratio = _mm512_div_pd (k0, _mm512_mul_pd (l1, jbm_8xf64_sqr (l1)));
+  ratio = _mm512_max_pd (_mm512_min_pd (ratio, v1), vm1);
+  const __m512d l0 = _mm512_mul_pd (jbm_8xf64_acos (ratio), v13);
+  l1 = jbm_8xf64_dbl (l1);
+  const __m512d r0 = _mm512_sub_pd (_mm512_mul_pd (l1, jbm_8xf64_cos (l0)), a3);
+  const __m512d r1
+    = _mm512_sub_pd (_mm512_mul_pd (l1,
+                                     jbm_8xf64_cos (_mm512_add_pd (l0, v2pi3))),
+                     a3);
+  __m512d l4
+    = _mm512_mask_mov_pd (r0,
+                          _mm512_cmp_pd_mask (r0, x1, _CMP_LT_OQ)
+                          | _mm512_cmp_pd_mask (r0, x2, _CMP_GT_OQ), r1);
+  const __m512d r2
+    = _mm512_sub_pd (_mm512_mul_pd (l1,
+                                     jbm_8xf64_cos (_mm512_sub_pd (l0, v2pi3))),
+                     a3);
+  l4
+    = _mm512_mask_mov_pd (l4,
+                          _mm512_cmp_pd_mask (l4, x1, _CMP_LT_OQ)
+                          | _mm512_cmp_pd_mask (l4, x2, _CMP_GT_OQ), r2);
+  const __m512d s = _mm512_sqrt_pd (_mm512_max_pd (k2, v0));
+  __m512d u = jbm_8xf64_cbrt (_mm512_add_pd (jbm_8xf64_abs (k0), s));
+  u = jbm_8xf64_copysign (u, k0);
+  const __mmask8 u_nz = _mm512_cmp_pd_mask (u, v0, _CMP_NEQ_OQ);
+  const __m512d v = _mm512_maskz_div_pd (u_nz, k1, u);
+  const __m512d l5 = _mm512_sub_pd (_mm512_sub_pd (u, v), a3);
+  return _mm512_mask_mov_pd (l5, m_trig, l4);
 }
 
 /**

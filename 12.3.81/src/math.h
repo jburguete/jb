@@ -94,7 +94,8 @@
  * \def JB_FREE
  * \brief macro to free the memory used in vectorized arrays. 
  */
-#if JBM_AVX512 || defined(__riscv_vector)
+#if defined(JBM_AVX512) || defined(__riscv_vector) \
+  || defined(__ARM_FEATURE_SVE2)
 #define JB_ALIGNED __attribute__((aligned(64)))
 #define JB_MALLOC(size) (aligned_alloc (64, size))
 #define JB_FREE aligned_free
@@ -280,7 +281,7 @@ exp10l (long double x)
  * \def EXP
  * \brief Low precision standard exp math function.
  * \def EXP2
- * \brief Low precision standard exp math function.
+ * \brief Low precision standard exp2 math function.
  * \def EXP10
  * \brief Low precision standard exp10 math function.
  * \def EXPM1
@@ -303,6 +304,12 @@ exp10l (long double x)
  * \brief Low precision standard log2 math function.
  * \def LOG10
  * \brief Low precision standard log10 math function.
+ * \def LOG1P
+ * \brief Low precision standard log1p math function.
+ * \def LOG2P1
+ * \brief Low precision standard log2p1 math function.
+ * \def LOG10P1
+ * \brief Low precision standard log10p1 math function.
  * \def SIN
  * \brief Low precision standard sin math function.
  * \def SINH
@@ -343,6 +350,8 @@ exp10l (long double x)
  * \brief High precision standard erfc math function.
  * \def EXPL
  * \brief High precision standard exp math function.
+ * \def EXP2L
+ * \brief High precision standard exp2 math function.
  * \def EXP10L
  * \brief High precision standard exp10 math function.
  * \def EXPM1L
@@ -365,6 +374,12 @@ exp10l (long double x)
  * \brief High precision standard log2 math function.
  * \def LOG10L
  * \brief High precision standard log10 math function.
+ * \def LOG1PL
+ * \brief High precision standard log1p math function.
+ * \def LOG2P1L
+ * \brief High precision standard log2p1 math function.
+ * \def LOG10P1L
+ * \brief High precision standard log10p1 math function.
  * \def SINL
  * \brief High precision standard sin math function.
  * \def SINHL
@@ -439,6 +454,9 @@ exp10l (long double x)
 #define LOG logf
 #define LOG2 log2f
 #define LOG10 log10f
+#define LOG1P log1pf
+#define LOG2P1 log2p1f
+#define LOG10P1 log10p1f
 #define SIN sinf
 #define SINH sinhf
 #define SQRT sqrtf
@@ -451,7 +469,7 @@ exp10l (long double x)
 #define FPF "%.7g"
 #define FGF "%.5g"
 #define JBM_EPSILON FLT_EPSILON
-#define JBM_PI M_PI
+#define JBM_PI M_PIf
 #elif JBM_LOW_PRECISION == 2
 #define JBFLOAT double
 #define ACOS acos
@@ -479,6 +497,9 @@ exp10l (long double x)
 #define LOG log
 #define LOG2 log2
 #define LOG10 log10
+#define LOG1P log1p
+#define LOG2P1 log2p1
+#define LOG10P1 log10p1
 #define SIN sin
 #define SINH sinh
 #define SQRT sqrt
@@ -519,6 +540,9 @@ exp10l (long double x)
 #define LOG logl
 #define LOG2 log2l
 #define LOG10 log10l
+#define LOG1P log1pl
+#define LOG2P1 log2p1l
+#define LOG10P1 log10p1l
 #define SIN sinl
 #define SINH sinhl
 #define SQRT sqrtl
@@ -559,6 +583,9 @@ exp10l (long double x)
 #define LOG logq
 #define LOG2 log2q
 #define LOG10 log10q
+#define LOG1P log1pq
+#define LOG2P1 log2p1q
+#define LOG10P1 log10p1q
 #define SIN sinq
 #define SINH sinhq
 #define SQRT sqrtq
@@ -587,8 +614,6 @@ exp10l (long double x)
 #define COSHL coshf
 #define ERFL erff
 #define ERFCL erfcf
-#define ERFL erf
-#define ERFCL erfc
 #define EXPL expf
 #define EXP2L exp2f
 #define EXP10L exp10f
@@ -602,6 +627,9 @@ exp10l (long double x)
 #define LOGL logf
 #define LOG2L log2f
 #define LOG10L log10f
+#define LOG1PL log1pf
+#define LOG2P1L log2p1f
+#define LOG10P1L log10p1f
 #define SINL sinf
 #define SINHL sinhf
 #define SQRTL sqrtf
@@ -610,7 +638,7 @@ exp10l (long double x)
 #define SNPRINTFL snprintf
 #define STRTOD strtof
 #define JBM_EPSILONL FLT_EPSILON
-#define JBM_PIL M_PI
+#define JBM_PIL M_PIf
 #define FRL "%f"
 #define FWL "%.6e"
 #define FPL "%.7g"
@@ -642,6 +670,9 @@ exp10l (long double x)
 #define LOGL log
 #define LOG2L log2
 #define LOG10L log10
+#define LOG1PL log1p
+#define LOG2P1L log2p1
+#define LOG10P1L log10p1
 #define SINL sin
 #define SINHL sinh
 #define SQRTL sqrt
@@ -669,8 +700,6 @@ exp10l (long double x)
 #define COSHL coshl
 #define ERFL erfl
 #define ERFCL erfcl
-#define ERFL erfl
-#define ERFCL erfcl
 #define EXPL expl
 #define EXP2L exp2l
 #define EXP10L exp10l
@@ -684,6 +713,9 @@ exp10l (long double x)
 #define LOGL logl
 #define LOG2L log2l
 #define LOG10L log10l
+#define LOG1PL log1pl
+#define LOG2P1L log2p1l
+#define LOG10P1L log10p1l
 #define SINL sinl
 #define SINHL sinhl
 #define SQRTL sqrtl
@@ -724,6 +756,9 @@ exp10l (long double x)
 #define LOGL logq
 #define LOG2L log2q
 #define LOG10L log10q
+#define LOG1PL log1pq
+#define LOG2P1L log2p1q
+#define LOG10P1L log10p1q
 #define SINL sinq
 #define SINHL sinq
 #define SQRTL sqrtq
@@ -794,7 +829,7 @@ exp10l (long double x)
  * b, & a,b\ne 0,\;|a|\ge|b|;
  * \end{array}\right.\f$.
  */
-#define JBM_FMODMIN(a, b) (((a) * (b) <= (JBFLOAT) 0.)? (JBFLOAT) 0.: \
+#define JBM_FMODMIN(a, b) (((a) * (b) <= (JBFLOAT) JBM_F128 (0.))? (JBFLOAT) JBM_F128 (0.): \
     (FABS(a) < FABS(b))? (a): (b))
 /**
  * macro calculating the number with the lower module in the [a, b] interval 
@@ -805,7 +840,7 @@ exp10l (long double x)
  * b, & a,b\ne 0,\;|a|\ge|b|;
  * \end{array}\right.\f$.
  */
-#define JBM_FMODMINL(a, b) (((a) * (b) <= (JBDOUBLE) 0.)? (JBDOUBLE) 0.: \
+#define JBM_FMODMINL(a, b) (((a) * (b) <= (JBDOUBLE) JBM_F128 (0.))? (JBDOUBLE) JBM_F128 (0.): \
     (FABSL(a) < FABSL(b))? (a): (b))
 #define JBM_SQR(x) ((x) * (x))  ///< macro calculating the square of a number.
 #define JBM_DBL(x) ((x) + (x))  ///< macro calculating the double of a number.
@@ -1389,1419 +1424,65 @@ jbm_dblull (const unsigned long long int x)
   return JBM_DBL (x);
 }
 
-/**
- * Function to check small JBFLOAT numbers.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline int
-jbm_small (const JBFLOAT x)     ///< JBFLOAT number.
-{
-  if (FABS (x) < JBM_EPSILON)
-    return 1;
-  return 0;
-}
-
-/**
- * Function to calculate the number with the lower module in the [a, b]
- * interval (JBFLOAT arguments).
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin JBFLOAT number.
- */
-static inline JBFLOAT
-jbm_fmodmin (const JBFLOAT a,   ///< 1st JBFLOAT number.
-             const JBFLOAT b)   ///< 2nd JBFLOAT number.
-{
-  return JBM_FMODMIN (a, b);
-}
-
-/**
- * Function to calculate the double of a JBFLOAT number.
- *
- * \return JBFLOAT double.
- */
-static inline JBFLOAT
-jbm_fdbl (const JBFLOAT x)      ///< JBFLOAT number.
-{
-  return JBM_DBL (x);
-}
-
-/**
- * Function to calculate the square of a JBFLOAT number.
- *
- * \return JBFLOAT square.
- */
-static inline JBFLOAT
-jbm_fsqr (const JBFLOAT x)      ///< JBFLOAT number.
-{
-  return JBM_SQR (x);
-}
-
-/**
- * Function to interchange 2 JBFLOAT numbers.
- */
-static inline void
-jbm_fchange (JBFLOAT *restrict a,       ///< 1st JBFLOAT number pointer.
-             JBFLOAT *restrict b)       ///< 2nd JBFLOAT number pointer.
-{
-  JBFLOAT c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to perform an extrapolation between 2 2D points (JBFLOAT).
- *
- * \return y-coordinate of the extrapolated point.
- */
-static inline JBFLOAT
-jbm_extrapolate (const JBFLOAT x,
-                 ///< x-coordinate of the extrapolated point.
-                 const JBFLOAT x1,      ///< x-coordinate of the 1st point.
-                 const JBFLOAT x2,      ///< x-coordinate of the 2nd point.
-                 const JBFLOAT y1,      ///< y-coordinate of the 1st point.
-                 const JBFLOAT y2)      ///< y-coordinate of the 2nd point.
-{
-  return JBM_EXTRAPOLATE (x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation (the result is bounded) between 2 2D
- * points (JBFLOAT).
- *
- * \return y-coordinate of the interpolated point.
- */
-static inline JBFLOAT
-jbm_interpolate (const JBFLOAT x,
-                 ///< x-coordinate of the interpolated point.
-                 const JBFLOAT x1,      ///< x-coordinate of the 1st point.
-                 const JBFLOAT x2,      ///< x-coordinate of the 2nd point.
-                 const JBFLOAT y1,      ///< y-coordinate of the 1st point.
-                 const JBFLOAT y2)      ///< y-coordinate of the 2nd point.
-{
-  if (x <= x1)
-    return y1;
-  if (x >= x2)
-    return y2;
-  return jbm_extrapolate (x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a 2D segment (JBFLOAT).
- *
- * \return segment length.
- */
-static inline JBFLOAT
-jbm_v2_length (const JBFLOAT x1,
-///< x-coordinate of the 1st point defining the segment.
-               const JBFLOAT y1,
-///< y-coordinate of the 1st point defining the segment.
-               const JBFLOAT x2,
-///< x-coordinate of the 2nd point defining the segment.
-               const JBFLOAT y2)
-///< y-coordinate of the 2nd point defining the segment.
-{
-  return HYPOT (x2 - x1, y2 - y1);
-}
-
-/**
- * Function to calculate the length of a 3D segment (JBFLOAT).
- *
- * \return segment length.
- */
-static inline JBFLOAT
-jbm_v3_length (const JBFLOAT x1,
-///< x-coordinate of the 1st point defining the segment.
-               const JBFLOAT y1,
-///< y-coordinate of the 1st point defining the segment.
-               const JBFLOAT z1,
-///< z-coordinate of the 1st point defining the segment.
-               const JBFLOAT x2,
-///< x-coordinate of the 2nd point defining the segment.
-               const JBFLOAT y2,
-///< y-coordinate of the 2nd point defining the segment.
-               const JBFLOAT z2)
-///< z-coordinate of the 2nd point defining the segment.
-{
-  return HYPOT (HYPOT (x2 - x1, y2 - y1), z2 - z1);
-}
-
-/**
- * Function to calculate a 1st order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_1 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * p[1];
-}
-
-/**
- * Function to calculate a 2nd order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_2 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_1 (x, p + 1);
-}
-
-/**
- * Function to calculate a 3rd order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_3 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_2 (x, p + 1);
-}
-
-/**
- * Function to calculate a 4th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_4 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_3 (x, p + 1);
-}
-
-/**
- * Function to calculate a 5th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_5 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_4 (x, p + 1);
-}
-
-/**
- * Function to calculate a 6th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_6 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_5 (x, p + 1);
-}
-
-/**
- * Function to calculate a 7th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_7 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_6 (x, p + 1);
-}
-
-/**
- * Function to calculate a 8th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_8 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_7 (x, p + 1);
-}
-
-/**
- * Function to calculate a 9th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_9 (const JBFLOAT x,      ///< variable.
-                  const JBFLOAT *p)     ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_8 (x, p + 1);
-}
-
-/**
- * Function to calculate a 10th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_10 (const JBFLOAT x,     ///< variable.
-                   const JBFLOAT *p)    ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_9 (x, p + 1);
-}
-
-/**
- * Function to calculate a 11th order polynomial (JBFLOAT).
- *
- * \return polynomial value.
- */
-static inline JBFLOAT
-jbm_polynomial_11 (const JBFLOAT x,     ///< variable.
-                   const JBFLOAT *p)    ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_10 (x, p + 1);
-}
-
-/**
- * Function to calculate the solution of a reduced quadratic equation in
- * an interval \f$\left[x_1,x_2\right]\f$ in the form \f$x^2+a\,x+b=0\f$
- * (JBFLOAT).
- *
- * \return solution value.
- */
-static inline JBFLOAT
-jbm_solve_quadratic_reduced (JBFLOAT a,
-                             ///< 1st order coefficient of the equation.
-                             JBFLOAT b,
-                             ///< 0th order coefficient of the equation.
-                             const JBFLOAT x1,
-                             ///< left limit of the solution interval.
-                             const JBFLOAT x2)
-                             ///< right limit of the solution interval.
-{
-  JBFLOAT k;
-  a *= (JBFLOAT) - 0.5;
-  b = SQRT (a * a - b);
-  k = a + b;
-  if (k < x1 || k > x2)
-    k = a - b;
-  return k;
-}
-
-/**
- * Function to calculate the solution of a quadratic equation in an interval
- * \f$\left[x_1,x_2\right]\f$ in the form \f$a\,x^2+b\,x+c=0\f$
- * (JBFLOAT).
- *
- * \return solution value.
- */
-static inline JBFLOAT
-jbm_solve_quadratic (const JBFLOAT a,
-                     ///< 2nd order coefficient of the equation.
-                     const JBFLOAT b,
-                     ///< 1st order coefficient of the equation.
-                     const JBFLOAT c,
-                     ///< 0th order coefficient of the equation.
-                     const JBFLOAT x1,
-                     ///< left limit of the solution interval.
-                     const JBFLOAT x2)
-                     ///< right limit of the solution interval.
-{
-  if (jbm_small (a))
-    return -c / b;
-  return jbm_solve_quadratic_reduced (b / a, c / a, x1, x2);
-}
-
-/**
- * Function to calculate the solution of a reduced cubic equation in an interval
- * \f$\left[x_1,x_2\right]\f$ in the form \f$x^3+a\,x^2+b\,x+c=0\f$
- * (JBFLOAT).
- *
- * \return solution value.
- */
-static inline JBFLOAT
-jbm_solve_cubic_reduced (JBFLOAT a,
-                         ///< 2nd order coefficient of the equation.
-                         const JBFLOAT b,
-                         ///< 1st order coefficient of the equation.
-                         const JBFLOAT c,
-                         ///< 0th order coefficient of the equation.
-                         const JBFLOAT x1,
-                         ///< left limit of the solution interval.
-                         const JBFLOAT x2)
-                         ///< right limit of the solution interval.
-{
-  JBFLOAT k0, k1, k2;
-  a /= (JBFLOAT) 3.;
-  k0 = a * a;
-  k1 = b / (JBFLOAT) 3. - k0;
-  k0 = (b * a - c) / (JBFLOAT) 2. - a * k0;
-  k2 = k1 * k1 * k1 + k0 * k0;
-  if (k2 < (JBFLOAT) 0.)
-    {
-      k1 = SQRT (-k1);
-      k0 = ACOS (k0 / (k1 * k1 * k1)) / (JBFLOAT) 3.;
-      k1 *= (JBFLOAT) 2.;
-      k2 = k1 * COS (k0) - a;
-      if (k2 < x1 || k2 > x2)
-        {
-          k2 = k1 * COS (k0 + (JBFLOAT) 2. * JBM_PI / (JBFLOAT) 3.) - a;
-          if (k2 < x1 || k2 > x2)
-            k2 = k1 * COS (k0 - (JBFLOAT) 2. * JBM_PI / (JBFLOAT) 3.) - a;
-        }
-    }
-  else
-    {
-      k1 = SQRT (k2);
-      k2 = k0 + k1;
-      k2 = CBRT (k2);
-      k0 -= k1;
-      k2 += CBRT (k0) - a;
-    }
-  return k2;
-}
-
-/**
- * Function to calculate the solution of a cubic equation in an interval
- * \f$\left[x_1,x_2\right]\f$ in the form \f$a\,x^3+b\,x^2+c\,x+d=0\f$
- * (JBFLOAT).
- *
- * \return solution value.
- */
-static inline JBFLOAT
-jbm_solve_cubic (const JBFLOAT a,
-                 ///< 3rd order coefficient of the equation.
-                 const JBFLOAT b,
-                 ///< 2nd order coefficient of the equation.
-                 const JBFLOAT c,
-                 ///< 1st order coefficient of the equation.
-                 const JBFLOAT d,
-                 ///< 0th order coefficient of the equation.
-                 const JBFLOAT x1,
-                 ///< left limit of the solution interval.
-                 const JBFLOAT x2)
-                 ///< right limit of the solution interval.
-{
-  if (jbm_small (a))
-    return jbm_solve_quadratic (b, c, d, x1, x2);
-  return jbm_solve_cubic_reduced (b / a, c / a, d / a, x1, x2);
-}
-
-/**
- * Function to calculate the total (1st order upwind) flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=0\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_total (const JBFLOAT d1 __attribute__((unused)),
-///< 1st flux limiter function parameter.
-                        const JBFLOAT d2 __attribute__((unused)))
-///< 2nd flux limiter function parameter.
-{
-  return (JBFLOAT) 0.;
-}
-
-/**
- * Function to calculate the null (2nd order upwind) flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=1\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_null (const JBFLOAT d1 __attribute__((unused)),
-                       ///< 1st flux limiter function parameter.
-                       const JBFLOAT d2 __attribute__((unused)))
-///< 2nd flux limiter function parameter.
-{
-  return (JBFLOAT) 1.;
-}
-
-/**
- * Function to calculate the centred (2nd order centred) flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\frac{d_1}{d_2}\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_centred (const JBFLOAT d1,
-                          ///< 1st flux limiter function parameter.
-                          const JBFLOAT d2)
-                          ///< 2nd flux limiter function parameter.
-{
-  if (jbm_small (d2))
-    return (JBFLOAT) 0.;
-  return d1 / d2;
-}
-
-/**
- * Function to calculate the superbee flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(1,\,\frac{2\,d_1}{d_2}\right),\,
- * \min\left(2,\,\frac{d_1}{d_2}\right)\right]\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_superbee (const JBFLOAT d1,
-                           ///< 1st flux limiter function parameter.
-                           const JBFLOAT d2)
-                           ///< 2nd flux limiter function parameter.
-{
-  JBFLOAT r;
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  r = d1 / d2;
-  return FMAX (FMIN (r + r, (JBFLOAT) 1.), FMIN (r, (JBFLOAT) 2.));
-}
-
-/**
- * Function to calculate the minmod flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(1,\,\frac{d_1}{d_2}\right)\right]\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_minmod (const JBFLOAT d1,
-                         ///< 1st flux limiter function parameter.
-                         const JBFLOAT d2)
-                         ///< 2nd flux limiter function parameter.
-{
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  return FMIN (d1 / d2, (JBFLOAT) 1.);
-}
-
-/**
- * Function to calculate the van Leer flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \frac{\frac{d_1}{d_2}+\left|\frac{d_1}{d_2}\right|}
- * {1+\left|\frac{d_1}{d_2}\right|}\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_VanLeer (const JBFLOAT d1,
-                          ///< 1st flux limiter function parameter.
-                          const JBFLOAT d2)
-                          ///< 2nd flux limiter function parameter.
-{
-  JBFLOAT r, k;
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  r = d1 / d2;
-  k = FABS (r);
-  return (r + k) / ((JBFLOAT) 1. + k);
-}
-
-/**
- * Function to calculate the van Albada flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\frac{\frac{d_1}{d_2}+\frac{d_1^2}{d_2^2}}
- * {1+\frac{d_1^2}{d_2^2}}\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_VanAlbada (const JBFLOAT d1,
-                            ///< 1st flux limiter function parameter.
-                            const JBFLOAT d2)
-                            ///< 2nd flux limiter function parameter.
-{
-  JBFLOAT r, k;
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  r = d1 / d2;
-  k = r * r;
-  return (r + k) / ((JBFLOAT) 1. + k);
-}
-
-/**
- * Function to calculate the minsuper flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(2,\,\frac{d_1}{d_2}\right)\right]\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_minsuper (const JBFLOAT d1,
-                           ///< 1st flux limiter function parameter.
-                           const JBFLOAT d2)
-                           ///< 2nd flux limiter function parameter.
-{
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  return FMIN (d1 / d2, (JBFLOAT) 2.);
-}
-
-/**
- * Function to calculate the supermin flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(1,\,\frac{2\,d_1}{d_2}\right)\right]\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_supermin (const JBFLOAT d1,
-                           ///< 1st flux limiter function parameter.
-                           const JBFLOAT d2)
-                           ///< 2nd flux limiter function parameter.
-{
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  return FMIN (jbm_fdbl (d1 / d2), (JBFLOAT) 1.);
-}
-
-/**
- * Function to calculate the monotonized central flux limiter:
- * \f\[\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(2,\,\frac{1+\frac{d_1}{d_2}}{2},\,\frac{2\,d_1}{d_2}\right)
- * \right]\f\] (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_monotonized_central (const JBFLOAT d1,
-                                      ///< 1st flux limiter function parameter.
-                                      const JBFLOAT d2)
-                                      ///< 2nd flux limiter function parameter.
-{
-  JBFLOAT k;
-  if (d1 * d2 <= JBM_EPSILON)
-    return (JBFLOAT) 0.;
-  k = d1 / d2;
-  if (k >= (JBFLOAT) 3.)
-    return (JBFLOAT) 2.;
-  if (k <= (JBFLOAT) 1. / (JBFLOAT) 3.)
-    return k + k;
-  return (JBFLOAT) 0.5 *(k + (JBFLOAT) 1.);
-}
-
-/**
- * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter_mean (const JBFLOAT d1,
-                       ///< 1st flux limiter function parameter.
-                       const JBFLOAT d2)
-                       ///< 2nd flux limiter function parameter.
-{
-  if (jbm_small (d2))
-    return (JBFLOAT) 0.;
-  return (JBFLOAT) 0.5 *(d1 / d2 + (JBFLOAT) 1.);
-}
-
-/**
- * Function to do a flux limiter function (JBFLOAT).
- *
- * \return flux limiter function value.
- */
-static inline JBFLOAT
-jbm_flux_limiter (const JBFLOAT d1,
-                  ///< 1st flux limiter function parameter.
-                  const JBFLOAT d2,
-                  ///< 2nd flux limiter function parameter.
-                  unsigned int type)
-                  ///< type of flux limiter function.
-{
-  switch (type)
-    {
-    case JBM_FLUX_LIMITER_TYPE_TOTAL:
-      return jbm_flux_limiter_total (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_NULL:
-      return jbm_flux_limiter_null (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_CENTRED:
-      return jbm_flux_limiter_centred (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_SUPERBEE:
-      return jbm_flux_limiter_superbee (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_MINMOD:
-      return jbm_flux_limiter_minmod (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_VAN_LEER:
-      return jbm_flux_limiter_VanLeer (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_VAN_ALBADA:
-      return jbm_flux_limiter_VanAlbada (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_MINSUPER:
-      return jbm_flux_limiter_minsuper (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_SUPERMIN:
-      return jbm_flux_limiter_supermin (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL:
-      return jbm_flux_limiter_monotonized_central (d1, d2);
-    }
-  return jbm_flux_limiter_mean (d1, d2);
-}
-
-/**
- * Function to approximate an integral of a function with the Gauss method
- * defined in an interval (JBFLOAT).
- *
- * The coefficients are:\n
- * - 1 point (2nd order):\n
- * \f$a_0=2,\quad b_0=0\f$\n
- * - 3 points (6th order):\n
- * \f$a_0=\frac{8}{9},\quad b_0=0,\f$\n
- * \f$a_1=\frac{5}{9},\quad b_1=\sqrt{\frac{3}{5}},\f$\n
- * - 5 points (10th order):\n
- * \f$a_0=\frac{128}{225},\quad b_0=0,\f$\n
- * \f$a_1=\frac{15\,\sqrt{70}-21}{50\,\sqrt{70}-200},\quad
- * b_1=\sqrt{\frac{35-\sqrt{280}}{63}},\f$\n
- * \f$a_2=\frac{15\,\sqrt{70}+21}{50\,\sqrt{70}+200},\quad
- * b_2=\sqrt{\frac{35+\sqrt{280}}{63}},\f$\n
- * - 7 points (14th order):\n
- * \f\[b_0=0,\f\]
- * \f\[b_1=\sqrt{\frac{7}{13}-\sqrt{\frac{336}{1859}}\,\cos\left[\frac{1}{3}
- *   \,acos\left(\sqrt{\frac{539}{83349}}\right)\right]},\f\]
- * \f\[b_2=\sqrt{\frac{7}{13}+\sqrt{\frac{336}{1859}}\,\cos\left\{\frac{1}{3}
- *   \,acos\left[\frac{1}{3}\,\left(\pi+\sqrt{\frac{539}{83349}}\right)\right]
- *   \right\}},\f\]
- * \f\[b_3=\sqrt{\frac{7}{13}+\sqrt{\frac{336}{1859}}\,\cos\left\{\frac{1}{3}
- *   \,acos\left[\frac{1}{3}\,\left(\pi-\sqrt{\frac{539}{83349}}\right)\right]
- *   \right\}},\f\]
- * \f\[a_3=\frac{1}{b_3^2}\,\frac{\frac{1}{7}-y_1\,\frac{1}{5}
- *   -y_2\,\left(\frac{1}{5}-y_1\,\frac{1}{3}\right)}
- *   {\left(y_3-y_2\right)\,\left(y_3-y_1\right)},\f\]
- * \f\[a_2=\frac{1}{b_2^2}\,\frac{\frac{1}{5}-y_1\,\frac{1}{3}
- *   -b_3\,\left(y_3-y_1\right)}{y_2-y_1},\f\]
- * \f\[a_1=\frac{1}{b_1^2}\,\left(\frac{1}{3}-b_2-b_3\right),\f\]
- * \f\[a_0=0\f\]
- *
- * \return integral value.
- */
-static inline JBFLOAT
-jbm_integral (JBFLOAT (*f) (JBFLOAT),
-              ///< pointer to the function to integrate.
-              const JBFLOAT x1, ///< left limit of the interval.
-              const JBFLOAT x2) ///< right limit of the interval.
-{
-  const JBFLOAT a[JBM_INTEGRAL_GAUSS_N] = { JBM_INTEGRAL_GAUSS_A (JBFLOAT) };
-  const JBFLOAT b[JBM_INTEGRAL_GAUSS_N] = { JBM_INTEGRAL_GAUSS_B (JBFLOAT) };
-  JBFLOAT k, x, dx;
-#if JBM_INTEGRAL_GAUSS_N > 1
-  JBFLOAT k2;
-  unsigned int i;
-#endif
-  dx = (JBFLOAT) 0.5 *(x2 - x1);
-  x = (JBFLOAT) 0.5 *(x1 + x2);
-  k = a[0] * f (x);
-#if JBM_INTEGRAL_GAUSS_N > 1
-  for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
-    {
-      k2 = b[i] * dx;
-      k += a[i] * (f (x - k2) + f (x + k2));
-    }
-#endif
-  return k * dx;
-}
-
-/**
- * Function to check small JBDOUBLE numbers.
- *
- * \return 1 on small number, 0 otherwise.
- */
-static inline int
-jbm_smalll (const JBDOUBLE x)   ///< JBDOUBLE number.
-{
-  if (FABSL (x) < JBM_EPSILONL)
-    return 1;
-  return 0;
-}
-
-/**
- * Function to calculate the number with the lower module in the [a, b]
- * interval (JBDOUBLE arguments).
- * \f$\mathrm{modmin}(a, b)=\left\{\begin{array}{lc}
- * 0, & a\cdot b\le 0;\\
- * a, & a,b\ne 0,\;|a|<|b|;\\
- * b, & a,b\ne 0,\;|a|\ge|b|;
- * \end{array}\right.\f$.
- *
- * \return modmin JBDOUBLE number.
- */
-static inline JBDOUBLE
-jbm_fmodminl (const JBDOUBLE a, ///< 1st JBDOUBLE number.
-              const JBDOUBLE b) ///< 2nd JBDOUBLE number.
-{
-  return JBM_FMODMINL (a, b);
-}
-
-/**
- * Function to calculate the double of a JBDOUBLE number.
- *
- * \return JBDOUBLE double.
- */
-static inline JBDOUBLE
-jbm_fdbll (const JBDOUBLE x)    ///< JBDOUBLE number.
-{
-  return JBM_DBL (x);
-}
-
-/**
- * Function to calculate the square of a JBDOUBLE number.
- *
- * \return JBDOUBLE square.
- */
-static inline JBDOUBLE
-jbm_fsqrl (const JBDOUBLE x)    ///< JBDOUBLE number.
-{
-  return JBM_SQR (x);
-}
-
-/**
- * Function to interchange 2 JBDOUBLE numbers.
- */
-static inline void
-jbm_fchangel (JBDOUBLE *restrict a,     ///< 1st JBDOUBLE number pointer.
-              JBDOUBLE *restrict b)     ///< 2nd JBDOUBLE number pointer.
-{
-  JBDOUBLE c;
-  JB_CHANGE (*a, *b, c);
-}
-
-/**
- * Function to perform an extrapolation between 2 2D points (JBDOUBLE).
- *
- * \return y-coordinate of the extrapolated point.
- */
-static inline JBDOUBLE
-jbm_extrapolatel (const JBDOUBLE x,
-                  ///< x-coordinate of the extrapolated point.
-                  const JBDOUBLE x1,    ///< x-coordinate of the 1st point.
-                  const JBDOUBLE x2,    ///< x-coordinate of the 2nd point.
-                  const JBDOUBLE y1,    ///< y-coordinate of the 1st point.
-                  const JBDOUBLE y2)    ///< y-coordinate of the 2nd point.
-{
-  return JBM_EXTRAPOLATE (x, x1, x2, y1, y2);
-}
-
-/**
- * Function to perform an interpolation (the result is bounded) between 2 2D
- * points (JBDOUBLE).
- *
- * \return y-coordinate of the interpolated point.
- */
-static inline JBDOUBLE
-jbm_interpolatel (const JBDOUBLE x,
-                  ///< x-coordinate of the interpolated point.
-                  const JBDOUBLE x1,    ///< x-coordinate of the 1st point.
-                  const JBDOUBLE x2,    ///< x-coordinate of the 2nd point.
-                  const JBDOUBLE y1,    ///< y-coordinate of the 1st point.
-                  const JBDOUBLE y2)    ///< y-coordinate of the 2nd point.
-{
-  if (x <= x1)
-    return y1;
-  if (x >= x2)
-    return y2;
-  return jbm_extrapolatel (x, x1, x2, y1, y2);
-}
-
-/**
- * Function to calculate the length of a 2D segment (JBDOUBLE).
- *
- * \return segment length.
- */
-static inline JBDOUBLE
-jbm_v2_lengthl (const JBDOUBLE x1,
-///< x-coordinate of the 1st point defining the segment.
-                const JBDOUBLE y1,
-///< y-coordinate of the 1st point defining the segment.
-                const JBDOUBLE x2,
-///< x-coordinate of the 2nd point defining the segment.
-                const JBDOUBLE y2)
-///< y-coordinate of the 2nd point defining the segment.
-{
-  return HYPOTL (x2 - x1, y2 - y1);
-}
-
-/**
- * Function to calculate the length of a 3D segment (JBDOUBLE).
- *
- * \return segment length.
- */
-static inline JBDOUBLE
-jbm_v3_lengthl (const JBDOUBLE x1,
-///< x-coordinate of the 1st point defining the segment.
-                const JBDOUBLE y1,
-///< y-coordinate of the 1st point defining the segment.
-                const JBDOUBLE z1,
-///< z-coordinate of the 1st point defining the segment.
-                const JBDOUBLE x2,
-///< x-coordinate of the 2nd point defining the segment.
-                const JBDOUBLE y2,
-///< y-coordinate of the 2nd point defining the segment.
-                const JBDOUBLE z2)
-///< z-coordinate of the 2nd point defining the segment.
-{
-  return HYPOTL (HYPOTL (x2 - x1, y2 - y1), z2 - z1);
-}
-
-/**
- * Function to calculate a 1st order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_1l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * p[1];
-}
-
-/**
- * Function to calculate a 2nd order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_2l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_1l (x, p + 1);
-}
-
-/**
- * Function to calculate a 3rd order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_3l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_2l (x, p + 1);
-}
-
-/**
- * Function to calculate a 4th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_4l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_3l (x, p + 1);
-}
-
-/**
- * Function to calculate a 5th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_5l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_4l (x, p + 1);
-}
-
-/**
- * Function to calculate a 6th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_6l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_5l (x, p + 1);
-}
-
-/**
- * Function to calculate a 7th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_7l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_6l (x, p + 1);
-}
-
-/**
- * Function to calculate a 8th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_8l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_7l (x, p + 1);
-}
-
-/**
- * Function to calculate a 9th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_9l (const JBDOUBLE x,    ///< variable.
-                   const JBDOUBLE *p)   ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_8l (x, p + 1);
-}
-
-/**
- * Function to calculate a 10th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_10l (const JBDOUBLE x,   ///< variable.
-                    const JBDOUBLE *p)  ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_9l (x, p + 1);
-}
-
-/**
- * Function to calculate a 11th order polynomial (JBDOUBLE).
- *
- * \return polynomial value.
- */
-static inline JBDOUBLE
-jbm_polynomial_11l (const JBDOUBLE x,   ///< variable.
-                    const JBDOUBLE *p)  ///< array of coefficients.
-{
-  return p[0] + x * jbm_polynomial_10l (x, p + 1);
-}
-
-/**
- * Function to calculate the solution of a reduced quadratic equation in
- * an interval \f$\left[x_1,x_2\right]\f$ in the form \f$x^2+a\,x+b=0\f$
- * (JBDOUBLE).
- *
- * \return solution value.
- */
-static inline JBDOUBLE
-jbm_solve_quadratic_reducedl (JBDOUBLE a,
-                              ///< 1st order coefficient of the equation.
-                              JBDOUBLE b,
-                              ///< 0th order coefficient of the equation.
-                              const JBDOUBLE x1,
-                              ///< left limit of the solution interval.
-                              const JBDOUBLE x2)
-                              ///< right limit of the solution interval.
-{
-  JBDOUBLE k;
-  a *= (JBDOUBLE) - 0.5;
-  b = SQRTL (a * a - b);
-  k = a + b;
-  if (k < x1 || k > x2)
-    k = a - b;
-  return k;
-}
-
-/**
- * Function to calculate the solution of a quadratic equation in an interval
- * \f$\left[x_1,x_2\right]\f$ in the form \f$a\,x^2+b\,x+c=0\f$
- * (JBDOUBLE).
- *
- * \return solution value.
- */
-static inline JBDOUBLE
-jbm_solve_quadraticl (const JBDOUBLE a,
-                      ///< 2nd order coefficient of the equation.
-                      const JBDOUBLE b,
-                      ///< 1st order coefficient of the equation.
-                      const JBDOUBLE c,
-                      ///< 0th order coefficient of the equation.
-                      const JBDOUBLE x1,
-                      ///< left limit of the solution interval.
-                      const JBDOUBLE x2)
-                     ///< right limit of the solution interval.
-{
-  if (jbm_smalll (a))
-    return -c / b;
-  return jbm_solve_quadratic_reducedl (b / a, c / a, x1, x2);
-}
-
-/**
- * Function to calculate the solution of a reduced cubic equation in an interval
- * \f$\left[x_1,x_2\right]\f$ in the form \f$x^3+a\,x^2+b\,x+c=0\f$
- * (JBDOUBLE).
- *
- * \return solution value.
- */
-static inline JBDOUBLE
-jbm_solve_cubic_reducedl (JBDOUBLE a,
-                          ///< 2nd order coefficient of the equation.
-                          const JBDOUBLE b,
-                          ///< 1st order coefficient of the equation.
-                          const JBDOUBLE c,
-                          ///< 0th order coefficient of the equation.
-                          const JBDOUBLE x1,
-                          ///< left limit of the solution interval.
-                          const JBDOUBLE x2)
-                          ///< right limit of the solution interval.
-{
-  JBDOUBLE k0, k1, k2;
-  a /= (JBDOUBLE) 3.;
-  k0 = a * a;
-  k1 = b / (JBDOUBLE) 3. - k0;
-  k0 = (b * a - c) / (JBDOUBLE) 2. - a * k0;
-  k2 = k1 * k1 * k1 + k0 * k0;
-  if (k2 < (JBDOUBLE) 0.)
-    {
-      k1 = SQRTL (-k1);
-      k0 = ACOSL (k0 / (k1 * k1 * k1)) / (JBDOUBLE) 3.;
-      k1 *= (JBDOUBLE) 2.;
-      k2 = k1 * COSL (k0) - a;
-      if (k2 < x1 || k2 > x2)
-        {
-          k2 = k1 * COSL (k0 + (JBDOUBLE) 2. * JBM_PIL / (JBDOUBLE) 3.) - a;
-          if (k2 < x1 || k2 > x2)
-            k2 = k1 * COSL (k0 - (JBDOUBLE) 2. * JBM_PIL / (JBDOUBLE) 3.) - a;
-        }
-    }
-  else
-    {
-      k1 = SQRTL (k2);
-      k2 = k0 + k1;
-      k2 = CBRTL (k2);
-      k0 -= k1;
-      k2 += CBRTL (k0) - a;
-    }
-  return k2;
-}
-
-/**
- * Function to calculate the solution of a cubic equation in an interval
- * \f$\left[x_1,x_2\right]\f$ in the form \f$a\,x^3+b\,x^2+c\,x+d=0\f$
- * (JBDOUBLE).
- *
- * \return solution value.
- */
-static inline JBDOUBLE
-jbm_solve_cubicl (const JBDOUBLE a,
-                  ///< 3rd order coefficient of the equation.
-                  const JBDOUBLE b,
-                  ///< 2nd order coefficient of the equation.
-                  const JBDOUBLE c,
-                  ///< 1st order coefficient of the equation.
-                  const JBDOUBLE d,
-                  ///< 0th order coefficient of the equation.
-                  const JBDOUBLE x1,
-                  ///< left limit of the solution interval.
-                  const JBDOUBLE x2)
-                  ///< right limit of the solution interval.
-{
-  if (jbm_smalll (a))
-    return jbm_solve_quadraticl (b, c, d, x1, x2);
-  return jbm_solve_cubic_reducedl (b / a, c / a, d / a, x1, x2);
-}
-
-/**
- * Function to calculate the total (1st order upwind) flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=0\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_totall (const JBDOUBLE d1 __attribute__((unused)),
-                         ///< 1st flux limiter function parameter.
-                         const JBDOUBLE d2 __attribute__((unused)))
-  ///< 2nd flux limiter function parameter.
-{
-  return (JBDOUBLE) 0.;
-}
-
-/**
- * Function to calculate the null (2nd order upwind) flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=1\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_nulll (const JBDOUBLE d1 __attribute__((unused)),
-                        ///< 1st flux limiter function parameter.
-                        const JBDOUBLE d2 __attribute__((unused)))
-  ///< 2nd flux limiter function parameter.
-{
-  return (JBDOUBLE) 1.;
-}
-
-/**
- * Function to calculate the centred (2nd order centred) flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\frac{d_1}{d_2}\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_centredl (const JBDOUBLE d1,
-                           ///< 1st flux limiter function parameter.
-                           const JBDOUBLE d2)
-                           ///< 2nd flux limiter function parameter.
-{
-  if (jbm_smalll (d2))
-    return (JBDOUBLE) 0.;
-  return d1 / d2;
-}
-
-/**
- * Function to calculate the superbee flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(1,\,\frac{2\,d_1}{d_2}\right),\,
- * \min\left(2,\,\frac{d_1}{d_2}\right)\right]\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_superbeel (const JBDOUBLE d1,
-                            ///< 1st flux limiter function parameter.
-                            const JBDOUBLE d2)
-                            ///< 2nd flux limiter function parameter.
-{
-  JBDOUBLE r;
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  r = d1 / d2;
-  return FMAXL (FMINL (r + r, (JBDOUBLE) 1.), FMINL (r, (JBDOUBLE) 2.));
-}
-
-/**
- * Function to calculate the minmod flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(1,\,\frac{d_1}{d_2}\right)\right]\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_minmodl (const JBDOUBLE d1,
-                          ///< 1st flux limiter function parameter.
-                          const JBDOUBLE d2)
-                          ///< 2nd flux limiter function parameter.
-{
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  return FMINL (d1 / d2, (JBDOUBLE) 1.);
-}
-
-/**
- * Function to calculate the van Leer flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \frac{\frac{d_1}{d_2}+\left|\frac{d_1}{d_2}\right|}
- * {1+\left|\frac{d_1}{d_2}\right|}\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_VanLeerl (const JBDOUBLE d1,
-                           ///< 1st flux limiter function parameter.
-                           const JBDOUBLE d2)
-                           ///< 2nd flux limiter function parameter.
-{
-  JBDOUBLE r, k;
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  r = d1 / d2;
-  k = FABSL (r);
-  return (r + k) / ((JBDOUBLE) 1. + k);
-}
-
-/**
- * Function to calculate the van Albada flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\frac{\frac{d_1}{d_2}+\frac{d_1^2}{d_2^2}}
- * {1+\frac{d_1^2}{d_2^2}}\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_VanAlbadal (const JBDOUBLE d1,
-                             ///< 1st flux limiter function parameter.
-                             const JBDOUBLE d2)
-                             ///< 2nd flux limiter function parameter.
-{
-  JBDOUBLE r, k;
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  r = d1 / d2;
-  k = r * r;
-  return (r + k) / ((JBDOUBLE) 1. + k);
-}
-
-/**
- * Function to calculate the minsuper flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(2,\,\frac{d_1}{d_2}\right)\right]\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_minsuperl (const JBDOUBLE d1,
-                            ///< 1st flux limiter function parameter.
-                            const JBDOUBLE d2)
-                            ///< 2nd flux limiter function parameter.
-{
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  return FMINL (d1 / d2, (JBDOUBLE) 2.);
-}
-
-/**
- * Function to calculate the supermin flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(1,\,\frac{2\,d_1}{d_2}\right)\right]\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_superminl (const JBDOUBLE d1,
-                            ///< 1st flux limiter function parameter.
-                            const JBDOUBLE d2)
-                            ///< 2nd flux limiter function parameter.
-{
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  return FMINL (jbm_fdbll (d1 / d2), (JBDOUBLE) 1.);
-}
-
-/**
- * Function to calculate the monotonized central flux limiter:
- * \f\[\psi\left(d_1,\,d_2\right)=\max\left[0,\,
- * \min\left(2,\,\frac{1+\frac{d_1}{d_2}}{2},\,\frac{2\,d_1}{d_2}\right)
- * \right]\f\] (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_monotonized_centrall (const JBDOUBLE d1,
-                                       ///< 1st flux limiter function parameter.
-                                       const JBDOUBLE d2)
-                                       ///< 2nd flux limiter function parameter.
-{
-  JBDOUBLE k;
-  if (d1 * d2 <= JBM_EPSILONL)
-    return (JBDOUBLE) 0.;
-  k = d1 / d2;
-  if (k >= (JBDOUBLE) 3.)
-    return (JBDOUBLE) 2.;
-  if (k <= (JBDOUBLE) 1. / (JBDOUBLE) 3.)
-    return k + k;
-  return (JBDOUBLE) 0.5 *(k + (JBDOUBLE) 1.);
-}
-
-/**
- * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiter_meanl (const JBDOUBLE d1,
-                        ///< 1st flux limiter function parameter.
-                        const JBDOUBLE d2)
-                        ///< 2nd flux limiter function parameter.
-{
-  if (jbm_smalll (d2))
-    return (JBDOUBLE) 0.;
-  return (JBDOUBLE) 0.5 *(d1 / d2 + (JBDOUBLE) 1.);
-}
-
-/**
- * Function to do a flux limiter function (JBDOUBLE).
- *
- * \return flux limiter function value.
- */
-static inline JBDOUBLE
-jbm_flux_limiterl (const JBDOUBLE d1,
-                   ///< 1st flux limiter function parameter.
-                   const JBDOUBLE d2,
-                   ///< 2nd flux limiter function parameter.
-                   unsigned int type)
-                  ///< type of flux limiter function.
-{
-  switch (type)
-    {
-    case JBM_FLUX_LIMITER_TYPE_TOTAL:
-      return jbm_flux_limiter_totall (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_NULL:
-      return jbm_flux_limiter_nulll (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_CENTRED:
-      return jbm_flux_limiter_centredl (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_SUPERBEE:
-      return jbm_flux_limiter_superbeel (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_MINMOD:
-      return jbm_flux_limiter_minmodl (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_VAN_LEER:
-      return jbm_flux_limiter_VanLeerl (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_VAN_ALBADA:
-      return jbm_flux_limiter_VanAlbadal (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_MINSUPER:
-      return jbm_flux_limiter_minsuperl (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_SUPERMIN:
-      return jbm_flux_limiter_superminl (d1, d2);
-    case JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL:
-      return jbm_flux_limiter_monotonized_centrall (d1, d2);
-    }
-  return jbm_flux_limiter_meanl (d1, d2);
-}
-
-/**
- * Function to approximate an integral of a function with the Gauss method
- * defined in an interval (JBDOUBLE).
- *
- * The coefficients are:\n
- * - 1 point (2nd order):\n
- * \f$a_0=2,\quad b_0=0\f$\n
- * - 3 points (6th order):\n
- * \f$a_0=\frac{8}{9},\quad b_0=0,\f$\n
- * \f$a_1=\frac{5}{9},\quad b_1=\sqrt{\frac{3}{5}},\f$\n
- * - 5 points (10th order):\n
- * \f$a_0=\frac{128}{225},\quad b_0=0,\f$\n
- * \f$a_1=\frac{15\,\sqrt{70}-21}{50\,\sqrt{70}-200},\quad
- * b_1=\sqrt{\frac{35-\sqrt{280}}{63}},\f$\n
- * \f$a_2=\frac{15\,\sqrt{70}+21}{50\,\sqrt{70}+200},\quad
- * b_2=\sqrt{\frac{35+\sqrt{280}}{63}},\f$\n
- * - 7 points (14th order):\n
- * \f\[b_0=0,\f\]
- * \f\[b_1=\sqrt{\frac{7}{13}-\sqrt{\frac{336}{1859}}\,\cos\left[\frac{1}{3}
- *   \,acos\left(\sqrt{\frac{539}{83349}}\right)\right]},\f\]
- * \f\[b_2=\sqrt{\frac{7}{13}+\sqrt{\frac{336}{1859}}\,\cos\left\{\frac{1}{3}
- *   \,acos\left[\frac{1}{3}\,\left(\pi+\sqrt{\frac{539}{83349}}\right)\right]
- *   \right\}},\f\]
- * \f\[b_3=\sqrt{\frac{7}{13}+\sqrt{\frac{336}{1859}}\,\cos\left\{\frac{1}{3}
- *   \,acos\left[\frac{1}{3}\,\left(\pi-\sqrt{\frac{539}{83349}}\right)\right]
- *   \right\}},\f\]
- * \f\[a_3=\frac{1}{b_3^2}\,\frac{\frac{1}{7}-y_1\,\frac{1}{5}
- *   -y_2\,\left(\frac{1}{5}-y_1\,\frac{1}{3}\right)}
- *   {\left(y_3-y_2\right)\,\left(y_3-y_1\right)},\f\]
- * \f\[a_2=\frac{1}{b_2^2}\,\frac{\frac{1}{5}-y_1\,\frac{1}{3}
- *   -b_3\,\left(y_3-y_1\right)}{y_2-y_1},\f\]
- * \f\[a_1=\frac{1}{b_1^2}\,\left(\frac{1}{3}-b_2-b_3\right),\f\]
- * \f\[a_0=0\f\]
- *
- * \return integral value.
- */
-static inline JBDOUBLE
-jbm_integrall (JBDOUBLE (*f) (JBDOUBLE),
-               ///< pointer to the function to integrate.
-               const JBDOUBLE x1,       ///< left limit of the interval.
-               const JBDOUBLE x2)       ///< right limit of the interval.
-{
-  const JBDOUBLE a[JBM_INTEGRAL_GAUSS_N] = { JBM_INTEGRAL_GAUSS_A (JBDOUBLE) };
-  const JBDOUBLE b[JBM_INTEGRAL_GAUSS_N] = { JBM_INTEGRAL_GAUSS_B (JBDOUBLE) };
-  JBDOUBLE k, x, dx;
-#if JBM_INTEGRAL_GAUSS_N > 1
-  JBDOUBLE k2;
-  unsigned int i;
-#endif
-  dx = (JBDOUBLE) 0.5 *(x2 - x1);
-  x = (JBDOUBLE) 0.5 *(x1 + x2);
-  k = a[0] * f (x);
-#if JBM_INTEGRAL_GAUSS_N > 1
-  for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
-    {
-      k2 = b[i] * dx;
-      k += a[i] * (f (x - k2) + f (x + k2));
-    }
-#endif
-  return k * dx;
-}
+#define JBM_T_CONCAT2(a, b, c) a##b##c
+#define JBM_T_CONCAT(a, b, c)  JBM_T_CONCAT2 (a, b, c)
+#define JBM_T_FN(name)         JBM_T_CONCAT (jbm_, name, JBM_T_SUF)
+
+#define JBM_T_TYPE    JBFLOAT
+#define JBM_T_SUF
+#define JBM_T_FABS    FABS
+#define JBM_T_FMAX    FMAX
+#define JBM_T_FMIN    FMIN
+#define JBM_T_SQRT    SQRT
+#define JBM_T_CBRT    CBRT
+#define JBM_T_COS     COS
+#define JBM_T_ACOS    ACOS
+#define JBM_T_HYPOT   HYPOT
+#define JBM_T_EPSILON JBM_EPSILON
+#define JBM_T_PI      JBM_PI
+#include "math_template.h"
+#undef JBM_T_TYPE
+#undef JBM_T_SUF
+#undef JBM_T_FABS
+#undef JBM_T_FMAX
+#undef JBM_T_FMIN
+#undef JBM_T_SQRT
+#undef JBM_T_CBRT
+#undef JBM_T_COS
+#undef JBM_T_ACOS
+#undef JBM_T_HYPOT
+#undef JBM_T_EPSILON
+#undef JBM_T_PI
+
+#define JBM_T_TYPE    JBDOUBLE
+#define JBM_T_SUF     l
+#define JBM_T_FABS    FABSL
+#define JBM_T_FMAX    FMAXL
+#define JBM_T_FMIN    FMINL
+#define JBM_T_SQRT    SQRTL
+#define JBM_T_CBRT    CBRTL
+#define JBM_T_COS     COSL
+#define JBM_T_ACOS    ACOSL
+#define JBM_T_HYPOT   HYPOTL
+#define JBM_T_EPSILON JBM_EPSILONL
+#define JBM_T_PI      JBM_PIL
+#include "math_template.h"
+#undef JBM_T_TYPE
+#undef JBM_T_SUF
+#undef JBM_T_FABS
+#undef JBM_T_FMAX
+#undef JBM_T_FMIN
+#undef JBM_T_SQRT
+#undef JBM_T_CBRT
+#undef JBM_T_COS
+#undef JBM_T_ACOS
+#undef JBM_T_HYPOT
+#undef JBM_T_EPSILON
+#undef JBM_T_PI
+
+#undef JBM_T_FN
+#undef JBM_T_CONCAT
+#undef JBM_T_CONCAT2
 
 #if !JBM_VECTORIZED
 
@@ -5229,7 +3910,7 @@ jbm_farray_reciprocal (JBMFarray *fr,   ///< result JBMFarray struct.
 #else
   unsigned int i;
   for (i = 0; i < n; ++i)
-    xr[i] = (JBFLOAT) 1. / xd[i];
+    xr[i] = (JBFLOAT) JBM_F128 (1.) / xd[i];
 #endif
 }
 
@@ -5983,18 +4664,18 @@ jbm_farray_integral (JBMFarray *restrict fx,
     }
   else
     {
-      I = (JBFLOAT) 0.;
+      I = (JBFLOAT) JBM_F128 (0.);
       xx = x + i;
       yy = y + i;
       y1 = jbm_extrapolate (x1, xx[0], xx[1], yy[0], yy[1]);
     }
   if (x2 < xx[1])
     {
-      I += (JBFLOAT) 0.5
+      I += (JBFLOAT) JBM_F128 (0.5)
         * (y1 + jbm_extrapolate (x2, xx[0], xx[1], yy[0], yy[1])) * (x2 - x1);
       goto exit1;
     }
-  I += (JBFLOAT) 0.5 *(y1 + yy[1]) * (xx[1] - x1);
+  I += (JBFLOAT) JBM_F128 (0.5) * (y1 + yy[1]) * (xx[1] - x1);
   if (++i == (int) last)
     {
       I += yy[1] * (x2 - xx[1]);
@@ -6003,12 +4684,12 @@ jbm_farray_integral (JBMFarray *restrict fx,
   while (++i < (int) last && x2 > xx[2])
     {
       ++xx, ++yy;
-      I += (JBFLOAT) 0.5 *(yy[0] + yy[1]) * (xx[1] - xx[0]);
+      I += (JBFLOAT) JBM_F128 (0.5) * (yy[0] + yy[1]) * (xx[1] - xx[0]);
     }
   if (i == (int) last)
     I += yy[2] * (x2 - xx[1]);
   else if (x2 < xx[2])
-    I += (JBFLOAT) 0.5
+    I += (JBFLOAT) JBM_F128 (0.5)
       * (yy[1] + jbm_extrapolate (x2, xx[1], xx[2], yy[1], yy[2]))
       * (x2 - xx[1]);
 exit1:
@@ -6033,7 +4714,7 @@ jbm_farray_mean_square_error (JBMFarray *fxa,
                               JBMFarray *fyr)
 ///< JBMFarray struct defining the y-coordinates of the 2nd tabular function.
 {
-  JBFLOAT k = (JBFLOAT) 0.;
+  JBFLOAT k = (JBFLOAT) JBM_F128 (0.);
   JBFLOAT *xa, *ya, *xr, *yr;
   unsigned int i, j, lastr, na;
   lastr = fxr->last;
@@ -6713,18 +5394,18 @@ jbm_darray_integral (JBMDarray *restrict fx,
     }
   else
     {
-      I = (JBDOUBLE) 0.;
+      I = (JBDOUBLE) JBM_F128 (0.);
       xx = x + i;
       yy = y + i;
       y1 = jbm_extrapolate (x1, xx[0], xx[1], yy[0], yy[1]);
     }
   if (x2 < xx[1])
     {
-      I += (JBDOUBLE) 0.5
+      I += (JBDOUBLE) JBM_F128 (0.5)
         * (y1 + jbm_extrapolate (x2, xx[0], xx[1], yy[0], yy[1])) * (x2 - x1);
       goto exit1;
     }
-  I += (JBDOUBLE) 0.5 *(y1 + yy[1]) * (xx[1] - x1);
+  I += (JBDOUBLE) JBM_F128 (0.5) * (y1 + yy[1]) * (xx[1] - x1);
   if (++i == (int) last)
     {
       I += yy[1] * (x2 - xx[1]);
@@ -6733,12 +5414,12 @@ jbm_darray_integral (JBMDarray *restrict fx,
   while (++i < (int) last && x2 > xx[2])
     {
       ++xx, ++yy;
-      I += (JBDOUBLE) 0.5 *(yy[0] + yy[1]) * (xx[1] - xx[0]);
+      I += (JBDOUBLE) JBM_F128 (0.5) * (yy[0] + yy[1]) * (xx[1] - xx[0]);
     }
   if (i == (int) last)
     I += yy[2] * (x2 - xx[1]);
   else if (x2 < xx[2])
-    I += (JBDOUBLE) 0.5
+    I += (JBDOUBLE) JBM_F128 (0.5)
       * (yy[1] + jbm_extrapolate (x2, xx[1], xx[2], yy[1], yy[2]))
       * (x2 - xx[1]);
 exit1:
@@ -6763,7 +5444,7 @@ jbm_darray_mean_square_error (JBMDarray *fxa,
                               JBMDarray *fyr)
 ///< JBMDarray struct defining the y-coordinates of the 2nd tabular function.
 {
-  JBDOUBLE k = (JBDOUBLE) 0.;
+  JBDOUBLE k = (JBDOUBLE) JBM_F128 (0.);
   JBDOUBLE *xa, *ya, *xr, *yr;
   unsigned int i, j, lastr, na;
   lastr = fxr->last;
@@ -7147,12 +5828,12 @@ jbm_matrix_solve_tridiagonal_zero (JBFLOAT *restrict C,
         H[i + 1] -= k * H[i];
       }
   if (jbm_small (D[i]))
-    H[i] = (JBFLOAT) 0.;
+    H[i] = (JBFLOAT) JBM_F128 (0.);
   else
     H[i] /= D[i];
   while (i--)
     if (jbm_small (D[i]))
-      H[i] = (JBFLOAT) 0.;
+      H[i] = (JBFLOAT) JBM_F128 (0.);
     else
       H[i] = (H[i] - E[i] * H[i + 1]) / D[i];
 }
@@ -7256,16 +5937,16 @@ jbm_matrix_solve_pentadiagonal_zero (JBFLOAT *restrict B,
       H[i + 1] -= k * H[i];
     }
   if (jbm_small (D[i + 1]))
-    H[i + 1] = (JBFLOAT) 0.;
+    H[i + 1] = (JBFLOAT) JBM_F128 (0.);
   else
     H[i + 1] /= D[i + 1];
   if (jbm_small (D[i]))
-    H[i] = (JBFLOAT) 0.;
+    H[i] = (JBFLOAT) JBM_F128 (0.);
   else
     H[i] = (H[i] - E[i] * H[i + 1]) / D[i];
   while (i--)
     if (jbm_small (D[i]))
-      H[i] = (JBFLOAT) 0.;
+      H[i] = (JBFLOAT) JBM_F128 (0.);
     else
       H[i] = (H[i] - E[i] * H[i + 1] - F[i] * H[i + 2]) / D[i];
 }
@@ -7294,7 +5975,7 @@ jbm_regression_linear (JBMFarray *fx,
 #else
   JBFLOAT sy, my, dy, sx, mx, dx;
   unsigned int i;
-  mx = my = (JBFLOAT) 0.;
+  mx = my = (JBFLOAT) JBM_F128 (0.);
   for (i = 0; i < n; ++i)
     {
       mx += x[i];
@@ -7302,7 +5983,7 @@ jbm_regression_linear (JBMFarray *fx,
     }
   mx /= (JBFLOAT) n;
   my /= (JBFLOAT) n;
-  sx = sy = (JBFLOAT) 0.;
+  sx = sy = (JBFLOAT) JBM_F128 (0.);
   if (i < n)
     {
       dx = x[i] - mx;
@@ -7374,10 +6055,10 @@ jbm_regression_polynomial (JBMFarray *fx,
 #endif
   n = m + 1;
   fyx = jbm_farray_new (n);
-  jbm_farray_set1 (fyx, (JBFLOAT) 0., n);
+  jbm_farray_set1 (fyx, (JBFLOAT) JBM_F128 (0.), n);
   n += m;
   fxx = jbm_farray_new (n);
-  jbm_farray_set1 (fxx, (JBFLOAT) 0., n);
+  jbm_farray_set1 (fxx, (JBFLOAT) JBM_F128 (0.), n);
   i = 0;
   n = fx->n;
   x = fx->x;
@@ -7402,7 +6083,7 @@ jbm_regression_polynomial (JBMFarray *fx,
     {
       for (; n4; --n4, i += 4)
         {
-          zx4 = _mm256_set1_pd ((double) (JBFLOAT) 1.);
+          zx4 = _mm256_set1_pd ((double) (JBFLOAT) JBM_F128 (1.));
           x4 = _mm256_load_pd (x + i);
           zy4 = y4 = _mm256_load_pd (y + i);
           for (j = 0; j <= m; ++j)
@@ -7438,7 +6119,7 @@ jbm_regression_polynomial (JBMFarray *fx,
     {
       for (; n2; --n2, i += 2)
         {
-          zx2 = _mm_set1_pd ((double) (JBFLOAT) 1.);
+          zx2 = _mm_set1_pd ((double) (JBFLOAT) JBM_F128 (1.));
           x2 = _mm_load_pd (x + i);
           zy2 = y2 = _mm_load_pd (y + i);
           for (j = 0; j <= m; ++j)
@@ -7470,7 +6151,7 @@ jbm_regression_polynomial (JBMFarray *fx,
 #endif
   for (; i < n; ++i)
     {
-      for (j = 0, zx = (JBFLOAT) 1., zy = y[i]; j <= m; ++j)
+      for (j = 0, zx = (JBFLOAT) JBM_F128 (1.), zy = y[i]; j <= m; ++j)
         {
           xx[j] += zx;
           yx[j] += zy;
@@ -7522,25 +6203,25 @@ jbm_regression_multilinear (JBFLOAT **restrict x,
           d = c + (m + 1) * j + k;
           xj = x[j];
           xk = x[k];
-          for (*d = (JBFLOAT) 0., i = (int) n; --i >= 0;)
+          for (*d = (JBFLOAT) JBM_F128 (0.), i = (int) n; --i >= 0;)
             *d += xj[i] * xk[i];
         }
       d = c + (m + 1) * j + m;
       xj = x[j];
       xk = x[0];
-      for (*d = (JBFLOAT) 0., i = (int) n; --i >= 0;)
+      for (*d = (JBFLOAT) JBM_F128 (0.), i = (int) n; --i >= 0;)
         *d += xj[i] * xk[i];
     }
   for (k = (int) m; --k > 0;)
     {
       d = c + k;
       xk = x[k];
-      for (*d = (JBFLOAT) 0., i = (int) n; --i >= 0;)
+      for (*d = (JBFLOAT) JBM_F128 (0.), i = (int) n; --i >= 0;)
         *d += xk[i];
     }
   d = c + m;
   xk = x[0];
-  for (*d = (JBFLOAT) 0., i = (int) n; --i >= 0;)
+  for (*d = (JBFLOAT) JBM_F128 (0.), i = (int) n; --i >= 0;)
     *d += xk[i];
   c[0] = n;
   for (j = (int) m; --j > 0;)
@@ -7604,14 +6285,15 @@ jbm_spline_cubic (JBFLOAT *restrict x,
   F = E + m - 1;
   H = F + m - 2;
   dx = x[1] - x[0];
-  B[0] = B[1] = D[3] = E[2] = E[3] = F[3] = H[1] = H[2] = H[3] = (JBFLOAT) 0.;
-  C[0] = C[1] = C[2] = (JBFLOAT) 1.;
-  F[1] = F[2] = -(JBFLOAT) 1.;
+  B[0] = B[1] = D[3] = E[2] = E[3] = F[3] = H[1] = H[2] = H[3] =
+    (JBFLOAT) JBM_F128 (0.);
+  C[0] = C[1] = C[2] = (JBFLOAT) JBM_F128 (1.);
+  F[1] = F[2] = -(JBFLOAT) JBM_F128 (1.);
   D[0] = dx;
   D[1] = D[0] + dx;
   D[2] = D[1] + dx;
   E[0] = D[0] * dx;
-  E[1] = (JBFLOAT) 3. *E[0];
+  E[1] = (JBFLOAT) JBM_F128 (3.) * E[0];
   F[0] = E[0] * dx;
   H[0] = y[1] - y[0];
   for (i = n - 1; --i > 0;)
@@ -7619,21 +6301,21 @@ jbm_spline_cubic (JBFLOAT *restrict x,
       j = 3 * i + 1;
       dx = x[i + 1] - x[i];
       B[j - 2] = D[j + 2] = F[j] = F[j + 1] = F[j + 2] = H[j + 1] = H[j + 2]
-        = (JBFLOAT) 0.;
-      B[j - 1] = B[j] = (JBFLOAT) 1.;
-      E[j + 1] = E[j + 2] = -(JBFLOAT) 1.;
+        = (JBFLOAT) JBM_F128 (0.);
+      B[j - 1] = B[j] = (JBFLOAT) JBM_F128 (1.);
+      E[j + 1] = E[j + 2] = -(JBFLOAT) JBM_F128 (1.);
       C[j - 1] = dx;
       C[j] = C[j - 1] + dx;
       C[j + 1] = C[j] + dx;
       D[j] = C[j - 1] * dx;
-      D[j + 1] = (JBFLOAT) 3. *D[j];
+      D[j + 1] = (JBFLOAT) JBM_F128 (3.) * D[j];
       E[j] = D[j] * dx;
       H[j] = y[i + 1] - y[i];
     }
   j = 3 * n - 2;
   dx = x[n] - x[n - 1];
-  B[j - 2] = B[j - 1] = C[j] = H[j + 1] = (JBFLOAT) 0.;
-  D[j + 1] = (JBFLOAT) 1.;
+  B[j - 2] = B[j - 1] = C[j] = H[j + 1] = (JBFLOAT) JBM_F128 (0.);
+  D[j + 1] = (JBFLOAT) JBM_F128 (1.);
   C[j - 1] = dx;
   D[j] = dx * dx;
   E[j] = D[j] * dx;
@@ -7671,7 +6353,7 @@ jbm_transversal_section_regions_sort (unsigned int i,   ///< level index.
   unsigned int nx[nj], na[nj];
   JBFLOAT t;
   int j, k;
-  t = (JBFLOAT) 0.5 *(zz[i] + zz[i + 1]);
+  t = (JBFLOAT) JBM_F128 (0.5) * (zz[i] + zz[i + 1]);
   for (j = nj; --j >= 0;)
     {
       na[j] = k = nk[j];
@@ -7887,7 +6569,7 @@ jbm_varray_mean_square_error (void *restrict xa,
 {
   JBFLOAT k, k2;
   int i, j;
-  k = (JBFLOAT) 0.;
+  k = (JBFLOAT) JBM_F128 (0.);
   for (i = 0; i <= na && *(JBFLOAT *) xa < *(JBFLOAT *) xr;
        ++i, xa = (char *) xa + sizea, fa = (char *) fa + sizea)
     k += jbm_fsqr (*(JBFLOAT *) fa - *(JBFLOAT *) fr);
@@ -8062,7 +6744,7 @@ jbm_varray_solve_tridiagonal_zero (void *restrict C,
         }
     }
   if (jbm_small (*DD))
-    *HH = (JBFLOAT) 0.;
+    *HH = (JBFLOAT) JBM_F128 (0.);
   else
     *HH /= *DD;
   while (--i > 0)
@@ -8075,7 +6757,7 @@ jbm_varray_solve_tridiagonal_zero (void *restrict C,
       H = (char *) H - size;
       HH = (JBFLOAT *) H;
       if (jbm_small (*DD))
-        *HH = (JBFLOAT) 0.;
+        *HH = (JBFLOAT) JBM_F128 (0.);
       else
         *HH = (*HH - k) / *DD;
     }
@@ -8150,7 +6832,7 @@ jbm_file_mean_square_error (char *namea,
   JBFLOAT k, xa, fa, xr1, fr1, xr2, fr2;
   int i, j, endr;
   endr = i = 0;
-  k = (JBFLOAT) 0.;
+  k = (JBFLOAT) JBM_F128 (0.);
   filea = fopen (namea, "r");
   if (!filea)
     goto exit_mse;
@@ -8204,7 +6886,7 @@ jbm_file_mean_square_error (char *namea,
     }
 exit_mse:
   if (i == 0)
-    return (JBFLOAT) 0.;
+    return (JBFLOAT) JBM_F128 (0.);
   return k / i;
 }
 
@@ -8605,7 +7287,7 @@ jbm_varray_mean_square_errorl (void *restrict xa,
 {
   JBDOUBLE k, k2;
   int i, j;
-  k = (JBDOUBLE) 0.;
+  k = (JBDOUBLE) JBM_F128 (0.);
   for (i = 0; i <= na && *(JBDOUBLE *) xa < *(JBDOUBLE *) xr;
        ++i, xa = (char *) xa + sizea, fa = (char *) fa + sizea)
     k += jbm_fsqr (*(JBDOUBLE *) fa - *(JBDOUBLE *) fr);
@@ -8774,7 +7456,7 @@ jbm_varray_solve_tridiagonal_zerol (void *restrict C,
         }
     }
   if (jbm_small (*DD))
-    *HH = (JBDOUBLE) 0.;
+    *HH = (JBDOUBLE) JBM_F128 (0.);
   else
     *HH /= *DD;
   while (--i > 0)
@@ -8787,7 +7469,7 @@ jbm_varray_solve_tridiagonal_zerol (void *restrict C,
       H = (char *) H - size;
       HH = (JBDOUBLE *) H;
       if (jbm_smalll (*DD))
-        *HH = (JBDOUBLE) 0.;
+        *HH = (JBDOUBLE) JBM_F128 (0.);
       else
         *HH = (*HH - k) / *DD;
     }
@@ -8822,7 +7504,7 @@ jbm_file_mean_square_errorl (char *namea,
   JBDOUBLE k, xa, fa, xr1, fr1, xr2, fr2;
   int i, j, endr;
   endr = i = 0;
-  k = (JBDOUBLE) 0.;
+  k = (JBDOUBLE) JBM_F128 (0.);
   filea = fopen (namea, "r");
   if (!filea)
     goto exit_mse;
@@ -8876,7 +7558,7 @@ jbm_file_mean_square_errorl (char *namea,
     }
 exit_mse:
   if (i == 0)
-    return (JBDOUBLE) 0.;
+    return (JBDOUBLE) JBM_F128 (0.);
   return k / i;
 }
 
@@ -8954,7 +7636,7 @@ jbm_rk_step_1_1_1_2_2 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
                        const JBFLOAT t, ///< time.
                        const JBFLOAT dt)        ///< step size.
 {
-  const JBFLOAT k = (JBFLOAT) 0.5;
+  const JBFLOAT k = (JBFLOAT) JBM_F128 (0.5);
   JBFLOAT u0_2[1];
   JBFLOAT u1_2;
   u0_2[0] = u0[0] + dt * u1;
@@ -8974,7 +7656,7 @@ jbm_rk_step_1_1_n_2_2 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
                        const JBFLOAT t, ///< time.
                        const JBFLOAT dt)        ///< step size.
 {
-  const JBFLOAT k = (JBFLOAT) 0.5;
+  const JBFLOAT k = (JBFLOAT) JBM_F128 (0.5);
   JBFLOAT u0_2[n];
   JBFLOAT kdt, tdt, u1_2;
   unsigned int i;
@@ -9003,9 +7685,12 @@ jbm_rk_step_1_1_1_3_3 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
   JBFLOAT u1_2, u1_3;
   u0_2[0] = u0[0] + dt * u1;
   f (t + dt, u0_2[0], &u1_2);
-  u0_3[0] = u0[0] + (JBFLOAT) 0.25 *dt * (u1 + u1_2);
-  f (t + (JBFLOAT) 0.5 * dt, u0_3[0], &u1_3);
-  u0[0] += (JBFLOAT) 1. / 6. * dt * (u1 + u1_2 + (JBFLOAT) 4. * u1_3);
+  u0_3[0] = u0[0] + (JBFLOAT) JBM_F128 (0.25) * dt * (u1 + u1_2);
+  f (t + (JBFLOAT) JBM_F128 (0.5) * dt, u0_3[0], &u1_3);
+  u0[0] +=
+    (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt * (u1 + u1_2 +
+                                                    (JBFLOAT) JBM_F128 (4.) *
+                                                    u1_3);
 }
 
 /**
@@ -9025,16 +7710,16 @@ jbm_rk_step_1_1_n_3_3 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
   JBFLOAT tdt, tdt12, kdt14, kdt16, u1_2, u1_3;
   unsigned int i;
   tdt = t + dt;
-  tdt12 = t + (JBFLOAT) 0.5 *dt;
-  kdt14 = (JBFLOAT) 0.25 *dt;
-  kdt16 = (JBFLOAT) 1. / 6. * dt;
+  tdt12 = t + (JBFLOAT) JBM_F128 (0.5) * dt;
+  kdt14 = (JBFLOAT) JBM_F128 (0.25) * dt;
+  kdt16 = (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt;
   for (i = 0; i < n; ++i)
     {
       u0_2[i] = u0[i] + dt * u1[i];
       f (tdt, u0_2[i], &u1_2);
       u0_3[i] = u0[i] + kdt14 * (u1[i] + u1_2);
       f (tdt12, u0_3[i], &u1_3);
-      u0[i] += kdt16 * (u1[i] + u1_2 + (JBFLOAT) 4. * u1_3);
+      u0[i] += kdt16 * (u1[i] + u1_2 + (JBFLOAT) JBM_F128 (4.) * u1_3);
     }
 }
 
@@ -9051,7 +7736,7 @@ jbm_rk_step_1_1_1_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
 {
   JBFLOAT u0_2[1], u0_3[1], u0_4[1];
   JBFLOAT kdt, tdt, u1_2, u1_3, u1_4;
-  kdt = (JBFLOAT) 0.5 *dt;
+  kdt = (JBFLOAT) JBM_F128 (0.5) * dt;
   tdt = t + kdt;
   u0_2[0] = u0[0] + kdt * u1;
   f (tdt, u0_2[0], &u1_2);
@@ -9059,7 +7744,10 @@ jbm_rk_step_1_1_1_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
   f (tdt, u0_3[0], &u1_3);
   u0_4[0] = u0[0] + dt * u1_3;
   f (t + dt, u0_4[0], &u1_4);
-  u0[0] += (JBFLOAT) 1. / 6. * dt * (u1 + u1_4 + (JBFLOAT) 2. * (u1_2 + u1_3));
+  u0[0] +=
+    (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt * (u1 + u1_4 +
+                                                    (JBFLOAT) JBM_F128 (2.) *
+                                                    (u1_2 + u1_3));
 }
 
 /**
@@ -9078,8 +7766,8 @@ jbm_rk_step_1_1_n_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
   JBFLOAT u0_2[n], u0_3[n], u0_4[n];
   JBFLOAT kdt12, kdt16, tdt12, tdt, u1_2, u1_3, u1_4;
   unsigned int i;
-  kdt12 = (JBFLOAT) 0.5 *dt;
-  kdt16 = (JBFLOAT) 1. / 6. * dt;
+  kdt12 = (JBFLOAT) JBM_F128 (0.5) * dt;
+  kdt16 = (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt;
   tdt12 = t + kdt12;
   tdt = t + dt;
   for (i = 0; i < n; ++i)
@@ -9090,7 +7778,7 @@ jbm_rk_step_1_1_n_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0, JBFLOAT *u1
       f (tdt12, u0_3[i], &u1_3);
       u0_4[i] = u0[i] + dt * u1_3;
       f (tdt, u0_4[i], &u1_4);
-      u0[i] += kdt16 * (u1[i] + u1_4 + (JBFLOAT) 2. * (u1_2 + u1_3));
+      u0[i] += kdt16 * (u1[i] + u1_4 + (JBFLOAT) JBM_F128 (2.) * (u1_2 + u1_3));
     }
 }
 
@@ -9150,7 +7838,7 @@ jbm_rk_step_1_2_1_2_2 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
   u0_2[0] = u0[0] + dt * u1[0];
   u1_2[0] = u1[0] + dt * u2;
   f (t + dt, u0_2[0], u1_2[0], &u2_2);
-  kdt = (JBFLOAT) 0.5 *dt;
+  kdt = (JBFLOAT) JBM_F128 (0.5) * dt;
   u0[0] += kdt * (u1[0] + u1_2[0]);
   u1[0] += kdt * (u2 + u2_2);
 }
@@ -9174,7 +7862,7 @@ jbm_rk_step_1_2_n_2_2 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
   JBFLOAT u0_2[n], u1_2[n];
   JBFLOAT kdt, tdt, u2_2;
   unsigned int i;
-  kdt = (JBFLOAT) 0.5 *dt;
+  kdt = (JBFLOAT) JBM_F128 (0.5) * dt;
   tdt = t + dt;
   for (i = 0; i < n; ++i)
     {
@@ -9205,13 +7893,13 @@ jbm_rk_step_1_2_1_3_3 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
   u0_2[0] = u0[0] + dt * u1[0];
   u1_2[0] = u1[0] + dt * u2;
   f (t + dt, u0_2[0], u1_2[0], &u2_2);
-  kdt = (JBFLOAT) 0.25 *dt;
+  kdt = (JBFLOAT) JBM_F128 (0.25) * dt;
   u0_3[0] = u0[0] + kdt * (u1[0] + u1_2[0]);
   u1_3[0] = u1[0] + kdt * (u2 + u2_2);
-  f (t + (JBFLOAT) 0.5 * dt, u0_3[0], u1_3[0], &u2_3);
-  kdt = (JBFLOAT) 1. / 6. * dt;
-  u0[0] += kdt * (u1[0] + u1_2[0] + (JBFLOAT) 4. * u1_3[0]);
-  u1[0] += kdt * (u2 + u2_2 + (JBFLOAT) 4. * u2_3);
+  f (t + (JBFLOAT) JBM_F128 (0.5) * dt, u0_3[0], u1_3[0], &u2_3);
+  kdt = (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt;
+  u0[0] += kdt * (u1[0] + u1_2[0] + (JBFLOAT) JBM_F128 (4.) * u1_3[0]);
+  u1[0] += kdt * (u2 + u2_2 + (JBFLOAT) JBM_F128 (4.) * u2_3);
 }
 
 /**
@@ -9233,9 +7921,9 @@ jbm_rk_step_1_2_n_3_3 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
   JBFLOAT u0_2[n], u1_2[n], u0_3[n], u1_3[n];
   JBFLOAT kdt14, kdt16, tdt, tdt12, u2_2, u2_3;
   unsigned int i;
-  kdt14 = (JBFLOAT) 0.25 *dt;
-  kdt16 = (JBFLOAT) 1. / 6. * dt;
-  tdt12 = t + (JBFLOAT) 0.5 *dt;
+  kdt14 = (JBFLOAT) JBM_F128 (0.25) * dt;
+  kdt16 = (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt;
+  tdt12 = t + (JBFLOAT) JBM_F128 (0.5) * dt;
   tdt = t + dt;
   for (i = 0; i < n; ++i)
     {
@@ -9245,8 +7933,8 @@ jbm_rk_step_1_2_n_3_3 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
       u0_3[i] = u0[i] + kdt14 * (u1[i] + u1_2[i]);
       u1_3[i] = u1[i] + kdt14 * (u2[i] + u2_2);
       f (tdt12, u0_3[i], u1_3[i], &u2_3);
-      u0[i] += kdt16 * (u1[i] + u1_2[i] + (JBFLOAT) 4. * u1_3[i]);
-      u1[i] += kdt16 * (u2[i] + u2_2 + (JBFLOAT) 4. * u2_3);
+      u0[i] += kdt16 * (u1[i] + u1_2[i] + (JBFLOAT) JBM_F128 (4.) * u1_3[i]);
+      u1[i] += kdt16 * (u2[i] + u2_2 + (JBFLOAT) JBM_F128 (4.) * u2_3);
     }
 }
 
@@ -9266,7 +7954,7 @@ jbm_rk_step_1_2_1_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
 {
   JBFLOAT u0_2[1], u1_2[1], u0_3[1], u1_3[1], u0_4[1], u1_4[1];
   JBFLOAT kdt, tdt, u2_2, u2_3, u2_4;
-  kdt = (JBFLOAT) 0.5 *dt;
+  kdt = (JBFLOAT) JBM_F128 (0.5) * dt;
   tdt = t + kdt;
   u0_2[0] = u0[0] + kdt * u1[0];
   u1_2[0] = u1[0] + kdt * u2;
@@ -9277,9 +7965,10 @@ jbm_rk_step_1_2_1_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
   u0_4[0] = u0[0] + dt * u1_3[0];
   u1_4[0] = u1[0] + dt * u2_3;
   f (t + dt, u0_4[0], u1_4[0], &u2_4);
-  kdt = (JBFLOAT) 1. / 6. * dt;
-  u0[0] += kdt * (u1[0] + u1_4[0] + (JBFLOAT) 2. * (u1_2[0] + u1_3[0]));
-  u1[0] += kdt * (u2 + u2_4 + (JBFLOAT) 2. * (u2_2 + u2_3));
+  kdt = (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt;
+  u0[0] +=
+    kdt * (u1[0] + u1_4[0] + (JBFLOAT) JBM_F128 (2.) * (u1_2[0] + u1_3[0]));
+  u1[0] += kdt * (u2 + u2_4 + (JBFLOAT) JBM_F128 (2.) * (u2_2 + u2_3));
 }
 
 /**
@@ -9301,8 +7990,8 @@ jbm_rk_step_1_2_n_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
   JBFLOAT u0_2[n], u1_2[n], u0_3[n], u1_3[n], u0_4[n], u1_4[n];
   JBFLOAT kdt12, kdt16, tdt, tdt12, u2_2, u2_3, u2_4;
   unsigned int i;
-  kdt12 = (JBFLOAT) 0.5 *dt;
-  kdt16 = (JBFLOAT) 1. / 6. * dt;
+  kdt12 = (JBFLOAT) JBM_F128 (0.5) * dt;
+  kdt16 = (JBFLOAT) JBM_F128 (1.) / JBM_F128 (6.) * dt;
   tdt12 = t + kdt12;
   tdt = t + dt;
   for (i = 0; i < n; ++i)
@@ -9316,8 +8005,10 @@ jbm_rk_step_1_2_n_4_4 (void (*f) (const JBFLOAT t, const JBFLOAT u0,
       u0_4[i] = u0[i] + dt * u1_3[i];
       u1_4[i] = u1[i] + dt * u2_3;
       f (tdt, u0_4[i], u1_4[i], &u2_4);
-      u0[i] += kdt16 * (u1[i] + u1_4[i] + (JBFLOAT) 2. * (u1_2[i] + u1_3[i]));
-      u1[i] += kdt16 * (u2[i] + u2_4 + (JBFLOAT) 2. * (u2_2 + u2_3));
+      u0[i] +=
+        kdt16 * (u1[i] + u1_4[i] +
+                 (JBFLOAT) JBM_F128 (2.) * (u1_2[i] + u1_3[i]));
+      u1[i] += kdt16 * (u2[i] + u2_4 + (JBFLOAT) JBM_F128 (2.) * (u2_2 + u2_3));
     }
 }
 
