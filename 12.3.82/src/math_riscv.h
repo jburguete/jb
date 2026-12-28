@@ -753,6 +753,18 @@ jbm_nxf32_sqr (const vfloat32m1_t x,    ///< vfloat32m1_t vector.
 }
 
 /**
+ * Function to calculate the sign of a float vector (vfloat32m1_t).
+ *
+ * \return vfloat32m1_t sign.
+ */
+static inline vfloat32m1_t
+jbm_nxf32_sign (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
+                const size_t vl)        ///< vector size.
+{
+  return __riscv_vfsgnj_vf_f32m1 (x, 1.f, vl);
+}
+
+/**
  * Function to calculate the absolute value of a vfloat32m1_t vector.
  *
  * \return absolute value vector (vfloat32m1_t).
@@ -10757,6 +10769,18 @@ jbm_nxf64_sqr (const vfloat64m1_t x,    ///< vfloat64m1_t vector.
                const size_t vl) ///< vector size.
 {
   return __riscv_vfmul_vv_f64m1 (x, x, vl);
+}
+
+/**
+ * Function to calculate the sign of a double vector (vfloat64m1_t).
+ *
+ * \return vfloat64m1_t sign.
+ */
+static inline vfloat64m1_t
+jbm_nxf64_sign (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
+                const size_t vl)        ///< vector size.
+{
+  return __riscv_vfsgnj_vf_f64m1 (x, 1., vl);
 }
 
 /**
@@ -22189,6 +22213,17 @@ jbm_4xf32_sqr (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
+ * Function to calculate the sign of a vfloat32m1_t vector.
+ *
+ * \return sign vector (4x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_4xf32_sign (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_sign (x, 4);
+}
+
+/**
  * Function to calculate the absolute value of a vfloat32m1_t vector.
  *
  * \return absolute value vector (4x vfloat32m1_t).
@@ -28714,6 +28749,17 @@ static inline vfloat64m1_t
 jbm_2xf64_sqr (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 {
   return jbm_nxf64_sqr (x, 2);
+}
+
+/**
+ * Function to calculate the sign of a vfloat64m1_t vector.
+ *
+ * \return sign vector (2x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_2xf64_sign (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_sign (x, 2);
 }
 
 /**
@@ -35246,6 +35292,17 @@ jbm_8xf32_sqr (const vfloat32m1_t x)    ///< vfloat32m1_t vector.
 }
 
 /**
+ * Function to calculate the sign of a vfloat32m1_t vector.
+ *
+ * \return sign vector (8x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_8xf32_sign (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_sign (x, 8);
+}
+
+/**
  * Function to calculate the absolute value of a vfloat32m1_t vector.
  *
  * \return absolute value vector (8x vfloat32m1_t).
@@ -41772,6 +41829,17 @@ static inline vfloat64m1_t
 jbm_4xf64_sqr (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 {
   return jbm_nxf64_sqr (x, 4);
+}
+
+/**
+ * Function to calculate the sign of a vfloat64m1_t vector.
+ *
+ * \return sign vector (4x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_4xf64_sign (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_sign (x, 4);
 }
 
 /**
@@ -48306,6 +48374,17 @@ jbm_16xf32_sqr (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
 }
 
 /**
+ * Function to calculate the sign of a vfloat32m1_t vector.
+ *
+ * \return sign vector (16x vfloat32m1_t).
+ */
+static inline vfloat32m1_t
+jbm_16xf32_sign (const vfloat32m1_t x)   ///< vfloat32m1_t vector.
+{
+  return jbm_nxf32_sign (x, 16);
+}
+
+/**
  * Function to calculate the absolute value of a vfloat32m1_t vector.
  *
  * \return absolute value vector (16x vfloat32m1_t).
@@ -54834,6 +54913,17 @@ static inline vfloat64m1_t
 jbm_8xf64_sqr (const vfloat64m1_t x)    ///< vfloat64m1_t vector.
 {
   return jbm_nxf64_sqr (x, 8);
+}
+
+/**
+ * Function to calculate the sign of a vfloat64m1_t vector.
+ *
+ * \return sign vector (8x vfloat64m1_t).
+ */
+static inline vfloat64m1_t
+jbm_8xf64_sign (const vfloat64m1_t x)   ///< vfloat64m1_t vector.
+{
+  return jbm_nxf64_sign (x, 8);
 }
 
 /**

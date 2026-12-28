@@ -4415,7 +4415,7 @@ jbm_f64_erf (const double x)    ///< double number.
   double ax;
   ax = jbm_f64_abs (x);
   if (ax > 1.)
-    return jbm_f64_sign (x) * (1. - jbm_f64_erfcwc (ax));
+    return jbm_f64_copysign (1. - jbm_f64_erfcwc (ax), x);
   return jbm_f64_erfwc (x);
 }
 

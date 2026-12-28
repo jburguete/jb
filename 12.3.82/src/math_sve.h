@@ -748,7 +748,23 @@ jbm_nxf32_sqr (const svbool_t pg,       ///< predicate.
 }
 
 /**
+ * Function to calculate the sign of a float vector (svfloat32_t).
+ *
+ * \return svfloat32_t sign.
+ */
+static inline svfloat32_t
+jbm_nxf32_sign (const svfloat32_t x,    ///< svfloat32_t vector.
+                const svbool_t pg)      ///< predicate mask.
+{
+  const svuint32_t s = svand_n_u32_x (pg, svreinterpret_u32_f32 (x),
+                                      JBM_F32_BITS_SIGN);
+  return svreinterpret_f32_u32 (svorr_n_u32_x (pg, s, JBM_F32_BITS_1));
+}
+
+/**
  * Function to calculate the absolute value of a svfloat32_t vector.
+ *
+ * \return absolute value vector (svfloat32_t).
  */
 static inline svfloat32_t
 jbm_nxf32_abs (const svbool_t pg,       ///< predicate.
@@ -760,6 +776,8 @@ jbm_nxf32_abs (const svbool_t pg,       ///< predicate.
 /**
  * Function to copy the sign of a svfloat32_t vector to another svfloat32_t
  * vector.
+ *
+ * \return svfloat32_t vector with magnitude of 1st vector and sign of 2nd
  */
 static inline svfloat32_t
 jbm_nxf32_copysign (const svfloat32_t x,
@@ -8787,32 +8805,6 @@ jbm_nxf32_sinh (const svbool_t pg,      ///< predicate.
 }
 
 /**
- * Function to calculate the hyperbolic sine of a svfloat64_t vector.
- *
- * \return hyperbolic sine svfloat64_t vector.
- */
-static inline svfloat64_t
-jbm_nxf64_sinh (svbool_t pg,    ///< predicate.
-                const svfloat64_t x)    ///< svfloat64_t vector.
-{
-  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
-  const svfloat64_t f = jbm_nxf64_expm1wc (pg, ax);
-  const svfloat64_t h = jbm_nxf64_exp (pg, svsub_n_f64_x (pg, ax, M_LN2));
-  return
-    jbm_nxf64_copysign
-    (pg,
-     svsel_f64 (svcmplt_n_f64 (pg, ax, 0.5 * M_LN2),
-                svmul_n_f64_x (pg,
-                               svadd_f64_x (pg, f,
-                                            svdiv_f64_x (pg, f,
-                                                         svadd_n_f64_x (pg, f,
-                                                                        1.))),
-                               0.5),
-                svsub_f64_x (pg, h,
-                             svdiv_f64_x (pg, svdup_n_f64 (0.25), h))), x);
-}
-
-/**
  * Function to calculate the function cosh(x).
  *
  * \return function value (svfloat32_t).
@@ -9610,6 +9602,20 @@ jbm_nxf64_sqr (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return svmul_f64_x (pg, x, x);
+}
+
+/**
+ * Function to calculate the sign of a float vector (svfloat64_t).
+ *
+ * \return svfloat64_t sign.
+ */
+static inline svfloat64_t
+jbm_nxf64_sign (const svfloat64_t x,    ///< svfloat64_t vector.
+                const svbool_t pg)      ///< predicate mask.
+{
+  const svuint64_t s = svand_n_u64_x (pg, svreinterpret_u64_f64 (x),
+                                      JBM_F64_BITS_SIGN);
+  return svreinterpret_f64_u64 (svorr_n_u64_x (pg, s, JBM_F64_BITS_1));
 }
 
 /**
@@ -17626,14 +17632,21 @@ static inline svfloat64_t
 jbm_nxf64_sinh (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
-  const svfloat64_t f = jbm_nxf64_expm1 (pg, jbm_nxf64_abs (pg, x));
+  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
+  const svfloat64_t f = jbm_nxf64_expm1wc (pg, ax);
+  const svfloat64_t h = jbm_nxf64_exp (pg, svsub_n_f64_x (pg, ax, M_LN2));
   return
     jbm_nxf64_copysign
-    (svmul_n_f64_x (pg,
-                    svadd_f64_x (pg, f,
-                                 svdiv_f64_x (pg, f,
-                                              svadd_n_f64_x (pg, f, 1.))), 0.5),
-     x);
+    (pg,
+     svsel_f64 (svcmplt_n_f64 (pg, ax, 0.5 * M_LN2),
+                svmul_n_f64_x (pg,
+                               svadd_f64_x (pg, f,
+                                            svdiv_f64_x (pg, f,
+                                                         svadd_n_f64_x (pg, f,
+                                                                        1.))),
+                               0.5),
+                svsub_f64_x (pg, h,
+                             svdiv_f64_x (pg, svdup_n_f64 (0.25), h))), x);
 }
 
 /**
@@ -18434,6 +18447,17 @@ static inline svfloat32_t
 jbm_4xf32_sqr (const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the sign of a svfloat32_t vector.
+ *
+ * \return sign vector (4x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_4xf32_sign (const svfloat32_t x)    ///< svfloat32_t vector.
+{
+  return jbm_nxf32_sign (svptrue_pat_b32 (SV_VL4), x);
 }
 
 /**
@@ -24933,6 +24957,17 @@ jbm_2xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
+ * Function to calculate the sign of a svfloat64_t vector.
+ *
+ * \return sign vector (2x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_2xf64_sign (const svfloat64_t x)    ///< svfloat64_t vector.
+{
+  return jbm_nxf64_sign (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat64_t vector.
  *
  * \return absolute value vector (2x svfloat64_t).
@@ -31426,6 +31461,17 @@ static inline svfloat32_t
 jbm_8xf32_sqr (const svfloat32_t x)     ///< svfloat32_t vector.
 {
   return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the sign of a svfloat32_t vector.
+ *
+ * \return sign vector (8x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_8xf32_sign (const svfloat32_t x)    ///< svfloat32_t vector.
+{
+  return jbm_nxf32_sign (svptrue_pat_b32 (SV_VL8), x);
 }
 
 /**
@@ -37926,6 +37972,17 @@ jbm_4xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
 }
 
 /**
+ * Function to calculate the sign of a svfloat64_t vector.
+ *
+ * \return sign vector (4x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_4xf64_sign (const svfloat64_t x)    ///< svfloat64_t vector.
+{
+  return jbm_nxf64_sign (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
  * Function to calculate the absolute value of a svfloat64_t vector.
  *
  * \return absolute value vector (4x svfloat64_t).
@@ -44420,6 +44477,17 @@ static inline svfloat32_t
 jbm_16xf32_sqr (const svfloat32_t x)    ///< svfloat32_t vector.
 {
   return jbm_nxf32_sqr (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
+ * Function to calculate the sign of a svfloat32_t vector.
+ *
+ * \return sign vector (16x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_16xf32_sign (const svfloat32_t x)    ///< svfloat32_t vector.
+{
+  return jbm_nxf32_sign (svptrue_pat_b32 (SV_VL16), x);
 }
 
 /**
@@ -50919,6 +50987,17 @@ static inline svfloat64_t
 jbm_8xf64_sqr (const svfloat64_t x)     ///< svfloat64_t vector.
 {
   return jbm_nxf64_sqr (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the sign of a svfloat64_t vector.
+ *
+ * \return sign vector (8x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_8xf64_sign (const svfloat64_t x)    ///< svfloat64_t vector.
+{
+  return jbm_nxf64_sign (svptrue_pat_b64 (SV_VL8), x);
 }
 
 /**
