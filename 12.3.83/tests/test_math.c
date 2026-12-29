@@ -1,47 +1,47 @@
 #include "../src/math.h"
 
-#define ACOSH_MAX_f32    100.f
-#define ACOSH_MAX_f64    100.
-#define ARC_EDGE_f32     0.99f
-#define ARC_EDGE_f64     0.99
-#define ATANH_LIM_f32    0.9999f
-#define ATANH_LIM_f64    0.9999
-#define BITS_f32   32
-#define BITS_f64   64
-#define ERF_ACT_MIN_f32  (-6.f)
-#define ERF_ACT_MIN_f64  (-28.)
-#define ERF_ACT_MAX_f32  6.f
-#define ERF_ACT_MAX_f64  28.
+#define ACOSH_MAX_f32 100.f
+#define ACOSH_MAX_f64 100.
+#define ARC_EDGE_f32 0.99f
+#define ARC_EDGE_f64 0.99
+#define ATANH_LIM_f32 0.9999f
+#define ATANH_LIM_f64 0.9999
+#define BITS_f32 32
+#define BITS_f64 64
+#define ERF_ACT_MIN_f32 (-6.f)
+#define ERF_ACT_MIN_f64 (-28.)
+#define ERF_ACT_MAX_f32 6.f
+#define ERF_ACT_MAX_f64 28.
 #define FMT_f FPF
 #define FMT_f32 "%.8g"
 #define FMT_f64 "%.17lg"
 #define FMT_d FPL
 #define LANE_1
-#define LANE_2   2x
-#define LANE_4   4x
-#define LANE_8   8x
-#define LANE_16  16x
-#define LOGP1_MIN_f32    (-0.9999f)
-#define LOGP1_MIN_f64    (-0.9999)
+#define LANE_2 2x
+#define LANE_4 4x
+#define LANE_8 8x
+#define LANE_16 16x
+#define LOGP1_MIN_f32 (-0.9999f)
+#define LOGP1_MIN_f64 (-0.9999)
 #define MAX_ITERATIONS 1024
 #define MAX_CHECKS 10000
-#define MONE_f32         (-1.f)
-#define MONE_f64         (-1.)
-#define ONE_f32          1.f
-#define ONE_f64          1.
-#define PI2_MAX_f32      (2.f * M_PIf)
-#define PI2_MAX_f64      (2. * M_PI)
-#define PI2_MIN_f32      (-2.f * M_PIf)
-#define PI2_MIN_f64      (-2. * M_PI)
-#define TRIG_LG_MIN_f32  (-1000.f)
-#define TRIG_LG_MIN_f64  (-1000.)
-#define TRIG_LG_MAX_f32  1000.f
-#define TRIG_LG_MAX_f64  1000.
-#define VLEN_      1
-#define VLEN_2x    2
-#define VLEN_4x    4
-#define VLEN_8x    8
-#define VLEN_16x   16
+#define MONE_f32 (-1.f)
+#define MONE_f64 (-1.)
+#define ONE_f32 1.f
+#define ONE_f64 1.
+#define PI2_MAX_f32 (2.f * M_PIf)
+#define PI2_MAX_f64 (2. * M_PI)
+#define PI2_MIN_f32 (-2.f * M_PIf)
+#define PI2_MIN_f64 (-2. * M_PI)
+#define TRIG_LG_MIN_f32 (-1000.f)
+#define TRIG_LG_MIN_f64 (-1000.)
+#define TRIG_LG_MAX_f32 1000.f
+#define TRIG_LG_MAX_f64 1000.
+#define VLEN_ 1
+#define VLEN_2x 2
+#define VLEN_4x 4
+#define VLEN_8x 8
+#define VLEN_16x 16
 #define VLMAX_f32 vlmax32
 #define VLMAX_f64 vlmax64
 
@@ -128,7 +128,8 @@ type \
 fn14##sfx (const type x) \
 { \
   return mul (x, fn13##sfx (x)); \
-}
+} \
+extern void jbm_dummy_##sfx (void)
 
 #define CHECK(sfx, label, x, f0, g0, prec, fmt) \
   if (!check_##sfx ((x), (f0), (g0), (prec))) \
@@ -280,8 +281,8 @@ check_1_##sfx (const char *label, \
       const type g0 = g (x); \
       if (!check_##sfx (x, f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                  #sfx, label, x, f0, g0); \
+          printf ("FAIL %s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx \
+                  "\n", #sfx, label, x, f0, g0); \
           return 0; \
         } \
     } \
@@ -306,8 +307,8 @@ check_2_##sfx (const char *label, \
       const type g0 = g (x, y); \
       if (!check_##sfx (x, f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                  #sfx, label, x, y, f0, g0); \
+          printf ("FAIL %s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" FMT_##sfx \
+                  " g=" FMT_##sfx "\n", #sfx, label, x, y, f0, g0); \
           return 0; \
         } \
     } \
@@ -394,7 +395,7 @@ check_pown_##sfx (const char *label, \
 int \
 check_int_##sfx (const char *label, \
                  type (*f) (type (*) (const type), const type, const type), \
-                 type (*fn_poly) (const type), \
+                 type (*fn_pol) (const type), \
                  const type *vx1, const type *vx2, \
                  const size_t n, const type prec) \
 { \
@@ -404,7 +405,7 @@ check_int_##sfx (const char *label, \
     { \
       const type x1 = vx1[i]; \
       const type x2 = vx2[i]; \
-      const type f0 = f (fn_poly, x1, x2); \
+      const type f0 = f (fn_pol, x1, x2); \
       const type g0 = (jbm_##sfx##_pown (x2, p1) - jbm_##sfx##_pown (x1, p1)) \
                       / (type) p1; \
       if (!check_##sfx (x1, f0, g0, prec)) \
@@ -418,20 +419,33 @@ check_int_##sfx (const char *label, \
   return 1; \
 }
 
+#if defined (__riscv_vector)
+#define INT_FN_PTR(vtype, name) vtype (*name) (const vtype, const size_t)
+#define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
+  static vtype gauss_pol_##lanes##x##sfx (const vtype x, const size_t vl) \
+  { return jbm_nx##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1, vl); }
+#elif defined (__ARM_FEATURE_SVE2)
+#define INT_FN_PTR(vtype, name) vtype (*name) (const vtype, const svbool_t)
+#define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
+  static vtype gauss_pol_##lanes##x##sfx (const vtype x, const svbool_t pg) \
+  { return jbm_nx##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1, pg); }
+#else
+#define INT_FN_PTR(vtype, name) vtype (*name) (const vtype)
+#define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
+  static vtype gauss_pol_##lanes##x##sfx (const vtype x) \
+  { return jbm_##lanes##x##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1); }
+#endif
+
 #define DEFINE_CHECK_FUNCS_VEC(sfx, vtype, stype, lanes, abs_fn, \
                                eps, load, store) \
-vtype \
-gauss_pol_##lanes##x##sfx (const vtype x) \
-{ \
-  return jbm_##lanes##x##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1); \
-} \
+DEFINE_GAUSS_POLY_VEC (lanes, sfx, vtype) \
 \
 int \
 check_uni_##lanes##x##sfx (vtype (*f) (const vtype), stype (*g) (const stype), \
                            const stype prec, const stype xmin, \
                            const stype xmax, const unsigned int n) \
 { \
-  _Alignas (64) stype x[lanes], f0[lanes], g0[lanes]; \
+  stype x[lanes], f0[lanes], g0[lanes] JB_ALIGNED; \
   stype xm, dx; \
   int i, j, n1; \
   n1 = (int) n - 1; \
@@ -462,7 +476,7 @@ check_logn_##lanes##x##sfx (vtype (*f) (const vtype), \
                             stype (*g) (const stype), \
                             const stype prec, const stype x0) \
 { \
-  _Alignas (64) stype x[lanes], f0[lanes], g0[lanes]; \
+  stype x[lanes], f0[lanes], g0[lanes] JB_ALIGNED; \
   stype xn; \
   unsigned int j; \
   for (xn = x0; isfinite (xn);) \
@@ -549,7 +563,7 @@ check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
                          stype (*g) (const stype), const stype *vx, \
                          const size_t n, const stype prec) \
 { \
-  _Alignas (64) stype x[lanes], f0[lanes]; \
+  stype x[lanes], f0[lanes] JB_ALIGNED; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -561,7 +575,8 @@ check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
           const stype g0 = g (x[j]); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
+              printf ("FAIL %ux%s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" \
+                      FMT_##sfx "\n", \
                       (unsigned int) (lanes), #sfx, label, x[j], f0[j], g0); \
               return 0; \
             } \
@@ -577,7 +592,7 @@ check_2_##lanes##x##sfx (const char *label, \
                          const stype *vx, const stype *vy, \
                          const size_t n, const stype prec) \
 { \
-  _Alignas (64) stype x[lanes], y[lanes], f0[lanes]; \
+  stype x[lanes], y[lanes], f0[lanes] JB_ALIGNED; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -592,8 +607,9 @@ check_2_##lanes##x##sfx (const char *label, \
           const stype g0 = g (x[j], y[j]); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                      (unsigned int) (lanes), #sfx, label, x[j], y[j], f0[j], g0); \
+              printf ("FAIL %ux%s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" \
+                      FMT_##sfx " g=" FMT_##sfx "\n", (unsigned int) (lanes), \
+                      #sfx, label, x[j], y[j], f0[j], g0); \
               return 0; \
             } \
         } \
@@ -611,8 +627,8 @@ check_5_##lanes##x##sfx (const char *label, \
                          const stype *vx1, const stype *vx2, \
                          const size_t n, const stype prec) \
 { \
-  _Alignas (64) stype a[lanes], b[lanes], c[lanes], x1[lanes], x2[lanes]; \
-  _Alignas (64) stype f0[lanes]; \
+  stype a[lanes], b[lanes], c[lanes], x1[lanes], x2[lanes], f0[lanes] \
+    JB_ALIGNED; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -651,8 +667,8 @@ check_6_##lanes##x##sfx (const char *label, \
                          const stype *vd, const stype *vx1, const stype *vx2, \
                          const size_t n, const stype prec) \
 { \
-  _Alignas (64) stype a[lanes], b[lanes], c[lanes], d[lanes]; \
-  _Alignas (64) stype x1[lanes], x2[lanes], f0[lanes]; \
+  stype a[lanes], b[lanes], c[lanes], d[lanes], x1[lanes], x2[lanes], \
+    f0[lanes] JB_ALIGNED; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -691,7 +707,7 @@ check_pown_##lanes##x##sfx (const char *label, \
                             const stype *vx, const int *ve, \
                             const size_t n, const stype prec) \
 { \
-  _Alignas (64) stype x[lanes], f0[lanes]; \
+  stype x[lanes], f0[lanes] JB_ALIGNED; \
   size_t i, j; \
   for (i = 0; i < n; i += (lanes)) \
     { \
@@ -717,13 +733,13 @@ check_pown_##lanes##x##sfx (const char *label, \
 \
 int \
 check_int_##lanes##x##sfx (const char *label, \
-                           vtype (*f) (vtype (*) (const vtype), \
+                           vtype (*f) (INT_FN_PTR (vtype, ), \
                                        const vtype, const vtype), \
-                           vtype (*fn_poly) (const vtype), \
+                           INT_FN_PTR (vtype, fn_pol), \
                            const stype *vx1, const stype *vx2, \
                            const size_t n, const stype prec) \
 { \
-  _Alignas (64) stype x1[lanes], x2[lanes], f0[lanes]; \
+  stype x1[lanes], x2[lanes], f0[lanes] JB_ALIGNED; \
   size_t i, j; \
   const int p1 = 2 * JBM_INTEGRAL_GAUSS_N; \
   for (i = 0; i < n; i += (lanes)) \
@@ -733,7 +749,7 @@ check_int_##lanes##x##sfx (const char *label, \
           x1[j] = vx1[i + j]; \
           x2[j] = vx2[i + j]; \
         } \
-      store (f0, f (fn_poly, load (x1), load (x2))); \
+      store (f0, f (fn_pol, load (x1), load (x2))); \
       for (j = 0; j < (lanes); ++j) \
         { \
           const stype g0 = (jbm_##sfx##_pown (x2[j], p1) \
@@ -753,147 +769,434 @@ check_int_##lanes##x##sfx (const char *label, \
 
 #define N_ELEMENTS(a) (sizeof (a) / sizeof ((a)[0]))
 
-#define SUITE_CAT2(a, b, c)          a##b##c
-#define SUITE_CAT(a, b, c)           SUITE_CAT2 (a, b, c)
-#define SUITE_JBM(n, type, name)     SUITE_CAT (jbm_, LANE_##n, type##_##name)
-#define SUITE_CHK(arity, n, type)    SUITE_CAT (check_##arity##_, LANE_##n, type)
-#define SUITE_TUNI(n, type)          SUITE_CAT (test_uni_, LANE_##n, type)
-#define SUITE_TLOG(n, type)          SUITE_CAT (test_, LANE_##n, type##_log)
-#define SUITE_TLOGN(n, type)         SUITE_CAT (test_logn_, LANE_##n, type)
+#define SUITE_CAT2(a, b, c) a##b##c
+#define SUITE_CAT(a, b, c) SUITE_CAT2 (a, b, c)
+#define SUITE_JBM(n, type, name) SUITE_CAT (jbm_, LANE_##n, type##_##name)
+#define SUITE_CHK(arity, n, type) SUITE_CAT (check_##arity##_, LANE_##n, type)
+#define SUITE_TUNI(n, type) SUITE_CAT (test_uni_, LANE_##n, type)
+#define SUITE_TLOG(n, type) SUITE_CAT (test_, LANE_##n, type##_log)
+#define SUITE_TLOGN(n, type) SUITE_CAT (test_logn_, LANE_##n, type)
 
-#define EDGE_SUITE(TYPE, N, SUF, D) do { \
-  if (VLMAX_##TYPE < (size_t) (N)) \
-    break; \
-  if ((N) == 1) \
-    printf ("Checking %d bits functions\n", BITS_##TYPE); \
-  else \
-    printf ("Checking %dx%d bits functions\n", (N), BITS_##TYPE); \
-  if (!SUITE_CHK (1, N, TYPE) ("opposite", SUITE_JBM (N, TYPE, opposite), jbm_##TYPE##_opposite, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("reciprocal", SUITE_JBM (N, TYPE, reciprocal), jbm_##TYPE##_reciprocal, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("dbl", SUITE_JBM (N, TYPE, dbl), jbm_##TYPE##_dbl, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("sqr", SUITE_JBM (N, TYPE, sqr), jbm_##TYPE##_sqr, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("abs", SUITE_JBM (N, TYPE, abs), fabs##SUF, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("sign", SUITE_JBM (N, TYPE, sign), jbm_##TYPE##_sign, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("copysign", SUITE_JBM (N, TYPE, copysign), copysign##SUF, copysign_##D##x, copysign_##D##y, N_ELEMENTS (copysign_##D##x), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("modmin", SUITE_JBM (N, TYPE, modmin), jbm_##TYPE##_modmin, modmin_##D##a, modmin_##D##b, N_ELEMENTS (modmin_##D##a), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("hypot", SUITE_JBM (N, TYPE, hypot), hypot##SUF, hypot_##D##x, hypot_##D##y, N_ELEMENTS (hypot_##D##x), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("mod", SUITE_JBM (N, TYPE, mod), fmod##SUF, mod_##D##x, mod_##D##y, N_ELEMENTS (mod_##D##x), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("cbrt", SUITE_JBM (N, TYPE, cbrt), cbrt##SUF, cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("exp2", SUITE_JBM (N, TYPE, exp2), exp2##SUF, exp2_##D##v, N_ELEMENTS (exp2_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("exp", SUITE_JBM (N, TYPE, exp), exp##SUF, exp_##D##v, N_ELEMENTS (exp_##D##v), TOL_EXP_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("exp10", SUITE_JBM (N, TYPE, exp10), exp10##SUF, exp10_##D##v, N_ELEMENTS (exp10_##D##v), TOL_EXP10_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("expm1", SUITE_JBM (N, TYPE, expm1), expm1##SUF, expm1_##D##v, N_ELEMENTS (expm1_##D##v), TOL_EXP_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("log2", SUITE_JBM (N, TYPE, log2), log2##SUF, log_##D##v, N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("log", SUITE_JBM (N, TYPE, log), log##SUF, log_##D##v, N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("log10", SUITE_JBM (N, TYPE, log10), log10##SUF, log_##D##v, N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("log2p1", SUITE_JBM (N, TYPE, log2p1), log2p1##SUF, logp1_##D##v, N_ELEMENTS (logp1_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("log1p", SUITE_JBM (N, TYPE, log1p), log1p##SUF, logp1_##D##v, N_ELEMENTS (logp1_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("log10p1", SUITE_JBM (N, TYPE, log10p1), log10p1##SUF, logp1_##D##v, N_ELEMENTS (logp1_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CAT (check_pown_, LANE_##N, TYPE) ("pown", SUITE_JBM (N, TYPE, pown), jbm_##TYPE##_pown, pown_##D##x, pown_##D##e, N_ELEMENTS (pown_##D##x), TOL_POW_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("pow", SUITE_JBM (N, TYPE, pow), pow##SUF, pow_##D##x, pow_##D##y, N_ELEMENTS (pow_##D##x), TOL_POW_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("sin", SUITE_JBM (N, TYPE, sin), sin##SUF, trig_##D##v, N_ELEMENTS (trig_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("cos", SUITE_JBM (N, TYPE, cos), cos##SUF, trig_##D##v, N_ELEMENTS (trig_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("tan", SUITE_JBM (N, TYPE, tan), tan##SUF, tan_##D##v, N_ELEMENTS (tan_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("sin_sp", SUITE_JBM (N, TYPE, sin), sin##SUF, trig_##D##sp, N_ELEMENTS (trig_##D##sp), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("cos_sp", SUITE_JBM (N, TYPE, cos), cos##SUF, trig_##D##sp, N_ELEMENTS (trig_##D##sp), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("tan_sp", SUITE_JBM (N, TYPE, tan), tan##SUF, trig_##D##sp, N_ELEMENTS (trig_##D##sp), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("atan", SUITE_JBM (N, TYPE, atan), atan##SUF, atan_##D##v, N_ELEMENTS (atan_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("atan2", SUITE_JBM (N, TYPE, atan2), atan2##SUF, atan2_##D##y, atan2_##D##x, N_ELEMENTS (atan2_##D##y), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("asin", SUITE_JBM (N, TYPE, asin), asin##SUF, arc_##D##v, N_ELEMENTS (arc_##D##v), TOL_ARC_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("acos", SUITE_JBM (N, TYPE, acos), acos##SUF, arc_##D##v, N_ELEMENTS (arc_##D##v), TOL_ARC_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("sinh", SUITE_JBM (N, TYPE, sinh), sinh##SUF, hyp_##D##v, N_ELEMENTS (hyp_##D##v), TOL_HYP_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("cosh", SUITE_JBM (N, TYPE, cosh), cosh##SUF, hyp_##D##v, N_ELEMENTS (hyp_##D##v), TOL_HYP_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("tanh", SUITE_JBM (N, TYPE, tanh), tanh##SUF, hyp_##D##v, N_ELEMENTS (hyp_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("asinh", SUITE_JBM (N, TYPE, asinh), asinh##SUF, asinh_##D##v, N_ELEMENTS (asinh_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("acosh", SUITE_JBM (N, TYPE, acosh), acosh##SUF, acosh_##D##v, N_ELEMENTS (acosh_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("atanh", SUITE_JBM (N, TYPE, atanh), atanh##SUF, atanh_##D##v, N_ELEMENTS (atanh_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("erf", SUITE_JBM (N, TYPE, erf), erf##SUF, erf_##D##v, N_ELEMENTS (erf_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (1, N, TYPE) ("erfc", SUITE_JBM (N, TYPE, erfc), erfc##SUF, erf_##D##v, N_ELEMENTS (erf_##D##v), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (5, N, TYPE) ("solve_quadratic", SUITE_JBM (N, TYPE, solve_quadratic), jbm_##TYPE##_solve_quadratic, eq_##D##b, eq_##D##c, eq_##D##d, eq_##D##x1, eq_##D##x2, N_ELEMENTS (eq_##D##b), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (6, N, TYPE) ("solve_cubic", SUITE_JBM (N, TYPE, solve_cubic), jbm_##TYPE##_solve_cubic, eq_##D##a, eq_##D##b, eq_##D##c, eq_##D##d, eq_##D##x1, eq_##D##x2, N_ELEMENTS (eq_##D##a), TOL_POW_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_total", SUITE_JBM (N, TYPE, flux_limiter_total), jbm_##TYPE##_flux_limiter_total, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_null", SUITE_JBM (N, TYPE, flux_limiter_null), jbm_##TYPE##_flux_limiter_null, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_centred", SUITE_JBM (N, TYPE, flux_limiter_centred), jbm_##TYPE##_flux_limiter_centred, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_superbee", SUITE_JBM (N, TYPE, flux_limiter_superbee), jbm_##TYPE##_flux_limiter_superbee, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_minmod", SUITE_JBM (N, TYPE, flux_limiter_minmod), jbm_##TYPE##_flux_limiter_minmod, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_VanLeer", SUITE_JBM (N, TYPE, flux_limiter_VanLeer), jbm_##TYPE##_flux_limiter_VanLeer, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_VanAlbada", SUITE_JBM (N, TYPE, flux_limiter_VanAlbada), jbm_##TYPE##_flux_limiter_VanAlbada, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_minsuper", SUITE_JBM (N, TYPE, flux_limiter_minsuper), jbm_##TYPE##_flux_limiter_minsuper, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_supermin", SUITE_JBM (N, TYPE, flux_limiter_supermin), jbm_##TYPE##_flux_limiter_supermin, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_monotonized_central", SUITE_JBM (N, TYPE, flux_limiter_monotonized_central), jbm_##TYPE##_flux_limiter_monotonized_central, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_mean", SUITE_JBM (N, TYPE, flux_limiter_mean), jbm_##TYPE##_flux_limiter_mean, flim_##D##d1, flim_##D##d2, N_ELEMENTS (flim_##D##d1), TOL_BASE_##TYPE)) return 1; \
-  if (!SUITE_CAT (check_int_, LANE_##N, TYPE) ("integral", SUITE_JBM (N, TYPE, integral), SUITE_CAT (gauss_pol_, LANE_##N, TYPE), int_##D##x1, int_##D##x2, N_ELEMENTS (int_##D##x1), TOL_POW_##TYPE)) return 1; \
-} while (0)
+#define EDGE_SUITE(TYPE, N, SUF, D) \
+  do \
+    { \
+      if (VLMAX_##TYPE < (size_t) (N)) \
+        break; \
+      if ((N) == 1) \
+        printf ("Checking %d bits functions\n", BITS_##TYPE); \
+      else \
+        printf ("Checking %dx%d bits functions\n", (N), BITS_##TYPE); \
+      if (!SUITE_CHK (1, N, TYPE) ("opposite", SUITE_JBM (N, TYPE, opposite), \
+                                   jbm_##TYPE##_opposite, cbrt_##D##v, \
+                                   N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("reciprocal", \
+                                   SUITE_JBM (N, TYPE, reciprocal), \
+                                   jbm_##TYPE##_reciprocal, cbrt_##D##v, \
+                                   N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("dbl", SUITE_JBM (N, TYPE, dbl), \
+                                   jbm_##TYPE##_dbl, cbrt_##D##v, \
+                                   N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("sqr", SUITE_JBM (N, TYPE, sqr), \
+                                   jbm_##TYPE##_sqr, cbrt_##D##v, \
+                                   N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("abs", SUITE_JBM (N, TYPE, abs), fabs##SUF, \
+                                   cbrt_##D##v, N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("sign", SUITE_JBM (N, TYPE, sign), \
+                                   jbm_##TYPE##_sign, cbrt_##D##v, \
+                                   N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("copysign", SUITE_JBM (N, TYPE, copysign), \
+                                   copysign##SUF, copysign_##D##x, \
+                                   copysign_##D##y, \
+                                   N_ELEMENTS (copysign_##D##x), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("modmin", SUITE_JBM (N, TYPE, modmin), \
+                                   jbm_##TYPE##_modmin, modmin_##D##a, \
+                                   modmin_##D##b, N_ELEMENTS (modmin_##D##a), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("hypot", SUITE_JBM (N, TYPE, hypot), \
+                                   hypot##SUF, hypot_##D##x, hypot_##D##y, \
+                                   N_ELEMENTS (hypot_##D##x), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("mod", SUITE_JBM (N, TYPE, mod), fmod##SUF, \
+                                   mod_##D##x, mod_##D##y, \
+                                   N_ELEMENTS (mod_##D##x), TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("cbrt", SUITE_JBM (N, TYPE, cbrt), \
+                                   cbrt##SUF, cbrt_##D##v, \
+                                   N_ELEMENTS (cbrt_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("exp2", SUITE_JBM (N, TYPE, exp2), \
+                                   exp2##SUF, exp2_##D##v, \
+                                   N_ELEMENTS (exp2_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("exp", SUITE_JBM (N, TYPE, exp), exp##SUF, \
+                                   exp_##D##v, N_ELEMENTS (exp_##D##v), \
+                                   TOL_EXP_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("exp10", SUITE_JBM (N, TYPE, exp10), \
+                                   exp10##SUF, exp10_##D##v, \
+                                   N_ELEMENTS (exp10_##D##v), \
+                                   TOL_EXP10_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("expm1", SUITE_JBM (N, TYPE, expm1), \
+                                   expm1##SUF, expm1_##D##v, \
+                                   N_ELEMENTS (expm1_##D##v), \
+                                   TOL_EXP_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("log2", SUITE_JBM (N, TYPE, log2), \
+                                   log2##SUF, log_##D##v, \
+                                   N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("log", SUITE_JBM (N, TYPE, log), log##SUF, \
+                                   log_##D##v, N_ELEMENTS (log_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("log10", SUITE_JBM (N, TYPE, log10), \
+                                   log10##SUF, log_##D##v, \
+                                   N_ELEMENTS (log_##D##v), TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("log2p1", SUITE_JBM (N, TYPE, log2p1), \
+                                   log2p1##SUF, logp1_##D##v, \
+                                   N_ELEMENTS (logp1_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("log1p", SUITE_JBM (N, TYPE, log1p), \
+                                   log1p##SUF, logp1_##D##v, \
+                                   N_ELEMENTS (logp1_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("log10p1", SUITE_JBM (N, TYPE, log10p1), \
+                                   log10p1##SUF, logp1_##D##v, \
+                                   N_ELEMENTS (logp1_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CAT (check_pown_, LANE_##N, TYPE) ("pown", \
+                                                    SUITE_JBM (N, TYPE, pown), \
+                                                    jbm_##TYPE##_pown, \
+                                                    pown_##D##x, pown_##D##e, \
+                                                    N_ELEMENTS (pown_##D##x), \
+                                                    TOL_POW_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("pow", SUITE_JBM (N, TYPE, pow), pow##SUF, \
+                                   pow_##D##x, pow_##D##y, \
+                                   N_ELEMENTS (pow_##D##x), TOL_POW_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("sin", SUITE_JBM (N, TYPE, sin), sin##SUF, \
+                                   trig_##D##v, N_ELEMENTS (trig_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("cos", SUITE_JBM (N, TYPE, cos), cos##SUF, \
+                                   trig_##D##v, N_ELEMENTS (trig_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("tan", SUITE_JBM (N, TYPE, tan), tan##SUF, \
+                                   tan_##D##v, N_ELEMENTS (tan_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("sin_sp", SUITE_JBM (N, TYPE, sin), \
+                                   sin##SUF, trig_##D##sp, \
+                                   N_ELEMENTS (trig_##D##sp), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("cos_sp", SUITE_JBM (N, TYPE, cos), \
+                                   cos##SUF, trig_##D##sp, \
+                                   N_ELEMENTS (trig_##D##sp), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("tan_sp", SUITE_JBM (N, TYPE, tan), \
+                                   tan##SUF, trig_##D##sp, \
+                                   N_ELEMENTS (trig_##D##sp), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("atan", SUITE_JBM (N, TYPE, atan), \
+                                   atan##SUF, atan_##D##v, \
+                                   N_ELEMENTS (atan_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("atan2", SUITE_JBM (N, TYPE, atan2), \
+                                   atan2##SUF, atan2_##D##y, atan2_##D##x, \
+                                   N_ELEMENTS (atan2_##D##y), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("asin", SUITE_JBM (N, TYPE, asin), \
+                                   asin##SUF, arc_##D##v, \
+                                   N_ELEMENTS (arc_##D##v), TOL_ARC_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("acos", SUITE_JBM (N, TYPE, acos), \
+                                   acos##SUF, arc_##D##v, \
+                                   N_ELEMENTS (arc_##D##v), TOL_ARC_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("sinh", SUITE_JBM (N, TYPE, sinh), \
+                                   sinh##SUF, hyp_##D##v, \
+                                   N_ELEMENTS (hyp_##D##v), TOL_HYP_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("cosh", SUITE_JBM (N, TYPE, cosh), \
+                                   cosh##SUF, hyp_##D##v, \
+                                   N_ELEMENTS (hyp_##D##v), TOL_HYP_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("tanh", SUITE_JBM (N, TYPE, tanh), \
+                                   tanh##SUF, hyp_##D##v, \
+                                   N_ELEMENTS (hyp_##D##v), TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("asinh", SUITE_JBM (N, TYPE, asinh), \
+                                   asinh##SUF, asinh_##D##v, \
+                                   N_ELEMENTS (asinh_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("acosh", SUITE_JBM (N, TYPE, acosh), \
+                                   acosh##SUF, acosh_##D##v, \
+                                   N_ELEMENTS (acosh_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("atanh", SUITE_JBM (N, TYPE, atanh), \
+                                   atanh##SUF, atanh_##D##v, \
+                                   N_ELEMENTS (atanh_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("erf", SUITE_JBM (N, TYPE, erf), erf##SUF, \
+                                   erf_##D##v, N_ELEMENTS (erf_##D##v), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (1, N, TYPE) ("erfc", SUITE_JBM (N, TYPE, erfc), \
+                                   erfc##SUF, erf_##D##v, \
+                                   N_ELEMENTS (erf_##D##v), TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (5, N, TYPE) ("solve_quadratic", \
+                                   SUITE_JBM (N, TYPE, solve_quadratic), \
+                                   jbm_##TYPE##_solve_quadratic, eq_##D##b, \
+                                   eq_##D##c, eq_##D##d, eq_##D##x1, \
+                                   eq_##D##x2, N_ELEMENTS (eq_##D##b), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (6, N, TYPE) ("solve_cubic", \
+                                   SUITE_JBM (N, TYPE, solve_cubic), \
+                                   jbm_##TYPE##_solve_cubic, eq_##D##a, \
+                                   eq_##D##b, eq_##D##c, eq_##D##d, \
+                                   eq_##D##x1, eq_##D##x2, \
+                                   N_ELEMENTS (eq_##D##a), TOL_POW_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_total", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_total), \
+                                   jbm_##TYPE##_flux_limiter_total, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_null", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_null), \
+                                   jbm_##TYPE##_flux_limiter_null, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_centred", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_centred), \
+                                   jbm_##TYPE##_flux_limiter_centred, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_superbee", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_superbee), \
+                                   jbm_##TYPE##_flux_limiter_superbee, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_minmod", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_minmod), \
+                                   jbm_##TYPE##_flux_limiter_minmod, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_VanLeer", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_VanLeer), \
+                                   jbm_##TYPE##_flux_limiter_VanLeer, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_VanAlbada", \
+                                   SUITE_JBM (N, TYPE, \
+                                              flux_limiter_VanAlbada), \
+                                   jbm_##TYPE##_flux_limiter_VanAlbada, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_minsuper", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_minsuper), \
+                                   jbm_##TYPE##_flux_limiter_minsuper, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_supermin", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_supermin), \
+                                   jbm_##TYPE##_flux_limiter_supermin, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_monotonized_central", \
+                                   SUITE_JBM (N, TYPE, \
+                                              flux_limiter_monotonized_central), \
+                                   jbm_##TYPE##_flux_limiter_monotonized_central, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_mean", \
+                                   SUITE_JBM (N, TYPE, flux_limiter_mean), \
+                                   jbm_##TYPE##_flux_limiter_mean, \
+                                   flim_##D##d1, flim_##D##d2, \
+                                   N_ELEMENTS (flim_##D##d1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CAT (check_int_, LANE_##N, TYPE) ("integral", \
+                                                   SUITE_JBM (N, TYPE, \
+                                                              integral), \
+                                                   SUITE_CAT (gauss_pol_, \
+                                                              LANE_##N, TYPE), \
+                                                   int_##D##x1, int_##D##x2, \
+                                                   N_ELEMENTS (int_##D##x1), \
+                                                   TOL_POW_##TYPE)) \
+        return 1; \
+    } \
+  while (0)
 
-#define CHECK_UNI_RANGE(TYPE, N, LABEL, FN, REF, A, B) do { \
-  n = SUITE_TUNI (N, TYPE) (FN, REF, A, B); \
-  if (n == MAX_ITERATIONS) \
-    return 1; \
-  printf ("check %s: OK(%u)\n", LABEL, n); \
-} while (0)
+#define CHECK_UNI_RANGE(TYPE, N, LABEL, FN, REF, A, B) \
+  do \
+    { \
+      n = SUITE_TUNI (N, TYPE) (FN, REF, A, B); \
+      if (n == MAX_ITERATIONS) \
+        return 1; \
+      printf ("check %s: OK(%u)\n", LABEL, n); \
+    } \
+  while (0)
 
-#define CHECK_LOG_RANGE(TYPE, N, LABEL, FN, REF) do { \
-  n = SUITE_TLOG (N, TYPE) (FN, REF); \
-  if (n == MAX_ITERATIONS) \
-    return 1; \
-  printf ("check %s: OK(%u)\n", LABEL, n); \
-} while (0)
+#define CHECK_LOG_RANGE(TYPE, N, LABEL, FN, REF) \
+  do \
+    { \
+      n = SUITE_TLOG (N, TYPE) (FN, REF); \
+      if (n == MAX_ITERATIONS) \
+        return 1; \
+      printf ("check %s: OK(%u)\n", LABEL, n); \
+    } \
+  while (0)
 
-#define CHECK_LOGN_RANGE(TYPE, N, LABEL, FN, REF) do { \
-  n = SUITE_TLOGN (N, TYPE) (FN, REF, ONE_##TYPE); \
-  if (n == MAX_ITERATIONS) \
-    return 1; \
-  printf ("check %s: OK(%u)\n", LABEL, n); \
-} while (0)
+#define CHECK_LOGN_RANGE(TYPE, N, LABEL, FN, REF) \
+  do \
+    { \
+      n = SUITE_TLOGN (N, TYPE) (FN, REF, ONE_##TYPE); \
+      if (n == MAX_ITERATIONS) \
+        return 1; \
+      printf ("check %s: OK(%u)\n", LABEL, n); \
+    } \
+  while (0)
 
-#define RANGE_SUITE(TYPE, N, SUF) do { \
-  if (VLMAX_##TYPE < (size_t) (N)) \
-    break; \
-  if ((N) == 1) \
-    printf ("Checking %d bits range functions\n", BITS_##TYPE); \
-  else \
-    printf ("Checking %dx%d bits range functions\n", (N), BITS_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "abs", SUITE_JBM (N, TYPE, abs), fabs##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "cbrt_log", SUITE_JBM (N, TYPE, cbrt), cbrt##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "cbrt", SUITE_JBM (N, TYPE, cbrt), cbrt##SUF, MONE_##TYPE, ONE_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "exp2", SUITE_JBM (N, TYPE, exp2), exp2##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "exp", SUITE_JBM (N, TYPE, exp), exp##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "exp10", SUITE_JBM (N, TYPE, exp10), exp10##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "expm1", SUITE_JBM (N, TYPE, expm1), expm1##SUF); \
-  CHECK_LOGN_RANGE (TYPE, N, "log2", SUITE_JBM (N, TYPE, log2), log2##SUF); \
-  CHECK_LOGN_RANGE (TYPE, N, "log", SUITE_JBM (N, TYPE, log), log##SUF); \
-  CHECK_LOGN_RANGE (TYPE, N, "log10", SUITE_JBM (N, TYPE, log10), log10##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "log2p1_log", SUITE_JBM (N, TYPE, log2p1), log2p1##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "log2p1", SUITE_JBM (N, TYPE, log2p1), log2p1##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "log1p_log", SUITE_JBM (N, TYPE, log1p), log1p##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "log1p", SUITE_JBM (N, TYPE, log1p), log1p##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "log10p1_log", SUITE_JBM (N, TYPE, log10p1), log10p1##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "log10p1", SUITE_JBM (N, TYPE, log10p1), log10p1##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "sin", SUITE_JBM (N, TYPE, sin), sin##SUF, PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "sin_lg", SUITE_JBM (N, TYPE, sin), sin##SUF, TRIG_LG_MIN_##TYPE, TRIG_LG_MAX_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "cos", SUITE_JBM (N, TYPE, cos), cos##SUF, PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "cos_lg", SUITE_JBM (N, TYPE, cos), cos##SUF, TRIG_LG_MIN_##TYPE, TRIG_LG_MAX_##TYPE); \
-  n = SUITE_TUNI (N, TYPE) (SUITE_JBM (N, TYPE, tan), tan##SUF, PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
-  if (n == MAX_ITERATIONS) \
-    printf ("check tan: No\n"); \
-  else \
-    printf ("check tan: OK(%u)\n", n); \
-  CHECK_LOG_RANGE (TYPE, N, "atan", SUITE_JBM (N, TYPE, atan), atan##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "asin", SUITE_JBM (N, TYPE, asin), asin##SUF, MONE_##TYPE, ONE_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "asin_edge", SUITE_JBM (N, TYPE, asin), asin##SUF, ARC_EDGE_##TYPE, ONE_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "acos", SUITE_JBM (N, TYPE, acos), acos##SUF, MONE_##TYPE, ONE_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "acos_edge", SUITE_JBM (N, TYPE, acos), acos##SUF, ARC_EDGE_##TYPE, ONE_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "sinh", SUITE_JBM (N, TYPE, sinh), sinh##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "cosh", SUITE_JBM (N, TYPE, cosh), cosh##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "tanh", SUITE_JBM (N, TYPE, tanh), tanh##SUF); \
-  CHECK_LOG_RANGE (TYPE, N, "asinh", SUITE_JBM (N, TYPE, asinh), asinh##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "acosh", SUITE_JBM (N, TYPE, acosh), acosh##SUF, ONE_##TYPE, ACOSH_MAX_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "atanh", SUITE_JBM (N, TYPE, atanh), atanh##SUF, -ATANH_LIM_##TYPE, ATANH_LIM_##TYPE); \
-  CHECK_UNI_RANGE (TYPE, N, "erf", SUITE_JBM (N, TYPE, erf), erf##SUF, ERF_ACT_MIN_##TYPE, ERF_ACT_MAX_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "erf_log", SUITE_JBM (N, TYPE, erf), erf##SUF); \
-  CHECK_UNI_RANGE (TYPE, N, "erfc", SUITE_JBM (N, TYPE, erfc), erfc##SUF, ERF_ACT_MIN_##TYPE, ERF_ACT_MAX_##TYPE); \
-  CHECK_LOG_RANGE (TYPE, N, "erfc_log", SUITE_JBM (N, TYPE, erfc), erfc##SUF); \
-} while (0)
+#define RANGE_SUITE(TYPE, N, SUF) \
+  do \
+    { \
+      if (VLMAX_##TYPE < (size_t) (N)) \
+        break; \
+      if ((N) == 1) \
+        printf ("Checking %d bits range functions\n", BITS_##TYPE); \
+      else \
+        printf ("Checking %dx%d bits range functions\n", (N), BITS_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "abs", SUITE_JBM (N, TYPE, abs), fabs##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "cbrt_log", SUITE_JBM (N, TYPE, cbrt), \
+                       cbrt##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "cbrt", SUITE_JBM (N, TYPE, cbrt), \
+                       cbrt##SUF, MONE_##TYPE, ONE_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "exp2", SUITE_JBM (N, TYPE, exp2), \
+                       exp2##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "exp", SUITE_JBM (N, TYPE, exp), exp##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "exp10", SUITE_JBM (N, TYPE, exp10), \
+                       exp10##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "expm1", SUITE_JBM (N, TYPE, expm1), \
+                       expm1##SUF); \
+      CHECK_LOGN_RANGE (TYPE, N, "log2", SUITE_JBM (N, TYPE, log2), \
+                        log2##SUF); \
+      CHECK_LOGN_RANGE (TYPE, N, "log", SUITE_JBM (N, TYPE, log), log##SUF); \
+      CHECK_LOGN_RANGE (TYPE, N, "log10", SUITE_JBM (N, TYPE, log10), \
+                        log10##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "log2p1_log", SUITE_JBM (N, TYPE, log2p1), \
+                       log2p1##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "log2p1", SUITE_JBM (N, TYPE, log2p1), \
+                       log2p1##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "log1p_log", SUITE_JBM (N, TYPE, log1p), \
+                       log1p##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "log1p", SUITE_JBM (N, TYPE, log1p), \
+                       log1p##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "log10p1_log", SUITE_JBM (N, TYPE, log10p1), \
+                       log10p1##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "log10p1", SUITE_JBM (N, TYPE, log10p1), \
+                       log10p1##SUF, LOGP1_MIN_##TYPE, ONE_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "sin", SUITE_JBM (N, TYPE, sin), sin##SUF, \
+                       PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "sin_lg", SUITE_JBM (N, TYPE, sin), sin##SUF, \
+                       TRIG_LG_MIN_##TYPE, TRIG_LG_MAX_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "cos", SUITE_JBM (N, TYPE, cos), cos##SUF, \
+                       PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "cos_lg", SUITE_JBM (N, TYPE, cos), cos##SUF, \
+                       TRIG_LG_MIN_##TYPE, TRIG_LG_MAX_##TYPE); \
+      n = SUITE_TUNI (N, TYPE) (SUITE_JBM (N, TYPE, tan), tan##SUF, \
+                                PI2_MIN_##TYPE, PI2_MAX_##TYPE); \
+      if (n == MAX_ITERATIONS) \
+        printf ("check tan: No\n"); \
+      else \
+        printf ("check tan: OK(%u)\n", n); \
+      CHECK_LOG_RANGE (TYPE, N, "atan", SUITE_JBM (N, TYPE, atan), \
+                       atan##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "asin", SUITE_JBM (N, TYPE, asin), asin##SUF, \
+                       MONE_##TYPE, ONE_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "asin_edge", SUITE_JBM (N, TYPE, asin), \
+                       asin##SUF, ARC_EDGE_##TYPE, ONE_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "acos", SUITE_JBM (N, TYPE, acos), acos##SUF, \
+                       MONE_##TYPE, ONE_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "acos_edge", SUITE_JBM (N, TYPE, acos), \
+                       acos##SUF, ARC_EDGE_##TYPE, ONE_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "sinh", SUITE_JBM (N, TYPE, sinh), \
+                       sinh##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "cosh", SUITE_JBM (N, TYPE, cosh), \
+                       cosh##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "tanh", SUITE_JBM (N, TYPE, tanh), \
+                       tanh##SUF); \
+      CHECK_LOG_RANGE (TYPE, N, "asinh", SUITE_JBM (N, TYPE, asinh), \
+                       asinh##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "acosh", SUITE_JBM (N, TYPE, acosh), \
+                       acosh##SUF, ONE_##TYPE, ACOSH_MAX_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "atanh", SUITE_JBM (N, TYPE, atanh), \
+                       atanh##SUF, -ATANH_LIM_##TYPE, ATANH_LIM_##TYPE); \
+      CHECK_UNI_RANGE (TYPE, N, "erf", SUITE_JBM (N, TYPE, erf), erf##SUF, \
+                       ERF_ACT_MIN_##TYPE, ERF_ACT_MAX_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "erf_log", SUITE_JBM (N, TYPE, erf), \
+                       erf##SUF); \
+      CHECK_UNI_RANGE (TYPE, N, "erfc", SUITE_JBM (N, TYPE, erfc), erfc##SUF, \
+                       ERF_ACT_MIN_##TYPE, ERF_ACT_MAX_##TYPE); \
+      CHECK_LOG_RANGE (TYPE, N, "erfc_log", SUITE_JBM (N, TYPE, erfc), \
+                       erfc##SUF); \
+    } \
+  while (0)
 
 typedef struct
 {
@@ -1932,12 +2235,12 @@ check_frexp_ldexp_f64 (const double x, const double prec)
 int
 main (void)
 {
-  const double pd[] = {
+  static const double pd[] = {
     4. * DBL_EPSILON, 8. * DBL_EPSILON, 16. * DBL_EPSILON, 32. * DBL_EPSILON,
     64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON,
     512. * DBL_EPSILON
   };
-  const double hypot_dx[32] = {
+  static const double hypot_dx[32] = {
     3., -3., 3., -3.,
     5., 8., 0., -0.,
     0., -5., DBL_MAX, DBL_MAX,
@@ -1947,7 +2250,7 @@ main (void)
     1e200, 1., 1e-200, 1e-200,
     -DBL_MAX, -DBL_MIN, -DBL_TRUE_MIN, 0.5
   };
-  const double hypot_dy[32] = {
+  static const double hypot_dy[32] = {
     4., 4., -4., -4.,
     12., 15., 0., -0.,
     -5., 0., DBL_MAX, 1.,
@@ -1957,7 +2260,7 @@ main (void)
     1., 1e200, 1e-200, -1e-200,
     -DBL_MAX, -DBL_MIN, -DBL_TRUE_MIN, 1.2
   };
-  const double mod_dx[32] = {
+  static const double mod_dx[32] = {
     87., 0., 2., 10.,
     2.5, 1., 0.5, 100.,
     1e10, 1e-10, DBL_MAX, DBL_MAX,
@@ -1967,7 +2270,7 @@ main (void)
     99., 42., 8., 16.,
     33.3, 0.001, 500., 1.5
   };
-  const double mod_dy[32] = {
+  static const double mod_dy[32] = {
     4., 3., 2., 3.,
     1.5, 1., 0.25, 7.,
     3., 1e-11, DBL_MAX, 0.5 * DBL_MAX,
@@ -1977,7 +2280,7 @@ main (void)
     10., 5., 8., 5.,
     11.1, 0.0003, 13., 0.75
   };
-  const double frexp_dv[32] = {
+  static const double frexp_dv[32] = {
     0., -0., 0.5, -0.5,
     1., -1., 2., -2.,
     2.5, -2.5, 2501., -2501.,
@@ -1987,7 +2290,7 @@ main (void)
     NAN, 4., -4., 0.25,
     -0.25, 1e100, -1e100, 1e-300
   };
-  const double cbrt_dv[32] = {
+  static const double cbrt_dv[32] = {
     -INFINITY, -DBL_MAX, -1000., -27.,
     -8., -2., -1., -0.5,
     -0.125, -DBL_MIN, -1e-320, -DBL_TRUE_MIN,
@@ -1997,7 +2300,7 @@ main (void)
     DBL_MAX, INFINITY, NAN, -64.,
     64., -1e150, 1e150, 0.001
   };
-  const double exp2_dv[32] = {
+  static const double exp2_dv[32] = {
     -INFINITY, -1100., -1075., -1074.,
     -1063., -1022., -53., -0.5,
     -0., 0., 0.5, 53.,
@@ -2007,7 +2310,7 @@ main (void)
     1e-16, 1., 2., 10.,
     100., 500., 1022., 1025.
   };
-  const double exp_dv[32] = {
+  static const double exp_dv[32] = {
     -INFINITY, -750., -745., -709.,
     -100., -20., -2., -1.,
     -0.5, -0.1, -1e-8, -1e-15,
@@ -2017,7 +2320,7 @@ main (void)
     708., 709., 709.7, 710.,
     750., INFINITY, NAN, -300.
   };
-  const double exp10_dv[32] = {
+  static const double exp10_dv[32] = {
     -INFINITY, -1e308, -330., -324.,
     -320., -308., -100., -20.,
     -2., -1., -0.5, -1e-15,
@@ -2027,7 +2330,7 @@ main (void)
     307., 308., 308.2, 309.,
     320., INFINITY, NAN, -200.
   };
-  const double expm1_dv[32] = {
+  static const double expm1_dv[32] = {
     -INFINITY, -750., -100., -20.,
     -2., -0.5, -0.1, -1e-4,
     -1e-8, -1e-12, -1e-16, -0.,
@@ -2037,7 +2340,7 @@ main (void)
     500., 700., 709., 709.7,
     710., 750., INFINITY, NAN
   };
-  const double log_dv[32] = {
+  static const double log_dv[32] = {
     -INFINITY, -1., -0., 0.,
     DBL_TRUE_MIN, 1e-320, DBL_MIN, 0.1,
     1. / M_E, 0.5, 1., 2.,
@@ -2047,7 +2350,7 @@ main (void)
     0.9999999999999999, 1.0000000000000002, 4., 8.,
     100., 1e100, 1e200, 1e300
   };
-  const double logp1_dv[32] = {
+  static const double logp1_dv[32] = {
     -INFINITY, -DBL_MAX, -2., -1.0000000000000002,
     -1., -0.9999999999999999, -0.999999, -0.5,
     -0.3, -0.2928932188134525, -0.25, -0.1,
@@ -2057,7 +2360,7 @@ main (void)
     0.42, 1., M_E - 1., 9.,
     100., 0x1p53, 1e100, INFINITY
   };
-  const double pow_dx[32] = {
+  static const double pow_dx[32] = {
     10., 10., 10., 10.,
     10., 10., 10., 10.,
     10., 0., 0., 1.,
@@ -2067,7 +2370,7 @@ main (void)
     10., 10., 100., 0.01,
     DBL_MAX, DBL_MIN, 1.0001, 0.9999
   };
-  const double pow_dy[32] = {
+  static const double pow_dy[32] = {
     321.5, 31.5, 31., 0.,
     -31., -31.5, -321., -321.5,
     -400.5, 3., 2., 0.,
@@ -2077,7 +2380,7 @@ main (void)
     100., -100., 50., 50.,
     0.5, 0.5, 1000., 1000.
   };
-  const double trig_dsp[32] = {
+  static const double trig_dsp[32] = {
     -0., 0., INFINITY, -INFINITY,
     NAN, -DBL_TRUE_MIN, DBL_TRUE_MIN, -1e-10,
     1e-10, -1e-5, 1e-5, -0.1,
@@ -2087,7 +2390,7 @@ main (void)
     2. * M_PI, -10., 10., -100.,
     100., -1e5, 1e8, 1e9
   };
-  const double atan_dv[32] = {
+  static const double atan_dv[32] = {
     -INFINITY, -1e100, -sqrt (3.), -1.,
     -1. / sqrt (3.), -1e-300, -0., 0.,
     1e-300, 1. / sqrt (3.), 1., sqrt (3.),
@@ -2097,7 +2400,7 @@ main (void)
     1e-10, -0.25, 0.25, -0.75,
     0.75, -DBL_MAX, DBL_MAX, 3.
   };
-  const double atan2_dy[32] = {
+  static const double atan2_dy[32] = {
     1., 1., -1., -1.,
     0., -0., 0., -0.,
     1., -1., 1., -1.,
@@ -2107,7 +2410,7 @@ main (void)
     0., -0., DBL_MAX, -DBL_MAX,
     DBL_MIN, -DBL_MIN, NAN, 0.
   };
-  const double atan2_dx[32] = {
+  static const double atan2_dx[32] = {
     1., -1., 1., -1.,
     1., 1., -1., -1.,
     0., -0., INFINITY, -INFINITY,
@@ -2117,7 +2420,7 @@ main (void)
     INFINITY, -INFINITY, DBL_MAX, DBL_MAX,
     DBL_MIN, -DBL_MIN, NAN, -1.
   };
-  const double arc_dv[32] = {
+  static const double arc_dv[32] = {
     -1.5, -1., -0.999999999999, -0.5,
     -1e-100, -0., 0., 1e-100,
     0.5, 0.999999999999, 1., 1.5,
@@ -2127,7 +2430,7 @@ main (void)
     0.1, -1e-10, 1e-10, -2.,
     2., -DBL_MAX, DBL_MAX, 0.6
   };
-  const double hyp_dv[32] = {
+  static const double hyp_dv[32] = {
     -INFINITY, -1024., -710., -709.,
     -40., -1., -0.5 * M_LN2, -1e-12,
     -0., 0., 1e-12, 0.5 * M_LN2,
@@ -2137,7 +2440,7 @@ main (void)
     -1e-6, 1e-6, 0.1, 2.,
     5., 10., 100., DBL_MAX
   };
-  const double asinh_dv[32] = {
+  static const double asinh_dv[32] = {
     -INFINITY, -DBL_MAX, -1e150, -100.,
     -10., -1., -0.5, -1e-8,
     -1e-100, -0., 0., 1e-100,
@@ -2147,7 +2450,7 @@ main (void)
     -2., -0.1, -1e-15, 1e-15,
     0.1, 2., 5., 1e10
   };
-  const double acosh_dv[32] = {
+  static const double acosh_dv[32] = {
     -INFINITY, -1., -0., 0.,
     0.5, 0.999999, 1., 1.000001,
     1.001, 1.5, 2., 10.,
@@ -2157,7 +2460,7 @@ main (void)
     3., 5., 20., 50.,
     1000., 1e50, 1e100, 1e250
   };
-  const double atanh_dv[32] = {
+  static const double atanh_dv[32] = {
     -INFINITY, -2., -1.0001, -1.,
     -0.999999, -0.99, -0.5, -0.1,
     -1e-9, -1e-100, -0., 0.,
@@ -2167,7 +2470,7 @@ main (void)
     -10., -0.75, -0.25, -1e-4,
     1e-4, 0.25, 0.75, DBL_MAX
   };
-  const double erf_dv[32] = {
+  static const double erf_dv[32] = {
     -INFINITY, -30., -10., -4.,
     -1.5, -1., -0.5, -1e-100,
     -0., 0., 1e-100, 0.5,
@@ -2177,79 +2480,79 @@ main (void)
     -0.25, -1e-5, 1e-5, 0.25,
     0.75, 2., 3., 6.
   };
-  const double copysign_dx[16] = {
+  static const double copysign_dx[16] = {
     1., -1., 0., -0., INFINITY, -INFINITY, NAN, -NAN,
     2.5, -2.5, DBL_MIN, -DBL_MIN, DBL_MAX, -DBL_MAX, 0., -0.
   };
-  const double copysign_dy[16] = {
+  static const double copysign_dy[16] = {
     -2., 2., -3., 3., -1., 1., -1., 1.,
     -0., 0., -INFINITY, INFINITY, -NAN, NAN, -0., 0.
   };
-  const double modmin_da[16] = {
+  static const double modmin_da[16] = {
     3., -3., 3., -3., 5., -5., 0., -0.,
     4., -4., 1e100, -1e100, 1e-100, -1e-100, 2., -2.
   };
-  const double modmin_db[16] = {
+  static const double modmin_db[16] = {
     4., 4., -4., -4., 3., -3., 5., -5.,
     0., -0., 2e100, -2e100, 2e-100, -2e-100, 2., -2.
   };
-  const double flim_dd1[16] = {
+  static const double flim_dd1[16] = {
     -2., -0.5, 0., 0.1, 0.25, 1. / 3., 0.5, 0.75,
     1., 1.5, 2., 2.5, 3., 10., 1., -1.
   };
-  const double flim_dd2[16] = {
+  static const double flim_dd2[16] = {
     1., 1., 1., 1., 1., 1., 1., 1.,
     1., 1., 1., 1., 1., 1., 0., -0.
   };
-  const double eq_da[16] = {
+  static const double eq_da[16] = {
     1., 1., 1., 1., 1., 1., 1., 1.,
     2., 0., 0., 1., 1., 1., 1., 1.
   };
-  const double eq_db[16] = {
+  static const double eq_db[16] = {
     -6., -6., -6., -6., -1., 0., 0., -1e6,
     -12., 1., 0., -3., 3., -2., 1., -10.
   };
-  const double eq_dc[16] = {
+  static const double eq_dc[16] = {
     11., 11., 11., 12., 1., 0., 1e-6, 1.,
     22., -5., 2., 3., 3., -1., 0., 31.
   };
-  const double eq_dd[16] = {
+  static const double eq_dd[16] = {
     -6., -6., -6., -8., -1., -8., -1., -1.,
     -12., 6., -6., -1., 1., 2., -1., -30.
   };
-  const double eq_dx1[16] = {
+  static const double eq_dx1[16] = {
     0.5, 1.5, 2.5, 1.5, 0.5, 1.5, 0.5, 0.,
     2.5, 2.5, 2.5, 0.5, -1.5, 1.5, 0.5, 4.5
   };
-  const double eq_dx2[16] = {
+  static const double eq_dx2[16] = {
     1.5, 2.5, 3.5, 2.5, 1.5, 2.5, 1.5, 2.,
     3.5, 3.5, 3.5, 1.5, -0.5, 2.5, 1.5, 5.5
   };
-  const double pown_dx[32] = {
+  static const double pown_dx[32] = {
     10., -10., 2., -2., 10., -10., 2., -2.,
     10., -10., 2., -2., 10., -10., 2., -2.,
     10., -10., 2., -2., 10., -10., 2., -2.,
     10., -10., 2., -2., 10., -10., 2., -2.
   };
-  const int pown_de[32] = {
+  static const int pown_de[32] = {
     -400, -324, -323, -321, -308, -200, -100, -50,
     -31, -10, -2, -1, 0, 1, 2, 10,
     31, 50, 100, 200, 300, 307, 308, 309,
     -320, -310, -15, -3, 3, 15, 250, 305
   };
-  const double int_dx1[16] = {
+  static const double int_dx1[16] = {
     0., 0., 1., -1., 0.5, -2., 1., -3.,
     0., 0.1, -0.5, 2., -1.5, 0.25, -0.25, 1.5
   };
-  const double int_dx2[16] = {
+  static const double int_dx2[16] = {
     1., 2., 2., 0., 1.5, -1., 3., -1.,
     0.5, 1.1, 1.5, 4., 0.5, 1.25, 0.75, 2.5
   };
-  const float p[] = {
+  static const float p[] = {
     4.f * FLT_EPSILON, 8.f * FLT_EPSILON, 16.f * FLT_EPSILON,
     32.f * FLT_EPSILON, 64.f * FLT_EPSILON
   };
-  const float hypot_x[32] = {
+  static const float hypot_x[32] = {
     3.f, -3.f, 3.f, -3.f,
     5.f, 8.f, 0.f, -0.f,
     0.f, -5.f, FLT_MAX, FLT_MAX,
@@ -2259,7 +2562,7 @@ main (void)
     1e25f, 1.f, 1e-25f, 1e-25f,
     -FLT_MAX, -FLT_MIN, -FLT_TRUE_MIN, 0.5f
   };
-  const float hypot_y[32] = {
+  static const float hypot_y[32] = {
     4.f, 4.f, -4.f, -4.f,
     12.f, 15.f, 0.f, -0.f,
     -5.f, 0.f, FLT_MAX, 1.f,
@@ -2269,7 +2572,7 @@ main (void)
     1.f, 1e25f, 1e-25f, -1e-25f,
     -FLT_MAX, -FLT_MIN, -FLT_TRUE_MIN, 1.2f
   };
-  const float mod_x[32] = {
+  static const float mod_x[32] = {
     87.f, 0.f, 2.f, 10.f,
     2.5f, 1.f, 0.5f, 100.f,
     1e5f, 1e-5f, FLT_MAX, FLT_MAX,
@@ -2279,7 +2582,7 @@ main (void)
     99.f, 42.f, 8.f, 16.f,
     33.3f, 0.001f, 500.f, 1.5f
   };
-  const float mod_y[32] = {
+  static const float mod_y[32] = {
     4.f, 3.f, 2.f, 3.f,
     1.5f, 1.f, 0.25f, 7.f,
     3.f, 1e-6f, FLT_MAX, 0.5f * FLT_MAX,
@@ -2289,7 +2592,7 @@ main (void)
     10.f, 5.f, 8.f, 5.f,
     11.1f, 0.0003f, 13.f, 0.75f
   };
-  const float frexp_v[32] = {
+  static const float frexp_v[32] = {
     0.f, -0.f, 0.5f, -0.5f,
     1.f, -1.f, 2.f, -2.f,
     2.5f, -2.5f, 2501.f, -2501.f,
@@ -2299,7 +2602,7 @@ main (void)
     NAN, 4.f, -4.f, 0.25f,
     -0.25f, 1e20f, -1e20f, 1e-35f
   };
-  const float cbrt_v[32] = {
+  static const float cbrt_v[32] = {
     -INFINITY, -FLT_MAX, -1000.f, -27.f,
     -8.f, -2.f, -1.f, -0.5f,
     -0.125f, -FLT_MIN, -1e-40f, -FLT_TRUE_MIN,
@@ -2309,7 +2612,7 @@ main (void)
     FLT_MAX, INFINITY, NAN, -64.f,
     64.f, -1e20f, 1e20f, 0.001f
   };
-  const float exp2_v[32] = {
+  static const float exp2_v[32] = {
     -INFINITY, -160.f, -150.f, -149.f,
     -130.f, -126.f, -53.f, -0.5f,
     -0.f, 0.f, 0.5f, 53.f,
@@ -2319,7 +2622,7 @@ main (void)
     1e-7f, 1.f, 2.f, 10.f,
     50.f, 100.f, 126.f, 130.f
   };
-  const float exp_v[32] = {
+  static const float exp_v[32] = {
     -INFINITY, -110.f, -103.f, -88.f,
     -50.f, -20.f, -2.f, -1.f,
     -0.5f, -0.1f, -1e-4f, -1e-7f,
@@ -2329,7 +2632,7 @@ main (void)
     87.f, 88.f, 88.7f, 89.f,
     100.f, INFINITY, NAN, -40.f
   };
-  const float exp10_v[32] = {
+  static const float exp10_v[32] = {
     -INFINITY, -1.7014118e38f, -50.f, -45.f,
     -40.f, -38.f, -20.f, -10.f,
     -2.f, -1.f, -0.5f, -1e-7f,
@@ -2339,7 +2642,7 @@ main (void)
     38.f, 38.5f, 39.f, 40.f,
     50.f, INFINITY, NAN, -25.f
   };
-  const float expm1_v[32] = {
+  static const float expm1_v[32] = {
     -INFINITY, -100.f, -50.f, -20.f,
     -2.f, -0.5f, -0.1f, -1e-3f,
     -1e-5f, -1e-7f, -1e-9f, -0.f,
@@ -2349,7 +2652,7 @@ main (void)
     70.f, 85.f, 88.f, 88.7f,
     89.f, 100.f, INFINITY, NAN
   };
-  const float log_v[32] = {
+  static const float log_v[32] = {
     -INFINITY, -1.f, -0.f, 0.f,
     FLT_TRUE_MIN, 1e-40f, FLT_MIN, 0.1f,
     1.f / M_Ef, 0.5f, 1.f, 2.f,
@@ -2359,7 +2662,7 @@ main (void)
     0.99999994f, 1.0000001f, 4.f, 8.f,
     100.f, 1e10f, 1e20f, 1e35f
   };
-  const float logp1_v[32] = {
+  static const float logp1_v[32] = {
     -INFINITY, -FLT_MAX, -2.f, -1.0000001f,
     -1.f, -0.99999994f, -0.9999f, -0.5f,
     -0.3f, -0.2928932f, -0.25f, -0.1f,
@@ -2369,7 +2672,7 @@ main (void)
     0.42f, 1.f, M_Ef - 1.f, 9.f,
     100.f, 0x1p24f, 1e20f, INFINITY
   };
-  const float pow_x[32] = {
+  static const float pow_x[32] = {
     10.f, 10.f, 10.f, 10.f,
     10.f, 10.f, 10.f, 10.f,
     10.f, 0.f, 0.f, 1.f,
@@ -2379,7 +2682,7 @@ main (void)
     10.f, 10.f, 100.f, 0.01f,
     FLT_MAX, FLT_MIN, 1.0001f, 0.9999f
   };
-  const float pow_y[32] = {
+  static const float pow_y[32] = {
     40.5f, 31.5f, 31.f, 0.f,
     -31.f, -31.5f, -40.f, -40.5f,
     -50.f, 3.f, 2.f, 0.f,
@@ -2389,7 +2692,7 @@ main (void)
     20.f, -20.f, 10.f, 10.f,
     0.5f, 0.5f, 100.f, 100.f
   };
-  const float trig_sp[32] = {
+  static const float trig_sp[32] = {
     -0.f, 0.f, INFINITY, -INFINITY,
     NAN, -FLT_TRUE_MIN, FLT_TRUE_MIN, -1e-6f,
     1e-6f, -1e-4f, 1e-4f, -0.1f,
@@ -2399,7 +2702,7 @@ main (void)
     2.f * M_PIf, -10.f, 10.f, -100.f,
     100.f, -1e4f, 1e5f, 6.5e6f
   };
-  const float atan_v[32] = {
+  static const float atan_v[32] = {
     -INFINITY, -1e20f, -sqrtf (3.f), -1.f,
     -1.f / sqrtf (3.f), -1e-40f, -0.f, 0.f,
     1e-40f, 1.f / sqrtf (3.f), 1.f, sqrtf (3.f),
@@ -2409,7 +2712,7 @@ main (void)
     1e-6f, -0.25f, 0.25f, -0.75f,
     0.75f, -FLT_MAX, FLT_MAX, 3.f
   };
-  const float atan2_y[32] = {
+  static const float atan2_y[32] = {
     1.f, 1.f, -1.f, -1.f,
     0.f, -0.f, 0.f, -0.f,
     1.f, -1.f, 1.f, -1.f,
@@ -2419,7 +2722,7 @@ main (void)
     0.f, -0.f, FLT_MAX, -FLT_MAX,
     FLT_MIN, -FLT_MIN, NAN, 0.f
   };
-  const float atan2_x[32] = {
+  static const float atan2_x[32] = {
     1.f, -1.f, 1.f, -1.f,
     1.f, 1.f, -1.f, -1.f,
     0.f, -0.f, INFINITY, -INFINITY,
@@ -2429,7 +2732,7 @@ main (void)
     INFINITY, -INFINITY, FLT_MAX, FLT_MAX,
     FLT_MIN, -FLT_MIN, NAN, -1.f
   };
-  const float arc_v[32] = {
+  static const float arc_v[32] = {
     -1.5f, -1.f, -0.9999f, -0.5f,
     -1e-20f, -0.f, 0.f, 1e-20f,
     0.5f, 0.9999f, 1.f, 1.5f,
@@ -2439,7 +2742,7 @@ main (void)
     0.1f, -1e-6f, 1e-6f, -2.f,
     2.f, -FLT_MAX, FLT_MAX, 0.6f
   };
-  const float hyp_v[32] = {
+  static const float hyp_v[32] = {
     -INFINITY, -128.f, -89.f, -88.f,
     -20.f, -1.f, -0.5f * M_LN2f, -1e-6f,
     -0.f, 0.f, 1e-6f, 0.5f * M_LN2f,
@@ -2449,7 +2752,7 @@ main (void)
     -1e-4f, 1e-4f, 0.1f, 2.f,
     5.f, 10.f, 50.f, FLT_MAX
   };
-  const float asinh_v[32] = {
+  static const float asinh_v[32] = {
     -INFINITY, -FLT_MAX, -1e20f, -100.f,
     -10.f, -1.f, -0.5f, -1e-5f,
     -1e-20f, -0.f, 0.f, 1e-20f,
@@ -2459,7 +2762,7 @@ main (void)
     -2.f, -0.1f, -1e-8f, 1e-8f,
     0.1f, 2.f, 5.f, 1e5f
   };
-  const float acosh_v[32] = {
+  static const float acosh_v[32] = {
     -INFINITY, -1.f, -0.f, 0.f,
     0.5f, 0.9999f, 1.f, 1.00001f,
     1.001f, 1.5f, 2.f, 10.f,
@@ -2469,7 +2772,7 @@ main (void)
     3.f, 5.f, 20.f, 50.f,
     1000.f, 1e10f, 1e15f, 1e30f
   };
-  const float atanh_v[32] = {
+  static const float atanh_v[32] = {
     -INFINITY, -2.f, -1.0001f, -1.f,
     -0.9999f, -0.99f, -0.5f, -0.1f,
     -1e-6f, -1e-20f, -0.f, 0.f,
@@ -2479,7 +2782,7 @@ main (void)
     -10.f, -0.75f, -0.25f, -1e-3f,
     1e-3f, 0.25f, 0.75f, FLT_MAX
   };
-  const float erf_v[32] = {
+  static const float erf_v[32] = {
     -INFINITY, -20.f, -10.f, -4.f,
     -1.5f, -1.f, -0.5f, -1e-20f,
     -0.f, 0.f, 1e-20f, 0.5f,
@@ -2489,71 +2792,71 @@ main (void)
     -0.25f, -1e-4f, 1e-4f, 0.25f,
     0.75f, 2.f, 3.f, 6.f
   };
-  const float copysign_x[16] = {
+  static const float copysign_x[16] = {
     1.f, -1.f, 0.f, -0.f, INFINITY, -INFINITY, NAN, -NAN,
     2.5f, -2.5f, FLT_MIN, -FLT_MIN, FLT_MAX, -FLT_MAX, 0.f, -0.f
   };
-  const float copysign_y[16] = {
+  static const float copysign_y[16] = {
     -2.f, 2.f, -3.f, 3.f, -1.f, 1.f, -1.f, 1.f,
     -0.f, 0.f, -INFINITY, INFINITY, -NAN, NAN, -0.f, 0.f
   };
-  const float modmin_a[16] = {
+  static const float modmin_a[16] = {
     3.f, -3.f, 3.f, -3.f, 5.f, -5.f, 0.f, -0.f,
     4.f, -4.f, 1e10f, -1e10f, 1e-10f, -1e-10f, 2.f, -2.f
   };
-  const float modmin_b[16] = {
+  static const float modmin_b[16] = {
     4.f, 4.f, -4.f, -4.f, 3.f, -3.f, 5.f, -5.f,
     0.f, -0.f, 2e10f, -2e10f, 2e-10f, -2e-10f, 2.f, -2.f
   };
-  const float flim_d1[16] = {
+  static const float flim_d1[16] = {
     -2.f, -0.5f, 0.f, 0.1f, 0.25f, 1.f / 3.f, 0.5f, 0.75f,
     1.f, 1.5f, 2.f, 2.5f, 3.f, 10.f, 1.f, -1.f
   };
-  const float flim_d2[16] = {
+  static const float flim_d2[16] = {
     1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f,
     1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0.f, -0.f
   };
-  const float eq_a[16] = {
+  static const float eq_a[16] = {
     1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f,
     2.f, 0.f, 0.f, 1.f, 1.f, 1.f, 1.f, 1.f
   };
-  const float eq_b[16] = {
+  static const float eq_b[16] = {
     -6.f, -6.f, -6.f, -6.f, -1.f, 0.f, 0.f, -1e6f,
     -12.f, 1.f, 0.f, -3.f, 3.f, -2.f, 1.f, -10.f
   };
-  const float eq_c[16] = {
+  static const float eq_c[16] = {
     11.f, 11.f, 11.f, 12.f, 1.f, 0.f, 1e-6f, 1.f,
     22.f, -5.f, 2.f, 3.f, 3.f, -1.f, 0.f, 31.f
   };
-  const float eq_d[16] = {
+  static const float eq_d[16] = {
     -6.f, -6.f, -6.f, -8.f, -1.f, -8.f, -1.f, -1.f,
     -12.f, 6.f, -6.f, -1.f, 1.f, 2.f, -1.f, -30.f
   };
-  const float eq_x1[16] = {
+  static const float eq_x1[16] = {
     0.5f, 1.5f, 2.5f, 1.5f, 0.5f, 1.5f, 0.5f, 0.f,
     2.5f, 2.5f, 2.5f, 0.5f, -1.5f, 1.5f, 0.5f, 4.5f
   };
-  const float eq_x2[16] = {
+  static const float eq_x2[16] = {
     1.5f, 2.5f, 3.5f, 2.5f, 1.5f, 2.5f, 1.5f, 2.f,
     3.5f, 3.5f, 3.5f, 1.5f, -0.5f, 2.5f, 1.5f, 5.5f
   };
-  const float pown_x[32] = {
+  static const float pown_x[32] = {
     10.f, -10.f, 2.f, -2.f, 10.f, -10.f, 2.f, -2.f,
     10.f, -10.f, 2.f, -2.f, 10.f, -10.f, 2.f, -2.f,
     10.f, -10.f, 2.f, -2.f, 10.f, -10.f, 2.f, -2.f,
     10.f, -10.f, 2.f, -2.f, 10.f, -10.f, 2.f, -2.f
   };
-  const int pown_e[32] = {
+  static const int pown_e[32] = {
     -51, -50, -45, -40, -38, -35, -31, -20,
     -10, -5, -2, -1, 0, 1, 2, 5,
     10, 20, 31, 35, 37, 38, 39, 40,
     -44, -39, -15, -3, 3, 15, 25, 36
   };
-  const float int_x1[16] = {
+  static const float int_x1[16] = {
     0.f, 0.f, 1.f, -1.f, 0.5f, -2.f, 1.f, -3.f,
     0.f, 0.1f, -0.5f, 2.f, -1.5f, 0.25f, -0.25f, 1.5f
   };
-  const float int_x2[16] = {
+  static const float int_x2[16] = {
     1.f, 2.f, 2.f, 0.f, 1.5f, -1.f, 3.f, -1.f,
     0.5f, 1.1f, 1.5f, 4.f, 0.5f, 1.25f, 0.75f, 2.5f
   };
@@ -2657,8 +2960,6 @@ main (void)
   x = number_find_f64 (erfc, (double) JBM_DBL_MIN, 1., 100.);
   printf ("erfc(x)=JBM_DBL_MIN => x=%.16le\n", x);
 
-  // checks
-
   // init some vectors
   for (i = 0; i < 32; ++i)
     {
@@ -2674,61 +2975,50 @@ main (void)
         ++is;
       }
 
-  // Scalar 32 bits
+  // checks
+
+  // scalar 32 bits
   printf ("Checking 32 bits functions\n");
   for (i = 0; i < (int) N_ELEMENTS (frexp_v); ++i)
     if (!check_frexp_ldexp_f32 (frexp_v[i], p[0]))
       return 1;
   EDGE_SUITE (f32, 1, f,);
+  RANGE_SUITE (f32, 1, f);
 
-  // Scalar 64 bits
+  // scalar 64 bits
   printf ("Checking 64 bits functions\n");
   for (i = 0; i < (int) N_ELEMENTS (frexp_dv); ++i)
     if (!check_frexp_ldexp_f64 (frexp_dv[i], pd[0]))
       return 1;
   EDGE_SUITE (f64, 1,, d);
+  RANGE_SUITE (f64, 1,);
 
 #if JBM_VECTORIZED
 
   // 128 bits
   EDGE_SUITE (f32, 4, f,);
+  RANGE_SUITE (f32, 4, f);
   EDGE_SUITE (f64, 2,, d);
+  RANGE_SUITE (f64, 2,);
 
   // 256 bits
 #if defined (__AVX2__) || defined (__riscv_vector) \
   || defined (__ARM_FEATURE_SVE2)
   EDGE_SUITE (f32, 8, f,);
+  RANGE_SUITE (f32, 8, f);
   EDGE_SUITE (f64, 4,, d);
+  RANGE_SUITE (f64, 4,);
 #endif
 
   // 512 bits
 #if defined (JBM_AVX512) || defined (__riscv_vector) \
   || defined (__ARM_FEATURE_SVE2)
   EDGE_SUITE (f32, 16, f,);
-  EDGE_SUITE (f64, 8,, d);
-#endif
-
-#endif
-
-  RANGE_SUITE (f32, 1, f);
-  RANGE_SUITE (f64, 1,);
-
-#if JBM_VECTORIZED
-
-  RANGE_SUITE (f32, 4, f);
-  RANGE_SUITE (f64, 2,);
-
-#if defined (__AVX2__) || defined (__riscv_vector) \
-  || defined (__ARM_FEATURE_SVE2)
-  RANGE_SUITE (f32, 8, f);
-  RANGE_SUITE (f64, 4,);
-#endif
-
-#if defined (JBM_AVX512) || defined (__riscv_vector) || \
-  defined (__ARM_FEATURE_SVE2)
   RANGE_SUITE (f32, 16, f);
+  EDGE_SUITE (f64, 8,, d);
   RANGE_SUITE (f64, 8,);
 #endif
+
 #endif
 
   for (i = 0; i < 3; ++i)

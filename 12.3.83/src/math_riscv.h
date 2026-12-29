@@ -21765,7 +21765,7 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
                       vl);
   u = jbm_nxf64_copysign (u, k0, vl);
   const vbool64_t u_nz = __riscv_vmfne_vf_f64m1_b64 (u, 0., vl);
-  vfloat64m1_t v = __riscv_vfmv_v_f64m1 (0., vl);
+  vfloat64m1_t v = __riscv_vfmv_v_f_64m1 (0., vl);
   v = __riscv_vfdiv_vv_f64m1_mu (u_nz, v, k1, u, vl);
   const vfloat64m1_t l5
     = __riscv_vfsub_vv_f64m1 (__riscv_vfsub_vv_f64m1 (u, v, vl), a3, vl);
