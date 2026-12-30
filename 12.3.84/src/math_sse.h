@@ -8182,15 +8182,17 @@ jbm_4xf32_asinh (const __m128 x)        ///< __m128 vector.
   const __m128 d = _mm_add_ps (_mm_sqrt_ps (_mm_add_ps (ax2, v1)), v1);
   const __m128 num = _mm_add_ps (ax, _mm_div_ps (ax2, d));
 #if JBM_AVX512
-  const __mmask8 big = _mm_cmp_ps_mask (ax, _mm_set1_ps (0x1p64f), _CMP_GT_OQ);
+  const __mmask8 big = _mm_cmp_ps_mask (ax, _mm_set1_ps (0x1p16f), _CMP_GT_OQ);
   const __m128 arg = _mm_mask_blend_ps (big, num, ax);
   __m128 y = jbm_4xf32_log1p (arg);
-  y = _mm_mask_add_ps (y, big, y, _mm_set1_ps (M_LN2f));
+  y = _mm_mask_mov_ps (y, big, _mm_add_ps (jbm_4xf32_log (ax),
+                                           _mm_set1_ps (M_LN2f)));
 #else
-  const __m128 big = _mm_cmpgt_ps (ax, _mm_set1_ps (0x1p64f));
+  const __m128 big = _mm_cmpgt_ps (ax, _mm_set1_ps (0x1p16f));
   const __m128 arg = _mm_blendv_ps (num, ax, big);
   __m128 y = jbm_4xf32_log1p (arg);
-  y = _mm_add_ps (y, _mm_and_ps (big, _mm_set1_ps (M_LN2f)));
+  y = _mm_blendv_ps (y, _mm_add_ps (jbm_4xf32_log (ax), _mm_set1_ps (M_LN2f)),
+                     big);
 #endif
   return jbm_4xf32_copysign (y, x);
 }
@@ -8205,24 +8207,23 @@ static inline __m128
 jbm_4xf32_acosh (const __m128 x)        ///< __m128 vector.
 {
   const __m128 v1 = _mm_set1_ps (1.f);
-  const __m128 t = _mm_sub_ps (x, v1);
+  const __m128 x1 = _mm_sub_ps (x, v1);
+  const __m128 rad = _mm_max_ps (_mm_fmadd_ps (x1, x, x1), _mm_setzero_ps ());
+  const __m128 num = _mm_add_ps (x1, _mm_sqrt_ps (rad));
+  __m128 y = jbm_4xf32_log1p (num);
+  const __m128 y_big = _mm_add_ps (jbm_4xf32_log (x), _mm_set1_ps (M_LN2f));
 #if JBM_AVX512
-  const __m128 num = _mm_add_ps (t, _mm_sqrt_ps (_mm_fmadd_ps (t, x, t)));
-  const __mmask8 big = _mm_cmp_ps_mask (x, _mm_set1_ps (0x1p64f), _CMP_GT_OQ);
-  const __m128 arg = _mm_mask_blend_ps (big, num, x);
-  __m128 y = jbm_4xf32_log1p (arg);
-  y = _mm_mask_add_ps (y, big, y, _mm_set1_ps (M_LN2f));
-  return _mm_mask_mov_ps (y, _mm_cmp_ps_mask (x, v1, _CMP_LT_OQ),
-                          _mm_set1_ps (NAN));
+  const __mmask8 big = _mm_cmp_ps_mask (x, _mm_set1_ps (0x1p16f), _CMP_GT_OQ);
+  const __mmask8 lt1 = _mm_cmp_ps_mask (x, v1, _CMP_LT_OQ);
+  y = _mm_mask_mov_ps (y, big, y_big);
+  y = _mm_mask_mov_ps (y, lt1, _mm_set1_ps (NAN));
 #else
-  const __m128 num
-    = _mm_add_ps (t, _mm_sqrt_ps (_mm_add_ps (_mm_mul_ps (t, x), t)));
-  const __m128 big = _mm_cmpgt_ps (x, _mm_set1_ps (0x1p64f));
-  const __m128 arg = _mm_blendv_ps (num, x, big);
-  __m128 y = jbm_4xf32_log1p (arg);
-  y = _mm_add_ps (y, _mm_and_ps (big, _mm_set1_ps (M_LN2f)));
-  return _mm_blendv_ps (y, _mm_set1_ps (NAN), _mm_cmplt_ps (x, v1));
+  const __m128 big = _mm_cmpgt_ps (x, _mm_set1_ps (0x1p16f));
+  const __m128 lt1 = _mm_cmplt_ps (x, v1);
+  y = _mm_blendv_ps (y, y_big, big);
+  y = _mm_or_ps (y, lt1);
 #endif
+  return y;
 }
 
 /**
@@ -8367,9 +8368,8 @@ jbm_4xf32_solve_quadratic (const __m128 a,
 ///< __m128 vector of right limits of the solution intervals.
 {
   __m128 k1, k2;
-  k1 =
-    jbm_solve_quadratic_reduced_4xf32 (_mm_div_ps
-                                       (b, a), _mm_div_ps (c, a), x1, x2);
+  k1 = jbm_solve_quadratic_reduced_4xf32 (_mm_div_ps (b, a), _mm_div_ps (c, a),
+                                          x1, x2);
   k2 = _mm_div_ps (jbm_4xf32_opposite (c), b);
   return _mm_blendv_ps (k1, k2, jbm_4xf32_small (a));
 }
@@ -8401,12 +8401,10 @@ jbm_4xf32_solve_cubic_reduced (const __m128 a,
   const __m128 a3 = _mm_mul_ps (a, v13);
   const __m128 a3_2 = jbm_4xf32_sqr (a3);
   const __m128 k1 = _mm_sub_ps (_mm_mul_ps (b, v13), a3_2);
-  const __m128 k0
-    = _mm_sub_ps (_mm_mul_ps (_mm_fmsub_ps (b, a3, c),
-                              _mm_set1_ps (0.5f)),
-                  _mm_mul_ps (a3, a3_2));
-  const __m128 k2
-    = _mm_fmadd_ps (k1, jbm_4xf32_sqr (k1), _mm_mul_ps (k0, k0));
+  const __m128 k0 = _mm_sub_ps (_mm_mul_ps (_mm_fmsub_ps (b, a3, c),
+                                            _mm_set1_ps (0.5f)),
+                                _mm_mul_ps (a3, a3_2));
+  const __m128 k2 = _mm_fmadd_ps (k1, jbm_4xf32_sqr (k1), _mm_mul_ps (k0, k0));
   const __m128 m_trig = _mm_cmplt_ps (k2, v0);
   __m128 l1 = _mm_sqrt_ps (_mm_max_ps (jbm_4xf32_opposite (k1), v0));
   __m128 ratio = _mm_div_ps (k0, _mm_mul_ps (l1, jbm_4xf32_sqr (l1)));
@@ -8416,16 +8414,13 @@ jbm_4xf32_solve_cubic_reduced (const __m128 a,
   const __m128 r0 = _mm_sub_ps (_mm_mul_ps (l1, jbm_4xf32_cos (l0)), a3);
   const __m128 r1
     = _mm_sub_ps (_mm_mul_ps (l1, jbm_4xf32_cos (_mm_add_ps (l0, v2pi3))), a3);
-  __m128 l4
-    = _mm_blendv_ps (r0, r1,
-                     _mm_or_ps (_mm_cmplt_ps (r0, x1),
-                                _mm_cmpgt_ps (r0, x2)));
+  __m128 l4 = _mm_blendv_ps (r0, r1,
+                             _mm_or_ps (_mm_cmplt_ps (r0, x1),
+                                        _mm_cmpgt_ps (r0, x2)));
   const __m128 r2
     = _mm_sub_ps (_mm_mul_ps (l1, jbm_4xf32_cos (_mm_sub_ps (l0, v2pi3))), a3);
-  l4
-    = _mm_blendv_ps (l4, r2,
-                     _mm_or_ps (_mm_cmplt_ps (l4, x1),
-                                _mm_cmpgt_ps (l4, x2)));
+  l4 = _mm_blendv_ps (l4, r2,
+                      _mm_or_ps (_mm_cmplt_ps (l4, x1), _mm_cmpgt_ps (l4, x2)));
   const __m128 s = _mm_sqrt_ps (_mm_max_ps (k2, v0));
   __m128 u = jbm_4xf32_cbrt (_mm_add_ps (jbm_4xf32_abs (k0), s));
   u = jbm_4xf32_copysign (u, k0);
@@ -8457,13 +8452,11 @@ jbm_4xf32_solve_cubic (const __m128 a,
 ///< __m128 vector of right limits of the solution intervals.
 {
   return
-    _mm_blendv_ps (jbm_4xf32_solve_cubic_reduced
-                   (_mm_div_ps (b, a),
-                    _mm_div_ps (c, a), _mm_div_ps (d,
-                                                   a),
-                    x1, x2),
-                   jbm_4xf32_solve_quadratic (b, c, d,
-                                              x1, x2), jbm_4xf32_small (a));
+    _mm_blendv_ps (jbm_4xf32_solve_cubic_reduced (_mm_div_ps (b, a),
+                                                  _mm_div_ps (c, a),
+                                                  _mm_div_ps (d, a), x1, x2),
+                   jbm_4xf32_solve_quadratic (b, c, d, x1, x2),
+                   jbm_4xf32_small (a));
 }
 
 /**
@@ -8668,23 +8661,20 @@ jbm_4xf32_flux_limiter_monotonized_central (const __m128 d1,
 
 /**
  * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (__m128).
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (__m128).
  *
- * \return flux limiter function value.
+ * \return flux limiter function value (__m128).
  */
 static inline __m128
 jbm_4xf32_flux_limiter_mean (const __m128 d1,
                              ///< 1st flux limiter function parameter.
                              const __m128 d2)
-                ///< 2nd flux limiter function parameter.
+                             ///< 2nd flux limiter function parameter.
 {
-  __m128 r;
-  r = _mm_mul_ps (_mm_set1_ps (0.5f),
-                  _mm_add_ps (_mm_set1_ps (1.f), _mm_div_ps (d1, d2)));
-  return _mm_blendv_ps (_mm_setzero_ps (), r,
-                        _mm_cmpgt_ps (_mm_mul_ps
-                                      (d1, d2), _mm_set1_ps (FLT_EPSILON)));
+  const __m128 r = _mm_mul_ps (_mm_set1_ps (0.5f),
+                               _mm_add_ps (_mm_set1_ps (1.f),
+                                           _mm_div_ps (d1, d2)));
+  return _mm_andnot_ps (jbm_4xf32_small (d2), r);
 }
 
 /**
@@ -16546,15 +16536,17 @@ jbm_2xf64_asinh (const __m128d x)       ///< __m128d vector.
   const __m128d d = _mm_add_pd (_mm_sqrt_pd (_mm_add_pd (ax2, v1)), v1);
   const __m128d num = _mm_add_pd (ax, _mm_div_pd (ax2, d));
 #if JBM_AVX512
-  const __mmask8 big = _mm_cmp_pd_mask (ax, _mm_set1_pd (0x1p512), _CMP_GT_OQ);
+  const __mmask8 big = _mm_cmp_pd_mask (ax, _mm_set1_pd (0x1p32), _CMP_GT_OQ);
   const __m128d arg = _mm_mask_blend_pd (big, num, ax);
   __m128d y = jbm_2xf64_log1p (arg);
-  y = _mm_mask_add_pd (y, big, y, _mm_set1_pd (M_LN2));
+  y = _mm_mask_mov_pd (y, big, _mm_add_pd (jbm_2xf64_log (ax),
+                                           _mm_set1_pd (M_LN2)));
 #else
-  const __m128d big = _mm_cmpgt_pd (ax, _mm_set1_pd (0x1p512));
+  const __m128d big = _mm_cmpgt_pd (ax, _mm_set1_pd (0x1p32));
   const __m128d arg = _mm_blendv_pd (num, ax, big);
   __m128d y = jbm_2xf64_log1p (arg);
-  y = _mm_add_pd (y, _mm_and_pd (big, _mm_set1_pd (M_LN2)));
+  y = _mm_blendv_pd (y, _mm_add_pd (jbm_2xf64_log (ax), _mm_set1_pd (M_LN2)),
+                     big);
 #endif
   return jbm_2xf64_copysign (y, x);
 }
@@ -16569,24 +16561,23 @@ static inline __m128d
 jbm_2xf64_acosh (const __m128d x)       ///< __m128d vector.
 {
   const __m128d v1 = _mm_set1_pd (1.);
-  const __m128d t = _mm_sub_pd (x, v1);
+  const __m128d x1 = _mm_sub_pd (x, v1);
+  const __m128d rad = _mm_max_pd (_mm_fmadd_pd (x1, x, x1), _mm_setzero_pd ());
+  const __m128d num = _mm_add_pd (x1, _mm_sqrt_pd (rad));
+  __m128d y = jbm_2xf64_log1p (num);
+  const __m128d y_big = _mm_add_pd (jbm_2xf64_log (x), _mm_set1_pd (M_LN2));
 #if JBM_AVX512
-  const __m128d num = _mm_add_pd (t, _mm_sqrt_pd (_mm_fmadd_pd (t, x, t)));
-  const __mmask8 big = _mm_cmp_pd_mask (x, _mm_set1_pd (0x1p512), _CMP_GT_OQ);
-  const __m128d arg = _mm_mask_blend_pd (big, num, x);
-  __m128d y = jbm_2xf64_log1p (arg);
-  y = _mm_mask_add_pd (y, big, y, _mm_set1_pd (M_LN2));
-  return _mm_mask_mov_pd (y, _mm_cmp_pd_mask (x, v1, _CMP_LT_OQ),
-                          _mm_set1_pd (NAN));
+  const __mmask8 big = _mm_cmp_pd_mask (x, _mm_set1_pd (0x1p32), _CMP_GT_OQ);
+  const __mmask8 lt1 = _mm_cmp_pd_mask (x, v1, _CMP_LT_OQ);
+  y = _mm_mask_mov_pd (y, big, y_big);
+  y = _mm_mask_mov_pd (y, lt1, _mm_set1_pd (NAN));
 #else
-  const __m128d num
-    = _mm_add_pd (t, _mm_sqrt_pd (_mm_add_pd (_mm_mul_pd (t, x), t)));
-  const __m128d big = _mm_cmpgt_pd (x, _mm_set1_pd (0x1p512));
-  const __m128d arg = _mm_blendv_pd (num, x, big);
-  __m128d y = jbm_2xf64_log1p (arg);
-  y = _mm_add_pd (y, _mm_and_pd (big, _mm_set1_pd (M_LN2)));
-  return _mm_blendv_pd (y, _mm_set1_pd (NAN), _mm_cmplt_pd (x, v1));
+  const __m128d big = _mm_cmpgt_pd (x, _mm_set1_pd (0x1p32));
+  const __m128d lt1 = _mm_cmplt_pd (x, v1);
+  y = _mm_blendv_pd (y, y_big, big);
+  y = _mm_or_pd (y, lt1);
 #endif
+  return y;
 }
 
 /**
@@ -16871,9 +16862,8 @@ jbm_2xf64_solve_quadratic (const __m128d a,
 ///< __m128d vector of right limits of the solution intervals.
 {
   __m128d k1, k2;
-  k1 =
-    jbm_solve_quadratic_reduced_2xf64 (_mm_div_pd
-                                       (b, a), _mm_div_pd (c, a), x1, x2);
+  k1 = jbm_solve_quadratic_reduced_2xf64 (_mm_div_pd (b, a), _mm_div_pd (c, a),
+                                          x1, x2);
   k2 = _mm_div_pd (jbm_2xf64_opposite (c), b);
   return _mm_blendv_pd (k1, k2, jbm_2xf64_small (a));
 }
@@ -16905,12 +16895,10 @@ jbm_2xf64_solve_cubic_reduced (const __m128d a,
   const __m128d a3 = _mm_mul_pd (a, v13);
   const __m128d a3_2 = jbm_2xf64_sqr (a3);
   const __m128d k1 = _mm_sub_pd (_mm_mul_pd (b, v13), a3_2);
-  const __m128d k0
-    = _mm_sub_pd (_mm_mul_pd (_mm_fmsub_pd (b, a3, c),
-                              _mm_set1_pd (0.5)),
-                  _mm_mul_pd (a3, a3_2));
-  const __m128d k2
-    = _mm_fmadd_pd (k1, jbm_2xf64_sqr (k1), _mm_mul_pd (k0, k0));
+  const __m128d k0 = _mm_sub_pd (_mm_mul_pd (_mm_fmsub_pd (b, a3, c),
+                                             _mm_set1_pd (0.5)),
+                                 _mm_mul_pd (a3, a3_2));
+  const __m128d k2 = _mm_fmadd_pd (k1, jbm_2xf64_sqr (k1), _mm_mul_pd (k0, k0));
   const __m128d m_trig = _mm_cmplt_pd (k2, v0);
   __m128d l1 = _mm_sqrt_pd (_mm_max_pd (jbm_2xf64_opposite (k1), v0));
   __m128d ratio = _mm_div_pd (k0, _mm_mul_pd (l1, jbm_2xf64_sqr (l1)));
@@ -16920,16 +16908,13 @@ jbm_2xf64_solve_cubic_reduced (const __m128d a,
   const __m128d r0 = _mm_sub_pd (_mm_mul_pd (l1, jbm_2xf64_cos (l0)), a3);
   const __m128d r1
     = _mm_sub_pd (_mm_mul_pd (l1, jbm_2xf64_cos (_mm_add_pd (l0, v2pi3))), a3);
-  __m128d l4
-    = _mm_blendv_pd (r0, r1,
-                     _mm_or_pd (_mm_cmplt_pd (r0, x1),
-                                _mm_cmpgt_pd (r0, x2)));
+  __m128d l4 = _mm_blendv_pd (r0, r1,
+                              _mm_or_pd (_mm_cmplt_pd (r0, x1),
+                                         _mm_cmpgt_pd (r0, x2)));
   const __m128d r2
     = _mm_sub_pd (_mm_mul_pd (l1, jbm_2xf64_cos (_mm_sub_pd (l0, v2pi3))), a3);
-  l4
-    = _mm_blendv_pd (l4, r2,
-                     _mm_or_pd (_mm_cmplt_pd (l4, x1),
-                                _mm_cmpgt_pd (l4, x2)));
+  l4 = _mm_blendv_pd (l4, r2,
+                      _mm_or_pd (_mm_cmplt_pd (l4, x1), _mm_cmpgt_pd (l4, x2)));
   const __m128d s = _mm_sqrt_pd (_mm_max_pd (k2, v0));
   __m128d u = jbm_2xf64_cbrt (_mm_add_pd (jbm_2xf64_abs (k0), s));
   u = jbm_2xf64_copysign (u, k0);
@@ -16961,13 +16946,11 @@ jbm_2xf64_solve_cubic (const __m128d a,
 ///< __m128d vector of right limits of the solution intervals.
 {
   return
-    _mm_blendv_pd (jbm_2xf64_solve_cubic_reduced
-                   (_mm_div_pd (b, a),
-                    _mm_div_pd (c, a), _mm_div_pd (d,
-                                                   a),
-                    x1, x2),
-                   jbm_2xf64_solve_quadratic (b, c, d,
-                                              x1, x2), jbm_2xf64_small (a));
+    _mm_blendv_pd (jbm_2xf64_solve_cubic_reduced (_mm_div_pd (b, a),
+                                                  _mm_div_pd (c, a),
+                                                  _mm_div_pd (d, a), x1, x2),
+                   jbm_2xf64_solve_quadratic (b, c, d, x1, x2),
+                   jbm_2xf64_small (a));
 }
 
 /**
@@ -17172,8 +17155,7 @@ jbm_2xf64_flux_limiter_monotonized_central (const __m128d d1,
 
 /**
  * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (__m128d).
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (__m128d).
  *
  * \return flux limiter function value.
  */
@@ -17183,12 +17165,10 @@ jbm_2xf64_flux_limiter_mean (const __m128d d1,
                              const __m128d d2)
                 ///< 2nd flux limiter function parameter.
 {
-  __m128d r;
-  r = _mm_mul_pd (_mm_set1_pd (0.5),
-                  _mm_add_pd (_mm_set1_pd (1.), _mm_div_pd (d1, d2)));
-  return _mm_blendv_pd (_mm_setzero_pd (), r,
-                        _mm_cmpgt_pd (_mm_mul_pd
-                                      (d1, d2), _mm_set1_pd (DBL_EPSILON)));
+  const __m128d r = _mm_mul_pd (_mm_set1_pd (0.5),
+                                _mm_add_pd (_mm_set1_pd (1.),
+                                            _mm_div_pd (d1, d2)));
+  return _mm_andnot_pd (jbm_2xf64_small (d2), r);
 }
 
 /**

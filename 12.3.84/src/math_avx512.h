@@ -804,7 +804,7 @@ static inline __m512
 jbm_16xf32_sign (const __m512 x)        ///< __m512 vector.
 {
   return (__m512) _mm512_ternarylogic_epi32 ((__m512i) x, JBM_16xF32_BITS_1,
-                                             JBM_16xF32_BITS_SIGN, 0xd8);
+                                             JBM_16xF32_BITS_SIGN, 0xe4);
 }
 
 /**
@@ -8032,8 +8032,7 @@ jbm_16xf32_tanh (const __m512 x)        ///< __m512 vector.
 }
 
 /**
- * Function to calculate the function asinh(x) using jbm_16xf32_log1p and
- * jbm_16xf32_copysign (__m512).
+ * Function to calculate the function asinh(x) (__m512).
  *
  * \return function value (__m512).
  */
@@ -8042,15 +8041,15 @@ jbm_16xf32_asinh (const __m512 x)       ///< __m512 vector.
 {
   const __m512 ax = jbm_16xf32_abs (x);
   const __m512 v1 = _mm512_set1_ps (1.f);
-  const __mmask16 big
-    = _mm512_cmp_ps_mask (ax, _mm512_set1_ps (0x1p64f), _CMP_GT_OQ);
   const __m512 ax2 = _mm512_mul_ps (ax, ax);
   const __m512 d = _mm512_add_ps (_mm512_sqrt_ps (_mm512_add_ps (ax2, v1)), v1);
-  const __m512 arg
-    = _mm512_mask_blend_ps (big, _mm512_add_ps (ax, _mm512_div_ps (ax2, d)),
-                            ax);
+  const __m512 num = _mm512_add_ps (ax, _mm512_div_ps (ax2, d));
+  const __mmask16 big
+    = _mm512_cmp_ps_mask (ax, _mm512_set1_ps (0x1p16f), _CMP_GT_OQ);
+  const __m512 arg = _mm512_mask_blend_ps (big, num, ax);
   __m512 y = jbm_16xf32_log1p (arg);
-  y = _mm512_mask_add_ps (y, big, y, _mm512_set1_ps (M_LN2f));
+  y = _mm512_mask_mov_ps (y, big, _mm512_add_ps (jbm_16xf32_log (ax),
+                                                 _mm512_set1_ps (M_LN2f)));
   return jbm_16xf32_copysign (y, x);
 }
 
@@ -8064,18 +8063,18 @@ static inline __m512
 jbm_16xf32_acosh (const __m512 x)       ///< __m512 vector.
 {
   const __m512 v1 = _mm512_set1_ps (1.f);
+  const __m512 x1 = _mm512_sub_ps (x, v1);
+  const __m512 rad
+    = _mm512_max_ps (_mm512_fmadd_ps (x1, x, x1), _mm512_setzero_ps ());
+  const __m512 num = _mm512_add_ps (x1, _mm512_sqrt_ps (rad));
+  __m512 y = jbm_16xf32_log1p (num);
+  const __m512 y_big
+    = _mm512_add_ps (jbm_16xf32_log (x), _mm512_set1_ps (M_LN2f));
   const __mmask16 big
-    = _mm512_cmp_ps_mask (x, _mm512_set1_ps (0x1p64f), _CMP_GT_OQ);
-  const __m512 t = _mm512_sub_ps (x, v1);
-  const __m512 arg = _mm512_mask_blend_ps (big,
-                                           _mm512_add_ps (t,
-                                                          _mm512_sqrt_ps
-                                                          (_mm512_fmadd_ps
-                                                           (t, x, t))), x);
-  __m512 y = jbm_16xf32_log1p (arg);
-  y = _mm512_mask_add_ps (y, big, y, _mm512_set1_ps (M_LN2f));
-  return _mm512_mask_mov_ps (y, _mm512_cmp_ps_mask (x, v1, _CMP_LT_OQ),
-                             _mm512_set1_ps (NAN));
+    = _mm512_cmp_ps_mask (x, _mm512_set1_ps (0x1p16f), _CMP_GT_OQ);
+  const __mmask16 lt1 = _mm512_cmp_ps_mask (x, v1, _CMP_LT_OQ);
+  y = _mm512_mask_mov_ps (y, big, y_big);
+  return _mm512_mask_mov_ps (y, lt1, _mm512_set1_ps (NAN));
 }
 
 /**
@@ -8396,10 +8395,9 @@ jbm_16xf32_solve_cubic_reduced (const __m512 a,
   const __m512 a3 = _mm512_mul_ps (a, v13);
   const __m512 a3_2 = jbm_16xf32_sqr (a3);
   const __m512 k1 = _mm512_sub_ps (_mm512_mul_ps (b, v13), a3_2);
-  const __m512 k0
-    = _mm512_sub_ps (_mm512_mul_ps (_mm512_fmsub_ps (b, a3, c),
-                                    _mm512_set1_ps (0.5f)),
-                     _mm512_mul_ps (a3, a3_2));
+  const __m512 k0 = _mm512_sub_ps (_mm512_mul_ps (_mm512_fmsub_ps (b, a3, c),
+                                                  _mm512_set1_ps (0.5f)),
+                                   _mm512_mul_ps (a3, a3_2));
   const __m512 k2
     = _mm512_fmadd_ps (k1, jbm_16xf32_sqr (k1), _mm512_mul_ps (k0, k0));
   const __mmask16 m_trig = _mm512_cmp_ps_mask (k2, v0, _CMP_LT_OQ);
@@ -8409,22 +8407,21 @@ jbm_16xf32_solve_cubic_reduced (const __m512 a,
   const __m512 l0 = _mm512_mul_ps (jbm_16xf32_acos (ratio), v13);
   l1 = jbm_16xf32_dbl (l1);
   const __m512 r0 = _mm512_sub_ps (_mm512_mul_ps (l1, jbm_16xf32_cos (l0)), a3);
-  const __m512 r1
-    = _mm512_sub_ps (_mm512_mul_ps (l1,
-                                     jbm_16xf32_cos (_mm512_add_ps (l0, v2pi3))),
-                     a3);
-  __m512 l4
-    = _mm512_mask_mov_ps (r0,
-                          _mm512_cmp_ps_mask (r0, x1, _CMP_LT_OQ)
-                          | _mm512_cmp_ps_mask (r0, x2, _CMP_GT_OQ), r1);
-  const __m512 r2
-    = _mm512_sub_ps (_mm512_mul_ps (l1,
-                                     jbm_16xf32_cos (_mm512_sub_ps (l0, v2pi3))),
-                     a3);
-  l4
-    = _mm512_mask_mov_ps (l4,
-                          _mm512_cmp_ps_mask (l4, x1, _CMP_LT_OQ)
-                          | _mm512_cmp_ps_mask (l4, x2, _CMP_GT_OQ), r2);
+  const __m512 r1 = _mm512_sub_ps (_mm512_mul_ps (l1,
+                                                  jbm_16xf32_cos (_mm512_add_ps
+                                                                  (l0, v2pi3))),
+                                   a3);
+  __m512 l4 = _mm512_mask_mov_ps (r0,
+                                  _mm512_cmp_ps_mask (r0, x1, _CMP_LT_OQ)
+                                  | _mm512_cmp_ps_mask (r0, x2, _CMP_GT_OQ),
+                                  r1);
+  const __m512 r2 = _mm512_sub_ps (_mm512_mul_ps (l1,
+                                                  jbm_16xf32_cos (_mm512_sub_ps
+                                                                  (l0, v2pi3))),
+                                   a3);
+  l4 = _mm512_mask_mov_ps (l4,
+                           _mm512_cmp_ps_mask (l4, x1, _CMP_LT_OQ)
+                           | _mm512_cmp_ps_mask (l4, x2, _CMP_GT_OQ), r2);
   const __m512 s = _mm512_sqrt_ps (_mm512_max_ps (k2, v0));
   __m512 u = jbm_16xf32_cbrt (_mm512_add_ps (jbm_16xf32_abs (k0), s));
   u = jbm_16xf32_copysign (u, k0);
@@ -8663,8 +8660,7 @@ jbm_16xf32_flux_limiter_monotonized_central (const __m512 d1,
 
 /**
  * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (__m512).
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (__m512).
  *
  * \return flux limiter function value.
  */
@@ -8674,12 +8670,10 @@ jbm_16xf32_flux_limiter_mean (const __m512 d1,
                               const __m512 d2)
     ///< 2nd flux limiter function parameter.
 {
-  return _mm512_maskz_mul_ps (_mm512_cmp_ps_mask (_mm512_mul_ps (d1, d2),
-                                                  _mm512_set1_ps (FLT_EPSILON),
-                                                  _CMP_GT_OS),
-                              _mm512_set1_ps (0.5f),
-                              _mm512_add_ps (_mm512_set1_ps (1.f),
-                                             _mm512_div_ps (d1, d2)));
+  const __m512 r = _mm512_mul_ps (_mm512_set1_ps (0.5f),
+                                  _mm512_add_ps (_mm512_set1_ps (1.f),
+                                                 _mm512_div_ps (d1, d2)));
+  return _mm512_mask_mov_ps (r, jbm_16xf32_small (d2), _mm512_setzero_ps ());
 }
 
 /**
@@ -8868,7 +8862,7 @@ static inline __m512d
 jbm_8xf64_sign (const __m512d x)        ///< __m512d vector.
 {
   return (__m512d) _mm512_ternarylogic_epi64 ((__m512i) x, JBM_8xF64_BITS_1,
-                                              JBM_8xF64_BITS_SIGN, 0xd8);
+                                              JBM_8xF64_BITS_SIGN, 0xe4);
 }
 
 /**
@@ -16032,8 +16026,7 @@ jbm_8xf64_tanh (const __m512d x)        ///< __m512d vector.
 }
 
 /**
- * Function to calculate the function asinh(x) using jbm_8xf64_log1p and
- * jbm_8xf64_copysign (__m512d).
+ * Function to calculate the function asinh(x) (__m512d).
  *
  * \return function value (__m512d).
  */
@@ -16041,17 +16034,17 @@ static inline __m512d
 jbm_8xf64_asinh (const __m512d x)       ///< __m512d vector.
 {
   const __m512d ax = jbm_8xf64_abs (x);
-  const __m512d v1 = _mm512_set1_pd (1.0);
-  const __mmask8 big
-    = _mm512_cmp_pd_mask (ax, _mm512_set1_pd (0x1p512), _CMP_GT_OQ);
+  const __m512d v1 = _mm512_set1_pd (1.);
   const __m512d ax2 = _mm512_mul_pd (ax, ax);
   const __m512d d
     = _mm512_add_pd (_mm512_sqrt_pd (_mm512_add_pd (ax2, v1)), v1);
-  const __m512d arg
-    = _mm512_mask_blend_pd (big, _mm512_add_pd (ax, _mm512_div_pd (ax2, d)),
-                            ax);
+  const __m512d num = _mm512_add_pd (ax, _mm512_div_pd (ax2, d));
+  const __mmask8 big
+    = _mm512_cmp_pd_mask (ax, _mm512_set1_pd (0x1p32), _CMP_GT_OQ);
+  const __m512d arg = _mm512_mask_blend_pd (big, num, ax);
   __m512d y = jbm_8xf64_log1p (arg);
-  y = _mm512_mask_add_pd (y, big, y, _mm512_set1_pd (M_LN2));
+  y = _mm512_mask_mov_pd (y, big, _mm512_add_pd (jbm_8xf64_log (ax),
+                                                 _mm512_set1_pd (M_LN2)));
   return jbm_8xf64_copysign (y, x);
 }
 
@@ -16064,19 +16057,19 @@ jbm_8xf64_asinh (const __m512d x)       ///< __m512d vector.
 static inline __m512d
 jbm_8xf64_acosh (const __m512d x)       ///< __m512d vector.
 {
-  const __m512d v1 = _mm512_set1_pd (1.0);
+  const __m512d v1 = _mm512_set1_pd (1.f);
+  const __m512d x1 = _mm512_sub_pd (x, v1);
+  const __m512d rad
+    = _mm512_max_pd (_mm512_fmadd_pd (x1, x, x1), _mm512_setzero_pd ());
+  const __m512d num = _mm512_add_pd (x1, _mm512_sqrt_pd (rad));
+  __m512d y = jbm_8xf64_log1p (num);
+  const __m512d y_big
+    = _mm512_add_pd (jbm_8xf64_log (x), _mm512_set1_pd (M_LN2));
   const __mmask8 big
-    = _mm512_cmp_pd_mask (x, _mm512_set1_pd (0x1p512), _CMP_GT_OQ);
-  const __m512d t = _mm512_sub_pd (x, v1);
-  const __m512d arg = _mm512_mask_blend_pd (big,
-                                            _mm512_add_pd (t,
-                                                           _mm512_sqrt_pd
-                                                           (_mm512_fmadd_pd
-                                                            (t, x, t))), x);
-  __m512d y = jbm_8xf64_log1p (arg);
-  y = _mm512_mask_add_pd (y, big, y, _mm512_set1_pd (M_LN2));
-  return _mm512_mask_mov_pd (y, _mm512_cmp_pd_mask (x, v1, _CMP_LT_OQ),
-                             _mm512_set1_pd (NAN));
+    = _mm512_cmp_pd_mask (x, _mm512_set1_pd (0x1p32), _CMP_GT_OQ);
+  const __mmask8 lt1 = _mm512_cmp_pd_mask (x, v1, _CMP_LT_OQ);
+  y = _mm512_mask_mov_pd (y, big, y_big);
+  return _mm512_mask_mov_pd (y, lt1, _mm512_set1_pd (NAN));
 }
 
 /**
@@ -16397,10 +16390,9 @@ jbm_8xf64_solve_cubic_reduced (const __m512d a,
   const __m512d a3 = _mm512_mul_pd (a, v13);
   const __m512d a3_2 = jbm_8xf64_sqr (a3);
   const __m512d k1 = _mm512_sub_pd (_mm512_mul_pd (b, v13), a3_2);
-  const __m512d k0
-    = _mm512_sub_pd (_mm512_mul_pd (_mm512_fmsub_pd (b, a3, c),
-                                    _mm512_set1_pd (0.5)),
-                     _mm512_mul_pd (a3, a3_2));
+  const __m512d k0 = _mm512_sub_pd (_mm512_mul_pd (_mm512_fmsub_pd (b, a3, c),
+                                                   _mm512_set1_pd (0.5)),
+                                    _mm512_mul_pd (a3, a3_2));
   const __m512d k2
     = _mm512_fmadd_pd (k1, jbm_8xf64_sqr (k1), _mm512_mul_pd (k0, k0));
   const __mmask8 m_trig = _mm512_cmp_pd_mask (k2, v0, _CMP_LT_OQ);
@@ -16410,22 +16402,21 @@ jbm_8xf64_solve_cubic_reduced (const __m512d a,
   const __m512d l0 = _mm512_mul_pd (jbm_8xf64_acos (ratio), v13);
   l1 = jbm_8xf64_dbl (l1);
   const __m512d r0 = _mm512_sub_pd (_mm512_mul_pd (l1, jbm_8xf64_cos (l0)), a3);
-  const __m512d r1
-    = _mm512_sub_pd (_mm512_mul_pd (l1,
-                                     jbm_8xf64_cos (_mm512_add_pd (l0, v2pi3))),
-                     a3);
-  __m512d l4
-    = _mm512_mask_mov_pd (r0,
-                          _mm512_cmp_pd_mask (r0, x1, _CMP_LT_OQ)
-                          | _mm512_cmp_pd_mask (r0, x2, _CMP_GT_OQ), r1);
-  const __m512d r2
-    = _mm512_sub_pd (_mm512_mul_pd (l1,
-                                     jbm_8xf64_cos (_mm512_sub_pd (l0, v2pi3))),
-                     a3);
-  l4
-    = _mm512_mask_mov_pd (l4,
-                          _mm512_cmp_pd_mask (l4, x1, _CMP_LT_OQ)
-                          | _mm512_cmp_pd_mask (l4, x2, _CMP_GT_OQ), r2);
+  const __m512d r1 = _mm512_sub_pd (_mm512_mul_pd (l1,
+                                                   jbm_8xf64_cos (_mm512_add_pd
+                                                                  (l0, v2pi3))),
+                                    a3);
+  __m512d l4 = _mm512_mask_mov_pd (r0,
+                                   _mm512_cmp_pd_mask (r0, x1, _CMP_LT_OQ)
+                                   | _mm512_cmp_pd_mask (r0, x2, _CMP_GT_OQ),
+                                   r1);
+  const __m512d r2 = _mm512_sub_pd (_mm512_mul_pd (l1,
+                                                   jbm_8xf64_cos (_mm512_sub_pd
+                                                                  (l0, v2pi3))),
+                                    a3);
+  l4 = _mm512_mask_mov_pd (l4,
+                           _mm512_cmp_pd_mask (l4, x1, _CMP_LT_OQ)
+                           | _mm512_cmp_pd_mask (l4, x2, _CMP_GT_OQ), r2);
   const __m512d s = _mm512_sqrt_pd (_mm512_max_pd (k2, v0));
   __m512d u = jbm_8xf64_cbrt (_mm512_add_pd (jbm_8xf64_abs (k0), s));
   u = jbm_8xf64_copysign (u, k0);
@@ -16664,8 +16655,7 @@ jbm_8xf64_flux_limiter_monotonized_central (const __m512d d1,
 
 /**
  * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (__m512d).
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (__m512d).
  *
  * \return flux limiter function value.
  */
@@ -16675,12 +16665,10 @@ jbm_8xf64_flux_limiter_mean (const __m512d d1,
                              const __m512d d2)
     ///< 2nd flux limiter function parameter.
 {
-  return _mm512_maskz_mul_pd (_mm512_cmp_pd_mask (_mm512_mul_pd (d1, d2),
-                                                  _mm512_set1_pd (DBL_EPSILON),
-                                                  _CMP_GT_OS),
-                              _mm512_set1_pd (0.5),
-                              _mm512_add_pd (_mm512_set1_pd (1.),
-                                             _mm512_div_pd (d1, d2)));
+  const __m512d r = _mm512_mul_pd (_mm512_set1_pd (0.5),
+                                   _mm512_add_pd (_mm512_set1_pd (1.),
+                                                  _mm512_div_pd (d1, d2)));
+  return _mm512_mask_mov_pd (r, jbm_8xf64_small (d2), _mm512_setzero_pd ());
 }
 
 /**

@@ -7707,8 +7707,7 @@ jbm_4xf32_tanh (const float32x4_t x)    ///< float32x4_t number.
 }
 
 /**
- * Function to calculate the function asinh(x) using jbm_4xf32_log1p and
- * jbm_4xf32_copysign (float32x4_t).
+ * Function to calculate the function asinh(x) (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
@@ -7717,22 +7716,19 @@ jbm_4xf32_asinh (const float32x4_t x)   ///< float32x4_t vector.
 {
   const float32x4_t ax = jbm_4xf32_abs (x);
   const float32x4_t v1 = vdupq_n_f32 (1.f);
-  const uint32x4_t big = vcgtq_f32 (ax, vdupq_n_f32 (0x1p64f));
-  const float32x4_t ax2 = vmulq_f32 (ax, ax);
+  const float32x4_t ax2 = jbm_4xf32_sqr (ax);
   const float32x4_t d = vaddq_f32 (vsqrtq_f32 (vaddq_f32 (ax2, v1)), v1);
   const float32x4_t num = vaddq_f32 (ax, vdivq_f32 (ax2, d));
-  const float32x4_t arg = vbslq_f32 (big, ax, num);
-  float32x4_t y = jbm_4xf32_log1p (arg);
-  y = vaddq_f32 (y,
-                 vreinterpretq_f32_u32
-                 (vandq_u32
-                  (big, vreinterpretq_u32_f32 (vdupq_n_f32 (M_LN2f)))));
+  const uint32x4_t big = vcgtq_f32 (ax, vdupq_n_f32 (0x1p16f));
+  const float32x4_t y_norm = jbm_4xf32_log1p (num);
+  const float32x4_t y_big
+    = vaddq_f32 (jbm_4xf32_log (ax), vdupq_n_f32 (M_LN2f));
+  const float32x4_t y = vbslq_f32 (big, y_big, y_norm);
   return jbm_4xf32_copysign (y, x);
 }
 
 /**
- * Function to calculate the function acosh(x) using jbm_4xf32_log1p
- * (float32x4_t).
+ * Function to calculate the function acosh(x) (float32x4_t).
  *
  * \return function value (float32x4_t).
  */
@@ -7740,16 +7736,15 @@ static inline float32x4_t
 jbm_4xf32_acosh (const float32x4_t x)   ///< float32x4_t vector.
 {
   const float32x4_t v1 = vdupq_n_f32 (1.f);
-  const uint32x4_t big = vcgtq_f32 (x, vdupq_n_f32 (0x1p64f));
-  const float32x4_t t = vsubq_f32 (x, v1);
-  const float32x4_t num = vaddq_f32 (t, vsqrtq_f32 (vfmaq_f32 (t, t, x)));
-  const float32x4_t arg = vbslq_f32 (big, x, num);
-  float32x4_t y = jbm_4xf32_log1p (arg);
-  y = vaddq_f32 (y,
-                 vreinterpretq_f32_u32
-                 (vandq_u32
-                  (big, vreinterpretq_u32_f32 (vdupq_n_f32 (M_LN2f)))));
-  return vbslq_f32 (vcltq_f32 (x, v1), vdupq_n_f32 (NAN), y);
+  const float32x4_t x1 = vsubq_f32 (x, v1);
+  const float32x4_t rad = vmaxq_f32 (vfmaq_f32 (x1, x1, x), vdupq_n_f32 (0.f));
+  const float32x4_t num = vaddq_f32 (x1, vsqrtq_f32 (rad));
+  const uint32x4_t big = vcgtq_f32 (x, vdupq_n_f32 (0x1p16f));
+  const uint32x4_t lt1 = vcltq_f32 (x, v1);
+  float32x4_t y = jbm_4xf32_log1p (num);
+  const float32x4_t y_big = vaddq_f32 (jbm_4xf32_log (x), vdupq_n_f32 (M_LN2f));
+  y = vbslq_f32 (big, y_big, y);
+  return vreinterpretq_f32_u32 (vorrq_u32 (vreinterpretq_u32_f32 (y), lt1));
 }
 
 /**
@@ -8063,8 +8058,7 @@ jbm_4xf32_solve_cubic_reduced (const float32x4_t a,
   const float32x4_t k0
     = vsubq_f32 (vmulq_n_f32 (vfmsq_f32 (vnegq_f32 (c), b, a3), 0.5f),
                  vmulq_f32 (a3, a3_2));
-  const float32x4_t k2
-    = vfmaq_f32 (vmulq_f32 (k0, k0), k1, jbm_4xf32_sqr (k1));
+  const float32x4_t k2 = vfmaq_f32 (vmulq_f32 (k0, k0), k1, jbm_4xf32_sqr (k1));
   const uint32x4_t m_trig = vcltq_f32 (k2, v0);
   float32x4_t l1 = vsqrtq_f32 (vmaxq_f32 (jbm_4xf32_opposite (k1), v0));
   float32x4_t ratio = vdivq_f32 (k0, vmulq_f32 (l1, jbm_4xf32_sqr (l1)));
@@ -8314,22 +8308,19 @@ jbm_4xf32_flux_limiter_monotonized_central (const float32x4_t d1,
 
 /**
  * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (float32x4_t).
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (float32x4_t).
  *
- * \return flux limiter function value.
+ * \return flux limiter function value (float32x4_t).
  */
 static inline float32x4_t
 jbm_4xf32_flux_limiter_mean (const float32x4_t d1,
                              ///< 1st flux limiter function parameter.
                              const float32x4_t d2)
-                           ///< 2nd flux limiter function parameter.
+                             ///< 2nd flux limiter function parameter.
 {
-  float32x4_t r;
-  r = vmulq_f32 (vdupq_n_f32 (0.5f),
-                 vaddq_f32 (vdupq_n_f32 (1.f), vdivq_f32 (d1, d2)));
-  return vbslq_f32 (vcgtq_f32 (vmulq_f32 (d1, d2), vdupq_n_f32 (FLT_EPSILON)),
-                    r, vdupq_n_f32 (0.f));
+  const float32x4_t r
+    = vmulq_n_f32 (vaddq_f32 (vdivq_f32 (d1, d2), vdupq_n_f32 (1.f)), 0.5f);
+  return vbslq_f32 (jbm_4xf32_small (d2), vdupq_n_f32 (0.f), r);
 }
 
 /**
@@ -15557,8 +15548,7 @@ jbm_2xf64_tanh (const float64x2_t x)    ///< float64x2_t number.
 }
 
 /**
- * Function to calculate the function asinh(x) using jbm_2xf64_log1p and
- * jbm_2xf64_copysign (float64x2_t).
+ * Function to calculate the function asinh(x) (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
@@ -15567,22 +15557,18 @@ jbm_2xf64_asinh (const float64x2_t x)   ///< float64x2_t vector.
 {
   const float64x2_t ax = jbm_2xf64_abs (x);
   const float64x2_t v1 = vdupq_n_f64 (1.);
-  const uint64x2_t big = vcgtq_f64 (ax, vdupq_n_f64 (0x1p512));
-  const float64x2_t ax2 = vmulq_f64 (ax, ax);
+  const float64x2_t ax2 = jbm_2xf64_sqr (ax);
   const float64x2_t d = vaddq_f64 (vsqrtq_f64 (vaddq_f64 (ax2, v1)), v1);
   const float64x2_t num = vaddq_f64 (ax, vdivq_f64 (ax2, d));
-  const float64x2_t arg = vbslq_f64 (big, ax, num);
-  float64x2_t y = jbm_2xf64_log1p (arg);
-  y = vaddq_f64 (y,
-                 vreinterpretq_f64_u64
-                 (vandq_u64 (big,
-                             vreinterpretq_u64_f64 (vdupq_n_f64 (M_LN2)))));
+  const uint64x2_t big = vcgtq_f64 (ax, vdupq_n_f64 (0x1p32));
+  const float64x2_t y_norm = jbm_2xf64_log1p (num);
+  const float64x2_t y_big = vaddq_f64 (jbm_2xf64_log (ax), vdupq_n_f64 (M_LN2));
+  const float64x2_t y = vbslq_f64 (big, y_big, y_norm);
   return jbm_2xf64_copysign (y, x);
 }
 
 /**
- * Function to calculate the function acosh(x) using jbm_2xf64_log1p
- * (float64x2_t).
+ * Function to calculate the function acosh(x) (float64x2_t).
  *
  * \return function value (float64x2_t).
  */
@@ -15590,16 +15576,15 @@ static inline float64x2_t
 jbm_2xf64_acosh (const float64x2_t x)   ///< float64x2_t vector.
 {
   const float64x2_t v1 = vdupq_n_f64 (1.);
-  const uint64x2_t big = vcgtq_f64 (x, vdupq_n_f64 (0x1p512));
-  const float64x2_t t = vsubq_f64 (x, v1);
-  const float64x2_t num = vaddq_f64 (t, vsqrtq_f64 (vfmaq_f64 (t, t, x)));
-  const float64x2_t arg = vbslq_f64 (big, x, num);
-  float64x2_t y = jbm_2xf64_log1p (arg);
-  y = vaddq_f64 (y,
-                 vreinterpretq_f64_u64
-                 (vandq_u64
-                  (big, vreinterpretq_u64_f64 (vdupq_n_f64 (M_LN2)))));
-  return vbslq_f64 (vcltq_f64 (x, v1), vdupq_n_f64 (NAN), y);
+  const float64x2_t x1 = vsubq_f64 (x, v1);
+  const float64x2_t rad = vmaxq_f64 (vfmaq_f64 (x1, x1, x), vdupq_n_f64 (0.));
+  const float64x2_t num = vaddq_f64 (x1, vsqrtq_f64 (rad));
+  const uint64x2_t big = vcgtq_f64 (x, vdupq_n_f64 (0x1p32));
+  const uint64x2_t lt1 = vcltq_f64 (x, v1);
+  float64x2_t y = jbm_2xf64_log1p (num);
+  const float64x2_t y_big = vaddq_f64 (jbm_2xf64_log (x), vdupq_n_f64 (M_LN2));
+  y = vbslq_f64 (big, y_big, y);
+  return vreinterpretq_f64_u64 (vorrq_u64 (vreinterpretq_u64_f64 (y), lt1));
 }
 
 /**
@@ -15912,8 +15897,7 @@ jbm_2xf64_solve_cubic_reduced (const float64x2_t a,
   const float64x2_t k0
     = vsubq_f64 (vmulq_n_f64 (vfmsq_f64 (vnegq_f64 (c), b, a3), 0.5),
                  vmulq_f64 (a3, a3_2));
-  const float64x2_t k2
-    = vfmaq_f64 (vmulq_f64 (k0, k0), k1, jbm_2xf64_sqr (k1));
+  const float64x2_t k2 = vfmaq_f64 (vmulq_f64 (k0, k0), k1, jbm_2xf64_sqr (k1));
   const uint64x2_t m_trig = vcltq_f64 (k2, v0);
   float64x2_t l1 = vsqrtq_f64 (vmaxq_f64 (jbm_2xf64_opposite (k1), v0));
   float64x2_t ratio = vdivq_f64 (k0, vmulq_f64 (l1, jbm_2xf64_sqr (l1)));
@@ -16161,22 +16145,19 @@ jbm_2xf64_flux_limiter_monotonized_central (const float64x2_t d1,
 
 /**
  * Function to calculate the mean flux limiter:
- * \f$\psi\left(d_1,\,d_2\right)=
- * \max\left(0,\,\frac{1+\frac{d_1}{d_2}}{2}\right)\f$ (float64x2_t).
+ * \f$\psi\left(d_1,\,d_2\right)=\frac{1+\frac{d_1}{d_2}}{2}\f$ (float64x2_t).
  *
- * \return flux limiter function value.
+ * \return flux limiter function value (float64x2_t).
  */
 static inline float64x2_t
 jbm_2xf64_flux_limiter_mean (const float64x2_t d1,
                              ///< 1st flux limiter function parameter.
                              const float64x2_t d2)
-  ///< 2nd flux limiter function parameter.
+                             ///< 2nd flux limiter function parameter.
 {
-  float64x2_t r;
-  r = vmulq_f64 (vdupq_n_f64 (0.5),
-                 vaddq_f64 (vdupq_n_f64 (1.), vdivq_f64 (d1, d2)));
-  return vbslq_f64 (vcgtq_f64 (vmulq_f64 (d1, d2), vdupq_n_f64 (DBL_EPSILON)),
-                    r, vdupq_n_f64 (0.));
+  const float64x2_t r
+    = vmulq_n_f64 (vaddq_f64 (vdivq_f64 (d1, d2), vdupq_n_f64 (1.)), 0.5);
+  return vbslq_f64 (jbm_2xf64_small (d2), vdupq_n_f64 (0.), r);
 }
 
 /**

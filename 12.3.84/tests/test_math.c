@@ -33,6 +33,20 @@
 #define PI2_MAX_f64 (2. * M_PI)
 #define PI2_MIN_f32 (-2.f * M_PIf)
 #define PI2_MIN_f64 (-2. * M_PI)
+#define TOL_ARC_f32 p[1]
+#define TOL_ARC_f64 pd[0]
+#define TOL_BASE_f32 p[0]
+#define TOL_BASE_f64 pd[0]
+#define TOL_CUBIC_f32 5e-3f
+#define TOL_CUBIC_f64 7e-6
+#define TOL_EXP_f32 p[3]
+#define TOL_EXP_f64 pd[6]
+#define TOL_EXP10_f32 p[4]
+#define TOL_EXP10_f64 pd[7]
+#define TOL_HYP_f32 p[2]
+#define TOL_HYP_f64 pd[6]
+#define TOL_POW_f32 p[3]
+#define TOL_POW_f64 pd[5]
 #define TRIG_LG_MIN_f32 (-1000.f)
 #define TRIG_LG_MIN_f64 (-1000.)
 #define TRIG_LG_MAX_f32 1000.f
@@ -44,14 +58,6 @@
 #define VLEN_16x 16
 #define VLMAX_f32 vlmax32
 #define VLMAX_f64 vlmax64
-
-#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
-#define CHECK_VLMAX(BITS, N) \
-  if ((N) > 1 && vlmax##BITS < (size_t) (N)) \
-    break
-#else
-#define CHECK_VLMAX(BITS, N) (void) 0
-#endif
 
 #define DEFINE_F(sfx, type, one, mul) \
 type \
@@ -131,12 +137,19 @@ fn14##sfx (const type x) \
 } \
 extern void jbm_dummy_##sfx (void)
 
-#define CHECK(sfx, label, x, f0, g0, prec, fmt) \
-  if (!check_##sfx ((x), (f0), (g0), (prec))) \
+#define SNPRINTF_f32 snprintf
+#define SNPRINTF_f64 snprintf
+#define SNPRINTF_f SNPRINTF
+#define SNPRINTF_d SNPRINTFL
+
+#define PRINT_VAL(sfx, tag, v) \
+  do \
     { \
-      printf ("FAIL: %s x=" fmt " f=" fmt " g=" fmt "\n", (label), x, f0, g0); \
-      return 1; \
-    }
+      char _b[64]; \
+      SNPRINTF_##sfx (_b, sizeof (_b), FMT_##sfx, (v)); \
+      printf ("%s=%s ", (tag), _b); \
+    } \
+  while (0)
 
 #define DEFINE_CHECK_FUNCS(sfx, type, abs_fn, eps) \
 type \
@@ -150,13 +163,17 @@ check_##sfx (const type x, const type f0, const type g0, const type prec) \
 { \
   if (f0 == g0 || (isnan (f0) && isnan (g0))) \
     return 1; \
-  if (!(abs_fn (f0 / g0 - (type) 1.) <= prec \
+  if (!(abs_fn (f0 / g0 - (type) JBM_F128 (1.)) <= prec \
         || abs_fn (f0 - g0) <= prec)) \
     { \
-      printf ("f/g-1=" FMT_##sfx " f-g=" FMT_##sfx " p=" FMT_##sfx "\n", \
-              f0 / g0 - (type) 1., f0 - g0, prec); \
-      printf ("x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-              x, f0, g0); \
+      PRINT_VAL (sfx, "f/g-1", f0 / g0 - (type) JBM_F128 (1.)); \
+      PRINT_VAL (sfx, "f-g", f0 - g0); \
+      PRINT_VAL (sfx, "p", prec); \
+      printf ("\n"); \
+      PRINT_VAL (sfx, "x", x); \
+      PRINT_VAL (sfx, "f", f0); \
+      PRINT_VAL (sfx, "g", g0); \
+      printf ("\n"); \
       return 0; \
     } \
   return 1; \
@@ -170,7 +187,7 @@ check_uni_##sfx (type (*f) (const type), type (*g) (const type), \
   type x, xm, dx, f0, g0; \
   int i, n1; \
   n1 = (int) n - 1; \
-  xm = (type) 0.5 * (xmin + xmax); \
+  xm = (type) JBM_F128 (0.5) * (xmin + xmax); \
   dx = (xmax - xm) / (type) n1; \
   for (i = 0; i < (int) n; ++i) \
     { \
@@ -193,7 +210,7 @@ check_logn_##sfx (type (*f) (const type), type (*g) (const type), \
                   const type prec, const type x0) \
 { \
   type x, f0, g0; \
-  for (x = x0; isfinite (x); x *= (type) 2.) \
+  for (x = x0; isfinite (x); x *= (type) JBM_F128 (2.)) \
     { \
       f0 = f (x); \
       g0 = g (x); \
@@ -202,7 +219,7 @@ check_logn_##sfx (type (*f) (const type), type (*g) (const type), \
       if (!isfinite (f0) && !isfinite (g0)) \
         break; \
     } \
-  for (x = x0; abs_fn (x) > (type) 0.; x *= (type) 0.5) \
+  for (x = x0; abs_fn (x) > (type) 0.; x *= (type) JBM_F128 (0.5)) \
     { \
       f0 = f (x); \
       g0 = g (x); \
@@ -218,9 +235,9 @@ int \
 check_##sfx##_log (type (*f) (const type), type (*g) (const type), \
                    const type prec) \
 { \
-  if (!check_logn_##sfx (f, g, prec, (type) 1.)) \
+  if (!check_logn_##sfx (f, g, prec, (type) JBM_F128 (1.))) \
     return 0; \
-  return check_logn_##sfx (f, g, prec, (type) -1.); \
+  return check_logn_##sfx (f, g, prec, (type) JBM_F128 (-1.)); \
 } \
 \
 unsigned int \
@@ -281,8 +298,11 @@ check_1_##sfx (const char *label, \
       const type g0 = g (x); \
       if (!check_##sfx (x, f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx \
-                  "\n", #sfx, label, x, f0, g0); \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "x", x); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
           return 0; \
         } \
     } \
@@ -307,8 +327,41 @@ check_2_##sfx (const char *label, \
       const type g0 = g (x, y); \
       if (!check_##sfx (x, f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" FMT_##sfx \
-                  " g=" FMT_##sfx "\n", #sfx, label, x, y, f0, g0); \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "x", x); \
+          PRINT_VAL (sfx, "y", y); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
+          return 0; \
+        } \
+    } \
+  return 1; \
+} \
+\
+int \
+check_4_##sfx (const char *label, \
+               type (*f) (const type, const type, const type, const type), \
+               type (*g) (const type, const type, const type, const type), \
+               const type *vx1, const type *vy1, \
+               const type *vx2, const type *vy2, \
+               const size_t n, const type prec) \
+{ \
+  size_t i; \
+  for (i = 0; i < n; ++i) \
+    { \
+      const type f0 = f (vx1[i], vy1[i], vx2[i], vy2[i]); \
+      const type g0 = g (vx1[i], vy1[i], vx2[i], vy2[i]); \
+      if (!check_##sfx (vx1[i], f0, g0, prec)) \
+        { \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "x1", vx1[i]); \
+          PRINT_VAL (sfx, "y1", vy1[i]); \
+          PRINT_VAL (sfx, "x2", vx2[i]); \
+          PRINT_VAL (sfx, "y2", vy2[i]); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
           return 0; \
         } \
     } \
@@ -332,9 +385,13 @@ check_5_##sfx (const char *label, \
       const type g0 = g (va[i], vb[i], vc[i], vx1[i], vx2[i]); \
       if (!check_##sfx (va[i], f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: a=" FMT_##sfx " b=" FMT_##sfx " c=" FMT_##sfx \
-                  " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                  #sfx, label, va[i], vb[i], vc[i], f0, g0); \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "a", va[i]); \
+          PRINT_VAL (sfx, "b", vb[i]); \
+          PRINT_VAL (sfx, "c", vc[i]); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
           return 0; \
         } \
     } \
@@ -358,9 +415,14 @@ check_6_##sfx (const char *label, \
       const type g0 = g (va[i], vb[i], vc[i], vd[i], vx1[i], vx2[i]); \
       if (!check_##sfx (va[i], f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: a=" FMT_##sfx " b=" FMT_##sfx " c=" FMT_##sfx \
-                  " d=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                  #sfx, label, va[i], vb[i], vc[i], vd[i], f0, g0); \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "a", va[i]); \
+          PRINT_VAL (sfx, "b", vb[i]); \
+          PRINT_VAL (sfx, "c", vc[i]); \
+          PRINT_VAL (sfx, "d", vd[i]); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
           return 0; \
         } \
     } \
@@ -383,9 +445,12 @@ check_pown_##sfx (const char *label, \
       const type g0 = g (x, e); \
       if (!check_##sfx (x, f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: x=" FMT_##sfx " e=%d f=" FMT_##sfx \
-                  " g=" FMT_##sfx "\n", \
-                  #sfx, label, x, e, f0, g0); \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "x", x); \
+          printf (" e=%d", e); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
           return 0; \
         } \
     } \
@@ -410,15 +475,24 @@ check_int_##sfx (const char *label, \
                       / (type) p1; \
       if (!check_##sfx (x1, f0, g0, prec)) \
         { \
-          printf ("FAIL %s %s: x1=" FMT_##sfx " x2=" FMT_##sfx \
-                  " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                  #sfx, label, x1, x2, f0, g0); \
+          printf ("FAIL %s %s: ", #sfx, label); \
+          PRINT_VAL (sfx, "x1", x1); \
+          PRINT_VAL (sfx, "x2", x2); \
+          PRINT_VAL (sfx, "f", f0); \
+          PRINT_VAL (sfx, "g", g0); \
+          printf ("\n"); \
           return 0; \
         } \
     } \
   return 1; \
-}
+} \
+extern void dummy_check_##sfx (void)
 
+#if defined (__riscv_vector) || defined (__ARM_FEATURE_SVE2)
+
+#define CHECK_VLMAX(BITS, N) \
+  if ((N) > 1 && vlmax##BITS < (size_t) (N)) \
+    break
 #if defined (__riscv_vector)
 #define INT_FN_PTR(vtype, name) vtype (*name) (const vtype, const size_t)
 #define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
@@ -429,11 +503,16 @@ check_int_##sfx (const char *label, \
 #define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
   static vtype gauss_pol_##lanes##x##sfx (const vtype x, const svbool_t pg) \
   { return jbm_nx##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1, pg); }
+#endif
+
 #else
+
+#define CHECK_VLMAX(BITS, N) (void) 0
 #define INT_FN_PTR(vtype, name) vtype (*name) (const vtype)
 #define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
   static vtype gauss_pol_##lanes##x##sfx (const vtype x) \
   { return jbm_##lanes##x##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1); }
+
 #endif
 
 #define DEFINE_CHECK_FUNCS_VEC(sfx, vtype, stype, lanes, abs_fn, \
@@ -575,9 +654,11 @@ check_1_##lanes##x##sfx (const char *label, vtype (*f) (const vtype), \
           const stype g0 = g (x[j]); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=" FMT_##sfx " f=" FMT_##sfx " g=" \
-                      FMT_##sfx "\n", \
-                      (unsigned int) (lanes), #sfx, label, x[j], f0[j], g0); \
+              printf ("FAIL %s %s: ", #sfx, label); \
+              PRINT_VAL (sfx, "x", x[j]); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
               return 0; \
             } \
         } \
@@ -607,9 +688,54 @@ check_2_##lanes##x##sfx (const char *label, \
           const stype g0 = g (x[j], y[j]); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=" FMT_##sfx " y=" FMT_##sfx " f=" \
-                      FMT_##sfx " g=" FMT_##sfx "\n", (unsigned int) (lanes), \
-                      #sfx, label, x[j], y[j], f0[j], g0); \
+              printf ("FAIL %s %s: ", #sfx, label); \
+              PRINT_VAL (sfx, "x", x[j]); \
+              PRINT_VAL (sfx, "y", y[j]); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
+              return 0; \
+            } \
+        } \
+    } \
+  return 1; \
+} \
+\
+int \
+check_4_##lanes##x##sfx (const char *label, \
+                         vtype (*f) (const vtype, const vtype, \
+                                     const vtype, const vtype), \
+                         stype (*g) (const stype, const stype, \
+                                     const stype, const stype), \
+                         const stype *vx1, const stype *vy1, \
+                         const stype *vx2, const stype *vy2, \
+                         const size_t n, const stype prec) \
+{ \
+  stype x1[lanes], y1[lanes], x2[lanes], y2[lanes], f0[lanes] JB_ALIGNED; \
+  size_t i, j; \
+  for (i = 0; i < n; i += (lanes)) \
+    { \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          x1[j] = vx1[i + j]; \
+          y1[j] = vy1[i + j]; \
+          x2[j] = vx2[i + j]; \
+          y2[j] = vy2[i + j]; \
+        } \
+      store (f0, f (load (x1), load (y1), load (x2), load (y2))); \
+      for (j = 0; j < (lanes); ++j) \
+        { \
+          const stype g0 = g (x1[j], y1[j], x2[j], y2[j]); \
+          if (!check_##sfx (x1[j], f0[j], g0, prec)) \
+            { \
+              printf ("FAIL %ux%s %s: ", (unsigned int) (lanes), #sfx, label); \
+              PRINT_VAL (sfx, "x1", x1[j]); \
+              PRINT_VAL (sfx, "y1", y1[j]); \
+              PRINT_VAL (sfx, "x2", x2[j]); \
+              PRINT_VAL (sfx, "y2", y2[j]); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
               return 0; \
             } \
         } \
@@ -646,10 +772,13 @@ check_5_##lanes##x##sfx (const char *label, \
           const stype g0 = g (a[j], b[j], c[j], x1[j], x2[j]); \
           if (!check_##sfx (a[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: a=" FMT_##sfx " b=" FMT_##sfx \
-                      " c=" FMT_##sfx " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                      (unsigned int) (lanes), #sfx, label, \
-                      a[j], b[j], c[j], f0[j], g0); \
+              printf ("FAIL %s %s: ", #sfx, label); \
+              PRINT_VAL (sfx, "a", a[j]); \
+              PRINT_VAL (sfx, "b", b[j]); \
+              PRINT_VAL (sfx, "c", c[j]); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
               return 0; \
             } \
         } \
@@ -688,11 +817,14 @@ check_6_##lanes##x##sfx (const char *label, \
           const stype g0 = g (a[j], b[j], c[j], d[j], x1[j], x2[j]); \
           if (!check_##sfx (a[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: a=" FMT_##sfx " b=" FMT_##sfx \
-                      " c=" FMT_##sfx " d=" FMT_##sfx " f=" FMT_##sfx \
-                      " g=" FMT_##sfx "\n", \
-                      (unsigned int) (lanes), #sfx, label, \
-                      a[j], b[j], c[j], d[j], f0[j], g0); \
+              printf ("FAIL %s %s: ", #sfx, label); \
+              PRINT_VAL (sfx, "a", a[j]); \
+              PRINT_VAL (sfx, "b", b[j]); \
+              PRINT_VAL (sfx, "c", c[j]); \
+              PRINT_VAL (sfx, "d", d[j]); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
               return 0; \
             } \
         } \
@@ -720,10 +852,12 @@ check_pown_##lanes##x##sfx (const char *label, \
           const stype g0 = g (x[j], e); \
           if (!check_##sfx (x[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x=" FMT_##sfx " e=%d f=" FMT_##sfx \
-                      " g=" FMT_##sfx "\n", \
-                      (unsigned int) (lanes), #sfx, label, \
-                      x[j], e, f0[j], g0); \
+              printf ("FAIL %s %s: ", #sfx, label); \
+              PRINT_VAL (sfx, "x", x[j]); \
+              printf (" e=%d", e); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
               return 0; \
             } \
         } \
@@ -756,16 +890,19 @@ check_int_##lanes##x##sfx (const char *label, \
                             - jbm_##sfx##_pown (x1[j], p1)) / (stype) p1; \
           if (!check_##sfx (x1[j], f0[j], g0, prec)) \
             { \
-              printf ("FAIL %ux%s %s: x1=" FMT_##sfx " x2=" FMT_##sfx \
-                      " f=" FMT_##sfx " g=" FMT_##sfx "\n", \
-                      (unsigned int) (lanes), #sfx, label, \
-                      x1[j], x2[j], f0[j], g0); \
+              printf ("FAIL %s %s: ", #sfx, label); \
+              PRINT_VAL (sfx, "x1", x1[j]); \
+              PRINT_VAL (sfx, "x2", x2[j]); \
+              PRINT_VAL (sfx, "f", f0[j]); \
+              PRINT_VAL (sfx, "g", g0); \
+              printf ("\n"); \
               return 0; \
             } \
         } \
     } \
   return 1; \
-}
+} \
+extern void dummy_check_##lanes##x##sfx (void)
 
 #define N_ELEMENTS(a) (sizeof (a) / sizeof ((a)[0]))
 
@@ -990,7 +1127,7 @@ check_int_##lanes##x##sfx (const char *label, \
                                    jbm_##TYPE##_solve_cubic, eq_##D##a, \
                                    eq_##D##b, eq_##D##c, eq_##D##d, \
                                    eq_##D##x1, eq_##D##x2, \
-                                   N_ELEMENTS (eq_##D##a), TOL_POW_##TYPE)) \
+                                   N_ELEMENTS (eq_##D##a), TOL_CUBIC_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_total", \
                                    SUITE_JBM (N, TYPE, flux_limiter_total), \
@@ -1079,6 +1216,37 @@ check_int_##lanes##x##sfx (const char *label, \
                                                    int_##D##x1, int_##D##x2, \
                                                    N_ELEMENTS (int_##D##x1), \
                                                    TOL_POW_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (5, N, TYPE) ("extrapolate", \
+                                   SUITE_JBM (N, TYPE, extrapolate), \
+                                   jbm_##TYPE##_extrapolate, interp_##D##x, \
+                                   interp_##D##x1, interp_##D##x2, \
+                                   interp_##D##y1, interp_##D##y2, \
+                                   N_ELEMENTS (interp_##D##x), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (5, N, TYPE) ("interpolate", \
+                                   SUITE_JBM (N, TYPE, interpolate), \
+                                   jbm_##TYPE##_interpolate, interp_##D##x, \
+                                   interp_##D##x1, interp_##D##x2, \
+                                   interp_##D##y1, interp_##D##y2, \
+                                   N_ELEMENTS (interp_##D##x), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (4, N, TYPE) ("v2_length", \
+                                   SUITE_JBM (N, TYPE, v2_length), \
+                                   jbm_##TYPE##_v2_length, int_##D##x1, \
+                                   copysign_##D##x, int_##D##x2, \
+                                   copysign_##D##y, N_ELEMENTS (int_##D##x1), \
+                                   TOL_BASE_##TYPE)) \
+        return 1; \
+      if (!SUITE_CHK (6, N, TYPE) ("v3_length", \
+                                   SUITE_JBM (N, TYPE, v3_length), \
+                                   jbm_##TYPE##_v3_length, int_##D##x1, \
+                                   copysign_##D##x, modmin_##D##a, \
+                                   int_##D##x2, copysign_##D##y, \
+                                   modmin_##D##b, N_ELEMENTS (int_##D##x1), \
+                                   TOL_BASE_##TYPE)) \
         return 1; \
     } \
   while (0)
@@ -1938,12 +2106,12 @@ DEFINE_CHECK_FUNCS_VEC (f32, vfloat32m1_t, float, 16, fabsf,
 DEFINE_CHECK_FUNCS_VEC (f64, vfloat64m1_t, double, 8, fabs,
                         DBL_EPSILON, load_8xf64, store_8xf64);
 #elifdef __ARM_FEATURE_SVE2
-#define JBM_MUL_4x32(a, b)  svmul_f32_x (svptrue_pat_b32 (SV_VL4), (a), (b))
-#define JBM_MUL_8x32(a, b)  svmul_f32_x (svptrue_pat_b32 (SV_VL8), (a), (b))
+#define JBM_MUL_4x32(a, b) svmul_f32_x (svptrue_pat_b32 (SV_VL4), (a), (b))
+#define JBM_MUL_8x32(a, b) svmul_f32_x (svptrue_pat_b32 (SV_VL8), (a), (b))
 #define JBM_MUL_16x32(a, b) svmul_f32_x (svptrue_pat_b32 (SV_VL16), (a), (b))
-#define JBM_MUL_2x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL2), (a), (b))
-#define JBM_MUL_4x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL4), (a), (b))
-#define JBM_MUL_8x64(a, b)  svmul_f64_x (svptrue_pat_b64 (SV_VL8), (a), (b))
+#define JBM_MUL_2x64(a, b) svmul_f64_x (svptrue_pat_b64 (SV_VL2), (a), (b))
+#define JBM_MUL_4x64(a, b) svmul_f64_x (svptrue_pat_b64 (SV_VL4), (a), (b))
+#define JBM_MUL_8x64(a, b) svmul_f64_x (svptrue_pat_b64 (SV_VL8), (a), (b))
 DEFINE_F (_4xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_4x32);
 DEFINE_F (_8xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_8x32);
 DEFINE_F (_16xf32, svfloat32_t, svdup_n_f32 (1.f), JBM_MUL_16x32);
@@ -2390,7 +2558,7 @@ main (void)
     2. * M_PI, -10., 10., -100.,
     100., -1e5, 1e8, 1e9
   };
-  static const double atan_dv[32] = {
+  __extension__ static const double atan_dv[32] = {
     -INFINITY, -1e100, -sqrt (3.), -1.,
     -1. / sqrt (3.), -1e-300, -0., 0.,
     1e-300, 1. / sqrt (3.), 1., sqrt (3.),
@@ -2548,6 +2716,26 @@ main (void)
     1., 2., 2., 0., 1.5, -1., 3., -1.,
     0.5, 1.1, 1.5, 4., 0.5, 1.25, 0.75, 2.5
   };
+  static const double interp_dx[16] = {
+    0., -1., 1., 2., 3., -2., 0.5, 1.5,
+    -0.5, 2.5, 0., 1., -1., 4., 0.25, 0.75
+  };
+  static const double interp_dx1[16] = {
+    0., 0., 0., 0., 0., 0., 0., 0.,
+    -1., -1., 1., 1., -2., 2., 0., 0.
+  };
+  static const double interp_dx2[16] = {
+    2., 2., 2., 2., 2., 2., 2., 2.,
+    1., 1., 3., 3., 0., 4., 1., 1.
+  };
+  static const double interp_dy1[16] = {
+    1., 1., 1., 1., 1., 1., 1., 1.,
+    4., 4., 2., 2., -3., 5., 0., 10.
+  };
+  static const double interp_dy2[16] = {
+    4., 4., 4., 4., 4., 4., 4., 4.,
+    1., 1., 2., 2., 3., -1., 1., 0.
+  };
   static const float p[] = {
     4.f * FLT_EPSILON, 8.f * FLT_EPSILON, 16.f * FLT_EPSILON,
     32.f * FLT_EPSILON, 64.f * FLT_EPSILON
@@ -2702,7 +2890,7 @@ main (void)
     2.f * M_PIf, -10.f, 10.f, -100.f,
     100.f, -1e4f, 1e5f, 6.5e6f
   };
-  static const float atan_v[32] = {
+  __extension__ static const float atan_v[32] = {
     -INFINITY, -1e20f, -sqrtf (3.f), -1.f,
     -1.f / sqrtf (3.f), -1e-40f, -0.f, 0.f,
     1e-40f, 1.f / sqrtf (3.f), 1.f, sqrtf (3.f),
@@ -2860,49 +3048,36 @@ main (void)
     1.f, 2.f, 2.f, 0.f, 1.5f, -1.f, 3.f, -1.f,
     0.5f, 1.1f, 1.5f, 4.f, 0.5f, 1.25f, 0.75f, 2.5f
   };
+  static const float interp_x[16] = {
+    0.f, -1.f, 1.f, 2.f, 3.f, -2.f, 0.5f, 1.5f,
+    -0.5f, 2.5f, 0.f, 1.f, -1.f, 4.f, 0.25f, 0.75f
+  };
+  static const float interp_x1[16] = {
+    0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f,
+    -1.f, -1.f, 1.f, 1.f, -2.f, 2.f, 0.f, 0.f
+  };
+  static const float interp_x2[16] = {
+    2.f, 2.f, 2.f, 2.f, 2.f, 2.f, 2.f, 2.f,
+    1.f, 1.f, 3.f, 3.f, 0.f, 4.f, 1.f, 1.f
+  };
+  static const float interp_y1[16] = {
+    1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f,
+    4.f, 4.f, 2.f, 2.f, -3.f, 5.f, 0.f, 10.f
+  };
+  static const float interp_y2[16] = {
+    4.f, 4.f, 4.f, 4.f, 4.f, 4.f, 4.f, 4.f,
+    1.f, 1.f, 2.f, 2.f, 3.f, -1.f, 1.f, 0.f
+  };
   double trig_dv[32], tan_dv[32];
   float trig_v[32], tan_v[32];
   MatrixDouble cd[4], czd[5];
   MatrixFloat cf[4], czf[5];
-  JBDOUBLE darray[15], darray2[15], kd[3];
-  JBFLOAT farray[15], farray2[15], kf[3];
   char buffer[JB_BUFFER_SIZE], buffer2[JB_BUFFER_SIZE];
   JBMFarray *fa, *fa2, *fa3;
-  JBDOUBLE *darray3;
-  JBFLOAT *farray3, *A1f, *A2f, *A3f;
   JBDOUBLE d, d2;
   JBFLOAT f, f2;
-  double x, y;
-  float xf, yf;
+  double x;
   size_t vlmax32, vlmax64;
-#ifdef __SSE4_2__
-  double *d_1, *d_2;
-  uint64_t *L_1;
-  __m128d d_2xf64, d2_2xf64;
-#ifdef __AVX2__
-  __m256d d_4xf64, d2_4xf64;
-#ifdef JBM_AVX512
-  __m512d d_8xf64, d2_8xf64;
-  __mmask8 m_8;
-#endif
-#endif
-#elifdef __riscv_vector
-  double *d_1, *d_2;
-  uint64_t *L_1;
-  vfloat64m1_t d_2xf64, d2_2xf64, d_4xf64, d2_4xf64, d_8xf64, d2_8xf64;
-  vuint64m1_t m_2xf64, m2_2xf64, m_4xf64, m2_4xf64, m_8xf64, m2_8xf64;
-#elifdef __ARM_FEATURE_SVE2
-  size_t vlmax32, vlmax64;
-  double *d_1, *d_2;
-  uint64_t *L_1;
-  vfloat64m1_t d_2xf64, d2_2xf64, d_4xf64, d2_4xf64, d_8xf64, d2_8xf64;
-  vuint64m1_t m_2xf64, m2_2xf64, m_4xf64, m2_4xf64, m_8xf64, m2_8xf64;
-#elifdef __ARM_NEON
-  double *d_1, *d_2;
-  uint64_t *L_1;
-  float64x2_t d_2xf64, d2_2xf64;
-  uint64x2_t m_2xf64, m2_2xf64;
-#endif
   long long int iL, iL2;
   unsigned long long int uL, uL2;
   long int il, il2;
@@ -2910,18 +3085,27 @@ main (void)
   int i, is, is2;
   unsigned int n, us, us2;
 
-#define TOL_BASE_f32  p[0]
-#define TOL_BASE_f64  pd[0]
-#define TOL_EXP_f32   p[3]
-#define TOL_EXP_f64   pd[6]
-#define TOL_EXP10_f32 p[4]
-#define TOL_EXP10_f64 pd[7]
-#define TOL_POW_f32   p[3]
-#define TOL_POW_f64   pd[5]
-#define TOL_ARC_f32   p[1]
-#define TOL_ARC_f64   pd[0]
-#define TOL_HYP_f32   p[2]
-#define TOL_HYP_f64   pd[6]
+  vlmax32 = vlmax64 = 1;
+#if JBM_VECTORIZED
+#ifdef __riscv_vector
+  vlmax32 = __riscv_vsetvlmax_e32m1 ();
+  vlmax64 = __riscv_vsetvlmax_e64m1 ();
+#elifdef __ARM_FEATURE_SVE2
+  vlmax32 = svcntw ();
+  vlmax64 = svcntd ();
+#elifdef JBM_AVX512
+  vlmax32 = 16;
+  vlmax64 = 8;
+#elifdef __AVX2__
+  vlmax32 = 8;
+  vlmax64 = 4;
+#elif defined (__SSE4_2__) || defined (__ARM_NEON)
+  vlmax32 = 4;
+  vlmax64 = 2;
+#endif
+  printf ("maximum 32 bits vector size=%lu\n", (unsigned long) vlmax32);
+  printf ("maximum 64 bits vector size=%lu\n", (unsigned long) vlmax64);
+#endif
 
   // constants
   printf ("FLT_MIN=%.7e FLT_MAX=%.7e\n", FLT_MIN, FLT_MAX);
@@ -2933,7 +3117,6 @@ main (void)
   // extreme values
   printf ("max x for exp2=%.7e=%.7e\n",
           number_max_f32 (jbm_f32_exp2), (float) FLT_MAX_EXP);
-
   printf ("max x for exp=%.7e\n", number_max_f32 (jbm_f32_exp));
   printf ("max x for exp10=%.7e=%.7e\n",
           number_max_f32 (jbm_f32_exp10), (float) FLT_MAX_10_EXP);
@@ -3126,41 +3309,6 @@ main (void)
   printf ("small(1)=%d\n", jbm_small ((JBFLOAT) 1.));
   SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
             jbm_fmodmin ((JBFLOAT) 1., (JBFLOAT) 2.));
-  printf ("fmodmin(1,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_fmodmin ((JBFLOAT) - 1., (JBFLOAT) - 2.));
-  printf ("fmodmin(-1,-2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_fmodmin ((JBFLOAT) 1., (JBFLOAT) - 2.));
-  printf ("fmodmin(1,-2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF, jbm_fdbl ((JBFLOAT) 1.));
-  printf ("fdbl(1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF, jbm_fsqr ((JBFLOAT) - 2.));
-  printf ("fsqr(-2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_extrapolate ((JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) - 2.,
-                             (JBFLOAT) 3., (JBFLOAT) 2.));
-  printf ("extrapolate(0,1,-2,3,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_interpolate ((JBFLOAT) 0., (JBFLOAT) - 2., (JBFLOAT) 1.,
-                             (JBFLOAT) 3., (JBFLOAT) 2.));
-  printf ("interpolate(0,-2,1,3,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_interpolate ((JBFLOAT) 1., (JBFLOAT) - 2., (JBFLOAT) 0.,
-                             (JBFLOAT) 3., (JBFLOAT) 2.));
-  printf ("interpolate(1,-2,0,3,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_interpolate ((JBFLOAT) - 2., (JBFLOAT) 0., (JBFLOAT) 1.,
-                             (JBFLOAT) 3., (JBFLOAT) 2.));
-  printf ("interpolate(-2,0,1,3,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_v2_length ((JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) - 2.,
-                           (JBFLOAT) 3.));
-  printf ("v2_length(0,1,-2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_v3_length ((JBFLOAT) 0., (JBFLOAT) 1., (JBFLOAT) - 2.,
-                           (JBFLOAT) 3., (JBFLOAT) 2., (JBFLOAT) - 3.));
-  printf ("v3_length(0,1,-2,3,2,-3)=%s\n", buffer);
   f = (JBFLOAT) 1., f2 = (JBFLOAT) - 2.;
   jbm_fchange (&f, &f2);
   SNPRINTF (buffer, JB_BUFFER_SIZE, FWF, f);
@@ -3170,220 +3318,11 @@ main (void)
   printf ("polynomial_11(0.5,pf)=%s\n", buffer);
   SNPRINTF (buffer, JB_BUFFER_SIZE, FWF, jbm_polynomial_11 ((JBFLOAT) 1., pf));
   printf ("polynomial_11(1,pf)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_solve_quadratic ((JBFLOAT) 2., (JBFLOAT) - 1., (JBFLOAT) - 1.,
-                                 (JBFLOAT) 0., (JBFLOAT) 2.));
-  printf ("solve_quadratic(2,-1,-1,0,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_solve_quadratic ((JBFLOAT) 0., (JBFLOAT) - 2., (JBFLOAT) 1.,
-                                 (JBFLOAT) 0., (JBFLOAT) 2.));
-  printf ("solve_quadratic(0,-2,1,0,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_solve_cubic ((JBFLOAT) 0.5, (JBFLOAT) 1., (JBFLOAT) 1.,
-                             (JBFLOAT) 0.5, (JBFLOAT) - 2., (JBFLOAT) 0.));
-  printf ("solve_cubic(0.5,1,1,0.5,-2,0)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_solve_cubic ((JBFLOAT) 0., (JBFLOAT) 2., (JBFLOAT) - 1.,
-                             (JBFLOAT) - 1., (JBFLOAT) 0., (JBFLOAT) 2.));
-  printf ("solve_cubic(0,2,-1,-1,0,2)=%s\n", buffer);
-
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 1., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_TOTAL));
-  printf ("flux_limiter_total(1,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 1., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_NULL));
-  printf ("flux_limiter_null(1,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 1., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_CENTRED));
-  printf ("flux_limiter_centred(1,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 1., (JBFLOAT) 0.,
-                              JBM_FLUX_LIMITER_TYPE_CENTRED));
-  printf ("flux_limiter_centred(1,0)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbee(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 1., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbee(1,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbee(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 3., (JBFLOAT) 2.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbee(3,2)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 3., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbee(3,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_MINMOD));
-  printf ("flux_limiter_minmod(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_MINMOD));
-  printf ("flux_limiter_minmod(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 3., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_MINMOD));
-  printf ("flux_limiter_minmod(3,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_VAN_LEER));
-  printf ("flux_limiter_VanLeer(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_VAN_LEER));
-  printf ("flux_limiter_VanLeer(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_VAN_ALBADA));
-  printf ("flux_limiter_VanAlbada(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_VAN_ALBADA));
-  printf ("flux_limiter_VanAlbada(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_MINSUPER));
-  printf ("flux_limiter_minsuper(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_MINSUPER));
-  printf ("flux_limiter_minsuper(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 3., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_MINSUPER));
-  printf ("flux_limiter_minsuper(3,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERMIN));
-  printf ("flux_limiter_supermin(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 1., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERMIN));
-  printf ("flux_limiter_supermin(1,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 3., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_SUPERMIN));
-  printf ("flux_limiter_supermin(3,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_central(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 0.5, (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_central(0.5,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_central(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 3., (JBFLOAT) 0.5,
-                              JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_central(3,0.5)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) - 1., (JBFLOAT) 1.,
-                              JBM_FLUX_LIMITER_TYPE_MEAN));
-  printf ("flux_limiter_mean(-1,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_flux_limiter ((JBFLOAT) 2., (JBFLOAT) 3.,
-                              JBM_FLUX_LIMITER_TYPE_MEAN));
-  printf ("flux_limiter_mean(2,3)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn0f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(1,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn1f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn2f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^2,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn3f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^3,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn4f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^4,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn5f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^5,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn6f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^6,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn7f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^7,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn8f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^8,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn9f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^9,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn10f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^10,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn11f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^11,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn12f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^12,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn13f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^13,0,1)=%s\n", buffer);
-  SNPRINTF (buffer, JB_BUFFER_SIZE, FWF,
-            jbm_integral (fn14f, (JBFLOAT) 0., (JBFLOAT) 1.));
-  printf ("integral(x^14,0,1)=%s\n", buffer);
 
   printf ("smalll(0)=%d\n", jbm_smalll ((JBDOUBLE) 0.));
   printf ("smalll(1)=%d\n", jbm_smalll ((JBDOUBLE) 1.));
   SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
              jbm_fmodminl ((JBDOUBLE) 1., (JBDOUBLE) 2.));
-  printf ("fmodminl(1,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_fmodminl ((JBDOUBLE) - 1., (JBDOUBLE) - 2.));
-  printf ("fmodminl(-1,-2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_fmodminl ((JBDOUBLE) 1., (JBDOUBLE) - 2.));
-  printf ("fmodminl(1,-2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL, jbm_fdbll ((JBDOUBLE) 1.));
-  printf ("fdbll(1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL, jbm_fsqrl ((JBDOUBLE) - 2.));
-  printf ("fsqrl(-2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_extrapolatel ((JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) - 2.,
-                               (JBDOUBLE) 3., (JBDOUBLE) 2.));
-  printf ("extrapolatel(0,1,-2,3,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_interpolatel ((JBDOUBLE) 0., (JBDOUBLE) - 2., (JBDOUBLE) 1.,
-                               (JBDOUBLE) 3., (JBDOUBLE) 2.));
-  printf ("interpolatel(0,-2,1,3,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_interpolatel ((JBDOUBLE) 1., (JBDOUBLE) - 2., (JBDOUBLE) 0.,
-                               (JBDOUBLE) 3., (JBDOUBLE) 2.));
-  printf ("interpolatel(1,-2,0,3,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_interpolatel ((JBDOUBLE) - 2., (JBDOUBLE) 0., (JBDOUBLE) 1.,
-                               (JBDOUBLE) 3., (JBDOUBLE) 2.));
-  printf ("interpolatel(-2,0,1,3,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_v2_lengthl ((JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) - 2.,
-                             (JBDOUBLE) 3.));
-  printf ("v2_lengthl(0,1,-2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_v3_lengthl ((JBDOUBLE) 0., (JBDOUBLE) 1., (JBDOUBLE) - 2.,
-                             (JBDOUBLE) 3., (JBDOUBLE) 2., (JBDOUBLE) - 3.));
-  printf ("v3_lengthl(0,1,-2,3,2,-3)=%s\n", buffer);
   d = (JBDOUBLE) 1., d2 = (JBDOUBLE) - 2.;
   jbm_fchangel (&d, &d2);
   SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL, d);
@@ -3399,1177 +3338,6 @@ main (void)
              jbm_solve_quadraticl ((JBDOUBLE) 2., (JBDOUBLE) - 1.,
                                    (JBDOUBLE) - 1., (JBDOUBLE) 0.,
                                    (JBDOUBLE) 2.));
-  printf ("solve_quadraticl(2,-1,-1,0,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_solve_quadraticl ((JBDOUBLE) 0., (JBDOUBLE) - 2.,
-                                   (JBDOUBLE) 1., (JBDOUBLE) 0.,
-                                   (JBDOUBLE) 2.));
-  printf ("solve_quadraticl(0,-2,1,0,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_solve_cubicl ((JBDOUBLE) 0.5, (JBDOUBLE) 1., (JBDOUBLE) 1.,
-                               (JBDOUBLE) 0.5, (JBDOUBLE) - 2., (JBDOUBLE) 0.));
-  printf ("solve_cubicl(0.5,1,1,0.5,-2,0)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_solve_cubicl ((JBDOUBLE) 0., (JBDOUBLE) 2., (JBDOUBLE) - 1.,
-                               (JBDOUBLE) - 1., (JBDOUBLE) 0., (JBDOUBLE) 2.));
-  printf ("solve_cubicl(0,2,-1,-1,0,2)=%s\n", buffer);
-
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 1., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_TOTAL));
-  printf ("flux_limiter_totall(1,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 1., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_NULL));
-  printf ("flux_limiter_nulll(1,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 1., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_CENTRED));
-  printf ("flux_limiter_centredl(1,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 1., (JBDOUBLE) 0.,
-                                JBM_FLUX_LIMITER_TYPE_CENTRED));
-  printf ("flux_limiter_centredl(1,0)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbeel(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 1., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbeel(1,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbeel(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 3., (JBDOUBLE) 2.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbeel(3,2)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 3., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE));
-  printf ("flux_limiter_superbeel(3,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_MINMOD));
-  printf ("flux_limiter_minmodl(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_MINMOD));
-  printf ("flux_limiter_minmodl(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 3., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_MINMOD));
-  printf ("flux_limiter_minmodl(3,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_VAN_LEER));
-  printf ("flux_limiter_VanLeerl(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_VAN_LEER));
-  printf ("flux_limiter_VanLeerl(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_VAN_ALBADA));
-  printf ("flux_limiter_VanAlbadal(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_VAN_ALBADA));
-  printf ("flux_limiter_VanAlbadal(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_MINSUPER));
-  printf ("flux_limiter_minsuperl(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_MINSUPER));
-  printf ("flux_limiter_minsuperl(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 3., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_MINSUPER));
-  printf ("flux_limiter_minsuperl(3,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERMIN));
-  printf ("flux_limiter_superminl(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 1., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERMIN));
-  printf ("flux_limiter_superminl(1,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 3., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_SUPERMIN));
-  printf ("flux_limiter_superminl(3,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_centrall(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 0.5, (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_centrall(0.5,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_centrall(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 3., (JBDOUBLE) 0.5,
-                                JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL));
-  printf ("flux_limiter_monotonized_centrall(3,0.5)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) - 1., (JBDOUBLE) 1.,
-                                JBM_FLUX_LIMITER_TYPE_MEAN));
-  printf ("flux_limiter_meanl(-1,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_flux_limiterl ((JBDOUBLE) 2., (JBDOUBLE) 3.,
-                                JBM_FLUX_LIMITER_TYPE_MEAN));
-  printf ("flux_limiter_meanl(2,3)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn0d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(1,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn1d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn2d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^2,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn3d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^3,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn4d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^4,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn5d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^5,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn6d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^6,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn7d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^7,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn8d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^8,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn9d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^9,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn10d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^10,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn11d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^11,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn12d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^12,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn13d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^13,0,1)=%s\n", buffer);
-  SNPRINTFL (buffer, JB_BUFFER_SIZE, FWL,
-             jbm_integrall (fn14d, (JBDOUBLE) 0., (JBDOUBLE) 1.));
-  printf ("integrall(x^14,0,1)=%s\n", buffer);
-
-#ifdef __SSE4_2__
-
-  printf ("check SSE 4.2 functions\n");
-  d_1 = aligned_alloc (16, 2 * sizeof (double));
-  L_1 = (uint64_t *) d_1;
-  d_2 = aligned_alloc (16, 2 * sizeof (double));
-  d_2xf64 = jbm_2xf64_abs (_mm_set_pd (-1., 1));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_abs([1,-1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_small (_mm_set_pd (1., 0.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("small_2xf64([0,1])=[%16" PRIx64 ",%16" PRIx64 "]\n", L_1[0], L_1[1]);
-  d_2xf64 = jbm_2xf64_modmin (_mm_set_pd (-1., 1.), _mm_set_pd (-2., 0.5));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("modmin_2xf64([1,-1],[0.5,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_modmin (_mm_set_pd (1.0, 0.), _mm_set_pd (-2., 1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("modmin_2xf64([0,1],[1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = _mm_set_pd (1., 0.);
-  d2_2xf64 = _mm_set_pd (-2., 1.);
-  jbm_2xf64_change (&d_2xf64, &d2_2xf64);
-  _mm_store_pd (d_1, d_2xf64);
-  _mm_store_pd (d_2, d2_2xf64);
-  printf ("2xf64_change([0,1],[1,-2])=([%.17lg,%.17lg],[%.17lg,%.17lg])\n",
-          d_1[0], d_1[1], d_2[0], d_2[1]);
-  d2_2xf64 = jbm_2xf64_dbl (d_2xf64);
-  _mm_store_pd (d_1, d2_2xf64);
-  printf ("2xf64_dbl([1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_sqr (d_2xf64);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_sqr([1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_extrapolate (_mm_set_pd (-1., 1.),
-                                   _mm_set1_pd (0.),
-                                   _mm_set1_pd (2.),
-                                   _mm_set1_pd (1.), _mm_set1_pd (4.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_extrapolate([1,-1],[0,0],[2,2],[1,1],[4,4])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_interpolate (_mm_set_pd (-1., 1.),
-                                   _mm_set1_pd (0.),
-                                   _mm_set1_pd (2.),
-                                   _mm_set1_pd (1.), _mm_set1_pd (4.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_interpolate([1,-1],[0,0],[2,2],[1,1],[4,4])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_interpolate (_mm_set_pd (3., 1.),
-                                   _mm_set_pd (0., 0.),
-                                   _mm_set_pd (2., 2.),
-                                   _mm_set_pd (1., 1.), _mm_set_pd (4., 4.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_interpolate([1,3],[0,0],[2,2],[1,1],[4,4])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_v2_length (_mm_set_pd (2., 1.),
-                                 _mm_set_pd (-1., 4.),
-                                 _mm_set_pd (5., -3.), _mm_set_pd (3., 1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_v2_length([1,2],[4,-1],[-3,5],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_v3_length (_mm_set_pd (2., 1.),
-                                 _mm_set_pd (-1., 4.),
-                                 _mm_set_pd (1., 3.),
-                                 _mm_set_pd (4., -1.),
-                                 _mm_set_pd (2., 1.), _mm_set_pd (-5., 9.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_v3_length([1,2],[4,-1],[3,1],[-1,4],[1,2],[9,-5])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_polynomial_11 (_mm_set_pd (1., 0.5), p_1);
-  _mm_store_pd (d_1, d_2xf64);
-  printf
-    ("2xf64_polynomial_11([0.5,1],[1,2,4,8,16,32,64,128,256,512,1024,2048])"
-     "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_solve_quadratic (_mm_set_pd (0., 2.), _mm_set_pd (-2., -1.),
-                               _mm_set_pd (1., -1.), _mm_set_pd (0., 0.),
-                               _mm_set_pd (2., 2.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_solve_quadratic([2,0],[-1,-2][-1,1],[0,0],[2,2])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_setzero_pd (),
-                                    _mm_set1_pd (1.),
-                                    JBM_FLUX_LIMITER_TYPE_TOTAL);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_total([0,0],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_setzero_pd (),
-                                    _mm_set1_pd (1.),
-                                    JBM_FLUX_LIMITER_TYPE_NULL);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_null([0,0],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (3., 1.),
-                                    _mm_set_pd (0., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_CENTRED);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_centred([1,3],[1,0])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (1., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_superbee([-1,1],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (3., 2.),
-                                    _mm_set_pd (2., 3.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_superbee([2,3],[3,2])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (1., 3.),
-                                    _mm_set_pd (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_superbee([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (2., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINMOD);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minmod([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (1., 3.),
-                                    _mm_set_pd (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINMOD);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minmod([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (2., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_VAN_LEER);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_VanLeer([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (2., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_VAN_ALBADA);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_VanAlbada([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (2., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINSUPER);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minsuper([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (1., 3.),
-                                    _mm_set_pd (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINSUPER);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minsuper([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (1., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERMIN);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_supermin([-1,1],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (1., 3.),
-                                    _mm_set_pd (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERMIN);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_supermin([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (0.5, -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_monotonized_central([-1,0.5],[1,3])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (3., 2.),
-                                    _mm_set_pd (0.5, 3.),
-                                    JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_monotonized_central([2,3],[3,0.5])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (_mm_set_pd (2., -1.),
-                                    _mm_set_pd (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MEAN);
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_mean([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn0_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(1,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn1_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn2_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^2,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn3_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^3,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn4_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^4,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn5_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^5,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn6_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^6,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn7_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^7,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn8_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^8,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn9_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^9,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn10_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^10,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn11_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^11,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn12_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^12,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn13_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^13,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn14_2xf64, _mm_set_pd (-1., 0.), _mm_set1_pd (1.));
-  _mm_store_pd (d_1, d_2xf64);
-  printf ("2xf64_integral(x^14,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  aligned_free (d_2);
-  aligned_free (d_1);
-
-#ifdef __AVX2__
-
-  printf ("check AVX functions\n");
-  d_1 = aligned_alloc (32, 4 * sizeof (double));
-  L_1 = (uint64_t *) d_1;
-  d_2 = aligned_alloc (32, 4 * sizeof (double));
-  d_4xf64 = jbm_4xf64_abs (_mm256_set_pd (2., 0., -1., 1));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_abs([1,-1,0,2])=[%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_small (_mm256_set_pd (-1., 1., -0., 0.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("small_4xf64([0,-0,1,-1])=[%16" PRIx64 ",%16" PRIx64 ",%16" PRIx64
-          ",%16" PRIx64 "]\n", L_1[0], L_1[1], L_1[2], L_1[3]);
-  d_4xf64 = jbm_4xf64_modmin (_mm256_set_pd (1., 0., -1., 1.),
-                              _mm256_set_pd (-2., 1., -2., 0.5));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("modmin_4xf64([1,-1,0,1],[0.5,-2,1,-2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = _mm256_set_pd (3., -1., 1., 0.);
-  d2_4xf64 = _mm256_set_pd (-4., 7., -2., 1.);
-  jbm_4xf64_change (&d_4xf64, &d2_4xf64);
-  _mm256_store_pd (d_1, d_4xf64);
-  _mm256_store_pd (d_2, d2_4xf64);
-  printf ("4xf64_change([0,1,-1,3],[1,-2,7,-4])"
-          "=([%.17lg,%.17lg,%.17lg,%.17lg],[%.17lg,%.17lg,%.17lg,%.17lg])\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_2[0], d_2[1], d_2[2], d_2[3]);
-  d2_4xf64 = jbm_4xf64_dbl (d_4xf64);
-  _mm256_store_pd (d_1, d2_4xf64);
-  printf ("4xf64_dbl([1,-2,7,-4])=[%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3]);
-  d2_4xf64 = jbm_4xf64_sqr (d_4xf64);
-  _mm256_store_pd (d_1, d2_4xf64);
-  printf ("4xf64_sqr([1,-2,7,-4])=[%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_extrapolate (_mm256_set_pd (0., 3., -1., 1.),
-                                   _mm256_set1_pd (0.),
-                                   _mm256_set1_pd (2.),
-                                   _mm256_set1_pd (1.), _mm256_set1_pd (4.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf
-    ("4xf64_extrapolate([1,-1,3,0],[0,0,0,0],[2,2,2,2],[1,1,1,1],[4,4,4,4])"
-     "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 =
-    jbm_4xf64_interpolate (_mm256_set_pd (0., 3., -1., 1.), _mm256_set1_pd (0.),
-                           _mm256_set1_pd (2.), _mm256_set1_pd (1.),
-                           _mm256_set1_pd (4.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf
-    ("4xf64_interpolate([1,-1,3,0],[0,0,0,0],[2,2,2,2],[1,1,1,1],[4,4,4,4])"
-     "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 =
-    jbm_4xf64_v2_length (_mm256_set_pd (-1., 3., 2., 1.),
-                         _mm256_set_pd (2., 3., -1., 4.), _mm256_set_pd (2., 0.,
-                                                                         5.,
-                                                                         -3.),
-                         _mm256_set_pd (6., 7., 3., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_v2_length([1,2,3,-1],[4,-1,3,2],[-3,5,0,2],[1,3,7,6])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_v3_length (_mm256_set_pd (-1., 3., 2., 1.),
-                                 _mm256_set_pd (2., 3., -1., 4.),
-                                 _mm256_set_pd (5., 0., 1., 3.),
-                                 _mm256_set_pd (1., 2., 4., -1.),
-                                 _mm256_set_pd (5., 5., 3., 0.),
-                                 _mm256_set_pd (-1., 2., 5., 7.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf
-    ("4xf64_v3_length([1,2,3,-1],[4,-1,3,2],[3,1,0,5],[-1,4,1,1],[1,2,1,4],"
-     "[9,-5,2,0])=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2],
-     d_1[3]);
-  d_4xf64 = jbm_4xf64_polynomial_11 (_mm256_set_pd (-1., 0., 1., 0.5), p_1);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("polynomial_11_2xdbl([0.5,1,0,-1],"
-          "[1,2,4,8,16,32,64,128,256,512,1024,2048])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_solve_quadratic (_mm256_set_pd (1., 1., 0., 2.),
-                                       _mm256_set_pd (0., 0., -2., -1.),
-                                       _mm256_set_pd (-1., -1., 1., -1.),
-                                       _mm256_set_pd (-2., 0., 0., 0.),
-                                       _mm256_set_pd (0., 2., 2., 2.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_solve_quadratic([2,0,1,1],[-1,-2,0,0][-1,1,-1,-1],[0,0,0,-2],"
-          "[2,2,2,0])=[%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_setzero_pd (),
-                                    _mm256_set1_pd (1.),
-                                    JBM_FLUX_LIMITER_TYPE_TOTAL);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_total([0,0,0,0],[1,1,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_setzero_pd (),
-                                    _mm256_set1_pd (1.),
-                                    JBM_FLUX_LIMITER_TYPE_NULL);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_null([0,0,0,0],[1,1,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (0., 1., 3., 1.),
-                                    _mm256_set_pd (0., 3., 0., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_CENTRED);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_centred([1,3,1,0],[1,0,3,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (3., 2., 1., -1.),
-                                    _mm256_set_pd (2., 3., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_superbee([-1,1,2,3],[1,3,3,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 0., 1., 0.),
-                                    _mm256_set_pd (1., 1., 0., 0.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_superbee([0,1,0,1],[0,0,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 3., 2., -1.),
-                                    _mm256_set_pd (1., 1., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINMOD);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_minmod([-1,2,3,1],[1,3,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 0., 2., -1.),
-                                    _mm256_set_pd (0., 0., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_VAN_LEER);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_VanLeer([-1,2,0,1],[1,3,0,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 0., 2., -1.),
-                                    _mm256_set_pd (0., 0., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_VAN_ALBADA);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_VanAlbada([-1,2,0,1],[1,3,0,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 3., 2., -1.),
-                                    _mm256_set_pd (1., 1., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINSUPER);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_minsuper([-1,2,3,1],[1,3,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 3., 1., -1.),
-                                    _mm256_set_pd (1., 1., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERMIN);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_supermin([-1,1,3,1],[1,3,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (3., 2., 0.5, -1.),
-                                    _mm256_set_pd (0.5, 3., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_monotonized_central([-1,0.5,2,3],[1,3,3,0.5])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_flux_limiter (_mm256_set_pd (1., 0., 2., -1.),
-                                    _mm256_set_pd (0., 0., 3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MEAN);
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_flux_limiter_mean([-1,2,0,1],[1,3,0,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn0_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(1,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn1_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn2_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^2,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn3_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^3,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn4_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^4,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn5_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^5,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn6_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^6,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn7_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^7,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn8_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^9,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn9_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^9,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn10_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^10,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn11_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^11,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn12_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^12,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn13_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^13,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_4xf64 = jbm_4xf64_integral (fn14_4xf64, _mm256_set_pd (-2., 0., -1., 0.),
-                                _mm256_set_pd (2., 2., 1., 1.));
-  _mm256_store_pd (d_1, d_4xf64);
-  printf ("4xf64_integral(x^14,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  aligned_free (d_2);
-  aligned_free (d_1);
-
-#if JBM_AVX512
-
-  printf ("check AVX512 functions\n");
-  d_1 = aligned_alloc (64, 8 * sizeof (double));
-  d_2 = aligned_alloc (64, 8 * sizeof (double));
-  d_8xf64 = jbm_8xf64_abs (_mm512_set_pd (4., -3., 3., -2., 2., 0., -1., 1));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_abs([1,-1,0,2,-2,3,-3,4])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  m_8 = jbm_8xf64_small (_mm512_set_pd (-3., 3., -2., 2., -1., 1., -0., 0.));
-  printf ("small_8xf64([0,-0,1,-1,2,-2,3,-3])=%08b\n", (unsigned int) m_8);
-  d_8xf64 = jbm_8xf64_modmin (_mm512_set_pd (-2., 0., 0., 3., 1., 0., -1., 1.),
-                              _mm512_set_pd (-1., 2., 3., 1., -2., 1., -2.,
-                                             0.5));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("modmin_8xf64([1,-1,0,1,3,0,0,-2],[0.5,-2,1,-2,1,3,2,-1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d_8xf64 = _mm512_set_pd (0., 2., -1, 0., 3., -1., 1., 0.);
-  d2_8xf64 = _mm512_set_pd (3., 0., 2., -1, -4., 7., -2., 1.);
-  jbm_8xf64_change (&d_8xf64, &d2_8xf64);
-  _mm512_store_pd (d_1, d_8xf64);
-  _mm512_store_pd (d_2, d2_8xf64);
-  printf ("8xf64_change([0,1,-1,3,0,-1,2,0],[1,-2,7,-4,-1,2,0,3])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]"
-          ",[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7],
-          d_2[0], d_2[1], d_2[2], d_2[3], d_2[4], d_2[5], d_2[6], d_2[7]);
-  d2_8xf64 = jbm_8xf64_dbl (d_8xf64);
-  _mm512_store_pd (d_1, d2_8xf64);
-  printf ("8xf64_dbl([1,-2,7,-4,-1,2,0,3])="
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d2_8xf64 = jbm_8xf64_sqr (d_8xf64);
-  _mm512_store_pd (d_1, d2_8xf64);
-  printf ("8xf64_sqr([1,-2,7,-4,-1,2,0,3])="
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d_8xf64
-    = jbm_8xf64_extrapolate (_mm512_set_pd (2., -2., 4., -3., 0., 3., -1., 1.),
-                             _mm512_set1_pd (0.),
-                             _mm512_set1_pd (2.),
-                             _mm512_set1_pd (1.), _mm512_set1_pd (4.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_extrapolate([1,-1,3,0,-3,4,-2,2],[0,0,0,0,0,0,0,0],"
-          "[2,2,2,2,2,2,2,2],[1,1,1,1,1,1,1,1],[4,4,4,4,4,4,4,4])"
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d_8xf64
-    = jbm_8xf64_interpolate (_mm512_set_pd (2., -2., 4., -3., 0., 3., -1., 1.),
-                             _mm512_set1_pd (0.),
-                             _mm512_set1_pd (2.),
-                             _mm512_set1_pd (1.), _mm512_set1_pd (4.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_interpolate([1,-1,3,0,-3,4,-2,2],[0,0,0,0,0,0,0,0],"
-          "[2,2,2,2,2,2,2,2],[1,1,1,1,1,1,1,1],[4,4,4,4,4,4,4,4])"
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d_8xf64 =
-    jbm_8xf64_v2_length (_mm512_set_pd (2., 3., -1., 4., -1., 3., 2., 1.),
-                         _mm512_set_pd (-1., 3., 2., 1., 2., 3., -1., 4.),
-                         _mm512_set_pd (6., 7., 3., 1., 2., 0., 5., -3.),
-                         _mm512_set_pd (2., 0., 5., -3., 6., 7., 3., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_v2_length([1,2,3,-1,4,-1,3,2],[4,-1,3,2,1,2,3,-1],"
-          "[-3,5,0,2,1,3,7,6],[1,3,7,6,-3,5,0,2])"
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d_8xf64 =
-    jbm_8xf64_v3_length (_mm512_set_pd (2., 3., -1., 4., -1., 3., 2., 1.),
-                         _mm512_set_pd (-1., 3., 2., 1., 2., 3., -1., 4.),
-                         _mm512_set_pd (5., 0., 1., 3., 5., 0., 1., 3.),
-                         _mm512_set_pd (5., 5., 3., 0., 1., 2., 4., -1.),
-                         _mm512_set_pd (1., 2., 4., -1., 5., 5., 3., 0.),
-                         _mm512_set_pd (-1., 2., 5., 7., -1., 2., 5., 7.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_v3_length([1,2,3,-1,4,-1,3,2],[4,-1,3,2,1,2,3,-1],"
-          "[5,0,1,3,5,1,0,3],[-1,4,2,1,0,3,5,5],[0,3,5,5,-1,4,2,1],"
-          "[7,5,2,-1,7,5,2,-1])="
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-  d_8xf64
-    =
-    jbm_8xf64_polynomial_11 (_mm512_set_pd
-                             (-0.25, 0.25, 0., -0.5, -1., 0., 1., 0.5), p_1);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("polynomial_11_4xdbl([0.5,1,0,-1,-0.5,0,0.25,-0.25],"
-          "[1,2,4,8,16,32,64,128,512,512,1024,2048])="
-          "[%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3], d_1[4], d_1[5], d_1[6], d_1[7]);
-/*
-  d_8xf64 = jbm_8xf64_solve_quadratic (_mm512_set_pd (1., 1., 0., 2.),
-                                   _mm512_set_pd (0., 0., -2., -1.),
-                                   _mm512_set_pd (-1., -1., 1., -1.),
-                                   _mm512_set_pd (-2., 0., 0., 0.),
-                                   _mm512_set_pd (0., 2., 2., 2.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_solve_quadratic([2,0,1,1],[-1,-2,0,0][-1,1,-1,-1],[0,0,0,-2],"
-          "[2,2,2,0])=[%.17lg,%.17lg,%.17lg,%.17lg]\n",
-          d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_setzero_pd (),
-                                _mm512_set1_pd (1.),
-                                JBM_FLUX_LIMITER_TYPE_TOTAL);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_total([0,0,0,0],[1,1,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_setzero_pd (),
-                                _mm512_set1_pd (1.),
-                                JBM_FLUX_LIMITER_TYPE_NULL);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_null([0,0,0,0],[1,1,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (0., 1., 3., 1.),
-                                _mm512_set_pd (0., 3., 0., 1.),
-                                JBM_FLUX_LIMITER_TYPE_CENTRED);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_centred([1,3,1,0],[1,0,3,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (3., 2., 1., -1.),
-                                _mm512_set_pd (2., 3., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_superbee([-1,1,2,3],[1,3,3,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 0., 1., 0.),
-                                _mm512_set_pd (1., 1., 0., 0.),
-                                JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_superbee([0,1,0,1],[0,0,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 3., 2., -1.),
-                                _mm512_set_pd (1., 1., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_MINMOD);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_minmod([-1,2,3,1],[1,3,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 0., 2., -1.),
-                                _mm512_set_pd (0., 0., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_VAN_LEER);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_VanLeer([-1,2,0,1],[1,3,0,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 0., 2., -1.),
-                                _mm512_set_pd (0., 0., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_VAN_ALBADA);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_VanAlbada([-1,2,0,1],[1,3,0,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 3., 2., -1.),
-                                _mm512_set_pd (1., 1., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_MINSUPER);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_minsuper([-1,2,3,1],[1,3,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 3., 1., -1.),
-                                _mm512_set_pd (1., 1., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_SUPERMIN);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_supermin([-1,1,3,1],[1,3,1,1])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (3., 2., 0.5, -1.),
-                                _mm512_set_pd (0.5, 3., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_monotonized_central([-1,0.5,2,3],[1,3,3,0.5])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_flux_limiter (_mm512_set_pd (1., 0., 2., -1.),
-                                _mm512_set_pd (0., 0., 3., 1.),
-                                JBM_FLUX_LIMITER_TYPE_MEAN);
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_flux_limiter_mean([-1,2,0,1],[1,3,0,0])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn0_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(1,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn1_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn2_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^2,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn3_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^3,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn4_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^4,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn5_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^5,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn6_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^6,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn7_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^7,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn8_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^9,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn9_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^9,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn10_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^10,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn11_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^11,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn12_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^12,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn13_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^13,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-  d_8xf64 = jbm_8xf64_integral (fn14_8xf64, _mm512_set_pd (-2., 0., -1., 0.),
-                            _mm512_set_pd (2., 2., 1., 1.));
-  _mm512_store_pd (d_1, d_8xf64);
-  printf ("8xf64_integral(x^14,[0,-1,0,-2],[1,1,2,2])"
-          "=[%.17lg,%.17lg,%.17lg,%.17lg]\n", d_1[0], d_1[1], d_1[2], d_1[3]);
-*/
-  aligned_free (d_2);
-  aligned_free (d_1);
-
-#endif
-
-#endif
-
-#elifdef __ARM_NEON
-
-  printf ("check NEON functions\n");
-  d_1 = aligned_alloc (16, 2 * sizeof (double));
-  L_1 = (uint64_t *) d_1;
-  d_2 = aligned_alloc (16, 2 * sizeof (double));
-  d_2xf64 = jbm_2xf64_abs (set_float64x2_t (-1., 1));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_abs([1,-1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  m_2xf64 = jbm_2xf64_small (set_float64x2_t (1., 0.));
-  vst1q_u64 (L_1, m_2xf64);
-  printf ("small_2xf64([0,1])=[%16" PRIx64 ",%16" PRIx64 "]\n", L_1[0], L_1[1]);
-  d_2xf64
-    = jbm_2xf64_modmin (set_float64x2_t (-1., 1.), set_float64x2_t (-2., 0.5));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("modmin_2xf64([1,-1],[0.5,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64
-    = jbm_2xf64_modmin (set_float64x2_t (1.0, 0.), set_float64x2_t (-2., 1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("modmin_2xf64([0,1],[1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = set_float64x2_t (1., 0.);
-  d2_2xf64 = set_float64x2_t (-2., 1.);
-  jbm_2xf64_change (&d_2xf64, &d2_2xf64);
-  vst1q_f64 (d_1, d_2xf64);
-  vst1q_f64 (d_2, d2_2xf64);
-  printf ("2xf64_change([0,1],[1,-2])=([%.17lg,%.17lg],[%.17lg,%.17lg])\n",
-          d_1[0], d_1[1], d_2[0], d_2[1]);
-  d2_2xf64 = jbm_2xf64_dbl (d_2xf64);
-  vst1q_f64 (d_1, d2_2xf64);
-  printf ("2xf64_dbl([1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_sqr (d_2xf64);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_sqr([1,-2])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_extrapolate (set_float64x2_t (-1., 1.),
-                                   vdupq_n_f64 (0.), vdupq_n_f64 (2.),
-                                   vdupq_n_f64 (1.), vdupq_n_f64 (4.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_extrapolate([1,-1],[0,0],[2,2],[1,1],[4,4])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_interpolate (set_float64x2_t (-1., 1.),
-                                   vdupq_n_f64 (0.), vdupq_n_f64 (2.),
-                                   vdupq_n_f64 (1.), vdupq_n_f64 (4.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_interpolate([1,-1],[0,0],[2,2],[1,1],[4,4])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_interpolate (set_float64x2_t (3., 1.),
-                                   set_float64x2_t (0., 0.),
-                                   set_float64x2_t (2., 2.),
-                                   set_float64x2_t (1., 1.),
-                                   set_float64x2_t (4., 4.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_interpolate([1,3],[0,0],[2,2],[1,1],[4,4])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_v2_length (set_float64x2_t (2., 1.),
-                                 set_float64x2_t (-1., 4.),
-                                 set_float64x2_t (5., -3.),
-                                 set_float64x2_t (3., 1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_v2_length([1,2],[4,-1],[-3,5],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_v3_length (set_float64x2_t (2., 1.),
-                                 set_float64x2_t (-1., 4.),
-                                 set_float64x2_t (1., 3.),
-                                 set_float64x2_t (4., -1.),
-                                 set_float64x2_t (2., 1.),
-                                 set_float64x2_t (-5., 9.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_v3_length([1,2],[4,-1],[3,1],[-1,4],[1,2],[9,-5])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_polynomial_11 (set_float64x2_t (1., 0.5), p_1);
-  vst1q_f64 (d_1, d_2xf64);
-  printf
-    ("2xf64_polynomial_11([0.5,1],[1,2,4,8,16,32,64,128,256,512,1024,2048])"
-     "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_solve_quadratic (set_float64x2_t (0., 2.),
-                               set_float64x2_t (-2., -1.),
-                               set_float64x2_t (1., -1.),
-                               set_float64x2_t (0., 0.),
-                               set_float64x2_t (2., 2.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_solve_quadratic([2,0],[-1,-2][-1,1],[0,0],[2,2])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (vdupq_n_f64 (0.),
-                                    vdupq_n_f64 (1.),
-                                    JBM_FLUX_LIMITER_TYPE_TOTAL);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_total([0,0],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (vdupq_n_f64 (0.),
-                                    vdupq_n_f64 (1.),
-                                    JBM_FLUX_LIMITER_TYPE_NULL);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_null([0,0],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (3., 1.),
-                                    set_float64x2_t (0., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_CENTRED);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_centred([1,3],[1,0])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (1., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_superbee([-1,1],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (3., 2.),
-                                    set_float64x2_t (2., 3.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_superbee([2,3],[3,2])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (1., 3.),
-                                    set_float64x2_t (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERBEE);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_superbee([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (2., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINMOD);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minmod([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (1., 3.),
-                                    set_float64x2_t (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINMOD);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minmod([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (2., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_VAN_LEER);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_VanLeer([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (2., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_VAN_ALBADA);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_VanAlbada([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (2., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINSUPER);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minsuper([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (1., 3.),
-                                    set_float64x2_t (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MINSUPER);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_minsuper([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (1., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERMIN);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_supermin([-1,1],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (1., 3.),
-                                    set_float64x2_t (1., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_SUPERMIN);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_supermin([3,1],[1,1])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (0.5, -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_monotonized_central([-1,0.5],[1,3])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (3., 2.),
-                                    set_float64x2_t (0.5, 3.),
-                                    JBM_FLUX_LIMITER_TYPE_MONOTONIZED_CENTRAL);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_monotonized_central([2,3],[3,0.5])"
-          "=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 = jbm_2xf64_flux_limiter (set_float64x2_t (2., -1.),
-                                    set_float64x2_t (3., 1.),
-                                    JBM_FLUX_LIMITER_TYPE_MEAN);
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_flux_limiter_mean([-1,2],[1,3])=[%.17lg,%.17lg]\n",
-          d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn0_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(1,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn1_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn2_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^2,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn3_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^3,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn4_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^4,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn5_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^5,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn6_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^6,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn7_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^7,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn8_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^8,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn9_2xf64, set_float64x2_t (-1., 0.), vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^9,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0], d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn10_2xf64, set_float64x2_t (-1., 0.),
-                        vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^10,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn11_2xf64, set_float64x2_t (-1., 0.),
-                        vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^11,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn12_2xf64, set_float64x2_t (-1., 0.),
-                        vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^12,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn13_2xf64, set_float64x2_t (-1., 0.),
-                        vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^13,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  d_2xf64 =
-    jbm_2xf64_integral (fn14_2xf64, set_float64x2_t (-1., 0.),
-                        vdupq_n_f64 (1.));
-  vst1q_f64 (d_1, d_2xf64);
-  printf ("2xf64_integral(x^14,[0,-1],[1,1])=[%.17lg,%.17lg]\n", d_1[0],
-          d_1[1]);
-  aligned_free (d_2);
-  aligned_free (d_1);
-
-#endif
 
   printf ("check farray functions\n");
   fa = jbm_farray_create (pf, 11);

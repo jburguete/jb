@@ -4338,7 +4338,7 @@ jbm_f64_asinh (const double x)  ///< double number.
 {
   const double ax = jbm_f64_abs (x);
   double y;
-  if (__builtin_expect (ax > 0x1p512, 0))
+  if (__builtin_expect (ax > 0x1p32, 0))
     y = jbm_f64_log (ax) + M_LN2;
   else
     {
@@ -4358,7 +4358,7 @@ jbm_f64_acosh (const double x)  ///< double number.
 {
   if (__builtin_expect (x < 1., 0))
     return NAN;
-  if (__builtin_expect (x > 0x1p512, 0))
+  if (__builtin_expect (x > 0x1p32, 0))
     return jbm_f64_log (x) + M_LN2;
   const double x1 = x - 1.;
   return jbm_f64_log1p (x1 + sqrt (__builtin_fma (x1, x, x1)));
@@ -4460,8 +4460,8 @@ jbm_f64_small (const double x)  ///< double number.
  * \return modmin double number.
  */
 static inline double
-jbm_f64_modmin (const double a,        ///< 1st double number.
-                 const double b)        ///< 2nd double number.
+jbm_f64_modmin (const double a, ///< 1st double number.
+                const double b) ///< 2nd double number.
 {
   if (a * b <= 0.)
     return 0.;
@@ -4693,7 +4693,7 @@ static inline double
 jbm_f64_flux_limiter_total (const double d1 __attribute__((unused)),
                             ///< 1st flux limiter function parameter.
                             const double d2 __attribute__((unused)))
-                            ///< 2nd flux limiter function parameter.
+  ///< 2nd flux limiter function parameter.
 {
   return 0.;
 }
@@ -4708,7 +4708,7 @@ static inline double
 jbm_f64_flux_limiter_null (const double d1 __attribute__((unused)),
                            ///< 1st flux limiter function parameter.
                            const double d2 __attribute__((unused)))
-                           ///< 2nd flux limiter function parameter.
+  ///< 2nd flux limiter function parameter.
 {
   return 1.;
 }

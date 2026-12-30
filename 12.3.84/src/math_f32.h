@@ -4301,7 +4301,7 @@ jbm_f32_asinh (const float x)   ///< float number.
 {
   const float ax = jbm_f32_abs (x);
   float y;
-  if (__builtin_expect (ax > 0x1p64f, 0))
+  if (__builtin_expect (ax > 0x1p16f, 0))
     y = jbm_f32_log (ax) + M_LN2f;
   else
     {
@@ -4321,7 +4321,7 @@ jbm_f32_acosh (const float x)   ///< float number.
 {
   if (__builtin_expect (x < 1.f, 0))
     return NAN;
-  if (__builtin_expect (x > 0x1p64f, 0))
+  if (__builtin_expect (x > 0x1p16f, 0))
     return jbm_f32_log (x) + M_LN2f;
   const float x1 = x - 1.f;
   return jbm_f32_log1p (x1 + sqrtf (__builtin_fmaf (x1, x, x1)));
@@ -4426,8 +4426,8 @@ jbm_f32_small (const float x)   ///< float number.
  * \return modmin float number.
  */
 static inline float
-jbm_f32_modmin (const float a, ///< 1st float number.
-                 const float b) ///< 2nd float number.
+jbm_f32_modmin (const float a,  ///< 1st float number.
+                const float b)  ///< 2nd float number.
 {
   if (a * b <= 0.f)
     return 0.f;
@@ -4659,7 +4659,7 @@ static inline float
 jbm_f32_flux_limiter_total (const float d1 __attribute__((unused)),
                             ///< 1st flux limiter function parameter.
                             const float d2 __attribute__((unused)))
-                            ///< 2nd flux limiter function parameter.
+  ///< 2nd flux limiter function parameter.
 {
   return 0.f;
 }
@@ -4674,7 +4674,7 @@ static inline float
 jbm_f32_flux_limiter_null (const float d1 __attribute__((unused)),
                            ///< 1st flux limiter function parameter.
                            const float d2 __attribute__((unused)))
-                           ///< 2nd flux limiter function parameter.
+  ///< 2nd flux limiter function parameter.
 {
   return 1.f;
 }
