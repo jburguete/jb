@@ -771,8 +771,8 @@ extern void dummy_check_##sfx (void)
 #elif defined (__ARM_FEATURE_SVE2)
 #define INT_FN_PTR(vtype, name) vtype (*name) (const vtype, const svbool_t)
 #define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
-  static vtype gauss_pol_##lanes##x##sfx (const vtype x, const svbool_t pg) \
-  { return jbm_nx##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1, pg); }
+  static vtype gauss_pol_##lanes##x##sfx (const svbool_t pg, const vtype x) \
+  { return jbm_nx##sfx##_pown (pg, x, 2 * JBM_INTEGRAL_GAUSS_N - 1); }
 #endif
 
 #else

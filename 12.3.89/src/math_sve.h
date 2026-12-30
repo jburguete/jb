@@ -58449,6 +58449,93 @@ jbm_array_f32_fnmsub (float *xr,        ///< result float array.
 }
 
 /**
+ * Function to calculate the coefficients of a linear regression adjusted by 
+ * minimum squares: \f$y=a+b\,x\f$ (float).
+ */
+static inline void
+jbm_array_f32_regression_linear (const float *x,
+                                 ///< array of point x-coordinates (float).
+                                 const float *y,
+                                 ///< array of point y-coordinates (float).
+                                 const unsigned int n,
+                                 ///< number of array elements.
+                                 float *a,
+///< pointer to the 0th order regression coefficient.
+                                 float *b)
+///< pointer to the 1st order regression coefficient.
+{
+  const svbool_t pg = JBM_PTRUE (float);
+  const size_t vl = JBM_VLMAX (float);
+  const float mx = jbm_array_f32_sum (x, n) / (float) n;
+  const float my = jbm_array_f32_sum (y, n) / (float) n;
+  svfloat32_t sx0 = svdup_n_f32 (0.f), sy0 = svdup_n_f32 (0.f);
+  svfloat32_t sx1 = svdup_n_f32 (0.f), sy1 = svdup_n_f32 (0.f);
+  svfloat32_t sx2 = svdup_n_f32 (0.f), sy2 = svdup_n_f32 (0.f);
+  svfloat32_t sx3 = svdup_n_f32 (0.f), sy3 = svdup_n_f32 (0.f);
+  svfloat32_t dx, dy;
+  svbool_t pm;
+  size_t i;
+  for (i = 0; (n - i) >= (vl << 2);)
+    {
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx0 = svmla_f32_x (pg, sx0, dx, dx);
+      sy0 = svmla_f32_x (pg, sy0, dx, dy);
+      i += vl;
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx1 = svmla_f32_x (pg, sx1, dx, dx);
+      sy1 = svmla_f32_x (pg, sy1, dx, dy);
+      i += vl;
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx2 = svmla_f32_x (pg, sx2, dx, dx);
+      sy2 = svmla_f32_x (pg, sy2, dx, dy);
+      i += vl;
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx3 = svmla_f32_x (pg, sx3, dx, dx);
+      sy3 = svmla_f32_x (pg, sy3, dx, dy);
+      i += vl;
+    }
+  if ((n - i) >= (vl << 1))
+    {
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx0 = svmla_f32_x (pg, sx0, dx, dx);
+      sy0 = svmla_f32_x (pg, sy0, dx, dy);
+      i += vl;
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx1 = svmla_f32_x (pg, sx1, dx, dx);
+      sy1 = svmla_f32_x (pg, sy1, dx, dy);
+      i += vl;
+    }
+  if ((n - i) >= vl)
+    {
+      dx = svsub_n_f32_x (pg, svld1_f32 (pg, x + i), mx);
+      dy = svsub_n_f32_x (pg, svld1_f32 (pg, y + i), my);
+      sx2 = svmla_f32_x (pg, sx2, dx, dx);
+      sy2 = svmla_f32_x (pg, sy2, dx, dy);
+      i += vl;
+    }
+  if (i < n)
+    {
+      pm = JBM_PRED (float, i, n);
+      dx = svsub_n_f32_x (pm, svld1_f32 (pm, x + i), mx);
+      dy = svsub_n_f32_x (pm, svld1_f32 (pm, y + i), my);
+      sx3 = svmla_f32_m (pm, sx3, dx, dx);
+      sy3 = svmla_f32_m (pm, sy3, dx, dy);
+    }
+  sx0 = svadd_f32_x (pg, svadd_f32_x (pg, sx0, sx1),
+                     svadd_f32_x (pg, sx2, sx3));
+  sy0 = svadd_f32_x (pg, svadd_f32_x (pg, sy0, sy1),
+                     svadd_f32_x (pg, sy2, sy3));
+  *b = svaddv_f32 (pg, sy0) / svaddv_f32 (pg, sx0);
+  *a = my - (*b) * mx;
+}
+
+/**
  * Function to set a double array with another double array.
  */
 static inline void
@@ -59153,6 +59240,93 @@ jbm_array_f64_fnmsub (double *xr,       ///< result double array.
                       const unsigned int n)     ///< number of array elements.
 {
   JBM_ARRAY_OP3 (xr, x1, x2, x3, n, double, svld1_f64, svst1_f64, svnmla_f64_x);
+}
+
+/**
+ * Function to calculate the coefficients of a linear regression adjusted by 
+ * minimum squares: \f$y=a+b\,x\f$ (double).
+ */
+static inline void
+jbm_array_f64_regression_linear (const double *x,
+                                 ///< array of point x-coordinates (double).
+                                 const double *y,
+                                 ///< array of point y-coordinates (double).
+                                 const unsigned int n,
+                                 ///< number of array elements.
+                                 double *a,
+///< pointer to the 0th order regression coefficient.
+                                 double *b)
+///< pointer to the 1st order regression coefficient.
+{
+  const svbool_t pg = JBM_PTRUE (double);
+  const size_t vl = JBM_VLMAX (double);
+  const double mx = jbm_array_f64_sum (x, n) / (double) n;
+  const double my = jbm_array_f64_sum (y, n) / (double) n;
+  svfloat64_t sx0 = svdup_n_f64 (0.), sy0 = svdup_n_f64 (0.);
+  svfloat64_t sx1 = svdup_n_f64 (0.), sy1 = svdup_n_f64 (0.);
+  svfloat64_t sx2 = svdup_n_f64 (0.), sy2 = svdup_n_f64 (0.);
+  svfloat64_t sx3 = svdup_n_f64 (0.), sy3 = svdup_n_f64 (0.);
+  svfloat64_t dx, dy;
+  svbool_t pm;
+  size_t i;
+  for (i = 0; (n - i) >= (vl << 2);)
+    {
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx0 = svmla_f64_x (pg, sx0, dx, dx);
+      sy0 = svmla_f64_x (pg, sy0, dx, dy);
+      i += vl;
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx1 = svmla_f64_x (pg, sx1, dx, dx);
+      sy1 = svmla_f64_x (pg, sy1, dx, dy);
+      i += vl;
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx2 = svmla_f64_x (pg, sx2, dx, dx);
+      sy2 = svmla_f64_x (pg, sy2, dx, dy);
+      i += vl;
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx3 = svmla_f64_x (pg, sx3, dx, dx);
+      sy3 = svmla_f64_x (pg, sy3, dx, dy);
+      i += vl;
+    }
+  if ((n - i) >= (vl << 1))
+    {
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx0 = svmla_f64_x (pg, sx0, dx, dx);
+      sy0 = svmla_f64_x (pg, sy0, dx, dy);
+      i += vl;
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx1 = svmla_f64_x (pg, sx1, dx, dx);
+      sy1 = svmla_f64_x (pg, sy1, dx, dy);
+      i += vl;
+    }
+  if ((n - i) >= vl)
+    {
+      dx = svsub_n_f64_x (pg, svld1_f64 (pg, x + i), mx);
+      dy = svsub_n_f64_x (pg, svld1_f64 (pg, y + i), my);
+      sx2 = svmla_f64_x (pg, sx2, dx, dx);
+      sy2 = svmla_f64_x (pg, sy2, dx, dy);
+      i += vl;
+    }
+  if (i < n)
+    {
+      pm = JBM_PRED (double, i, n);
+      dx = svsub_n_f64_x (pm, svld1_f64 (pm, x + i), mx);
+      dy = svsub_n_f64_x (pm, svld1_f64 (pm, y + i), my);
+      sx3 = svmla_f64_m (pm, sx3, dx, dx);
+      sy3 = svmla_f64_m (pm, sy3, dx, dy);
+    }
+  sx0 =
+    svadd_f64_x (pg, svadd_f64_x (pg, sx0, sx1), svadd_f64_x (pg, sx2, sx3));
+  sy0 =
+    svadd_f64_x (pg, svadd_f64_x (pg, sy0, sy1), svadd_f64_x (pg, sy2, sy3));
+  *b = svaddv_f64 (pg, sy0) / svaddv_f64 (pg, sx0);
+  *a = my - (*b) * mx;
 }
 
 #endif

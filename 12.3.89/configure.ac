@@ -1,6 +1,6 @@
 # Header
 AC_PREREQ([2.69])
-AC_INIT([jb],[12.3.88],[https://github.com/jburguete/jb])
+AC_INIT([jb],[12.3.89],[https://github.com/jburguete/jb])
 
 # Checks for operative systems
 AC_CANONICAL_HOST
@@ -341,26 +341,31 @@ fi
 AS_CASE([$host_cpu],
     [x86_64*|amd64*],
     [
+        JBM_HEADERS="\$(SRC)math_sse.h \$(SRC)math_avx.h \$(SRC)math_avx512.h" 
         DOXYGEN_PREDEFINED="__SSE4_2__=1 __AVX2__=1 JBM_AVX512=1"
         DOXYGEN_EXCLUDE="src/math_neon.h src/math_sve.h src/math_riscv.h src/math_loong.h"
     ],
     [aarch64*|arm64*],
     [
+        JBM_HEADERS="\$(SRC)math_neon.h \$(SRC)math_sve.h" 
         DOXYGEN_PREDEFINED="__ARM_NEON=1"
         DOXYGEN_EXCLUDE="src/math_sse.h src/math_avx.h src/math_avx512.h src/math_sve.h src/math_riscv.h src/math_loong.h"
     ],
     [riscv64*],
     [
+        JBM_HEADERS="\$(SRC)math_riscv.h" 
         DOXYGEN_PREDEFINED="__riscv_vector=1"
         DOXYGEN_EXCLUDE="src/math_sse.h src/math_avx.h src/math_avx512.h src/math_neon.h src/math_sve.h src/math_loong.h"
     ],
     [loongarch64*],
     [
+        JBM_HEADERS="\$(SRC)math_loong.h" 
         DOXYGEN_PREDEFINED="__loongarch_sx=1 __loongarch_asx=1"
         DOXYGEN_EXCLUDE="src/math_sse.h src/math_avx.h src/math_avx512.h src/math_neon.h src/math_sve.h src/math_riscv.h"
     ],
     [AC_MSG_ERROR([Unsupported architecture: $host_cpu])]
 )
+AC_SUBST([JBM_HEADERS])
 AC_SUBST([DOXYGEN])
 AC_SUBST([DOXYGEN_PREDEFINED])
 AC_SUBST([DOXYGEN_EXCLUDE])

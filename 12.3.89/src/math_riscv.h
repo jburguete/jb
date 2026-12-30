@@ -10159,7 +10159,7 @@ jbm_nxf32_solve_quadratic_reduced (vfloat32m1_t a,
   k2 = __riscv_vfsub_vv_f32m1 (a, b, vl);
   return
     __riscv_vmerge_vvm_f32m1
-    (k1, k2,  
+    (k1, k2,
      __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32 (k1, x1, vl),
                           __riscv_vmfgt_vv_f32m1_b32 (k1, x2, vl), vl), vl);
 }
@@ -10212,20 +10212,22 @@ jbm_nxf32_solve_cubic_reduced (const vfloat32m1_t a,
 ///< vfloat32m1_t vector of right limits of the solution intervals.
                                const size_t vl) ///< array size.
 {
-  const vfloat32m1_t a3 = __riscv_vfmul_vf_f32m1 (a, 1.f / 3.f, vl);
+  const float v13 = 1.f / 3.f;
+  const float v2pi3 = 2.f * M_PIf / 3.f;
+  const vfloat32m1_t a3 = __riscv_vfmul_vf_f32m1 (a, v13, vl);
   const vfloat32m1_t a3_2 = jbm_nxf32_sqr (a3, vl);
   const vfloat32m1_t k1
-    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1 (b, 1.f / 3.f, vl), a3_2,
-                              vl);
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1 (b, v13, vl), a3_2, vl);
   const vfloat32m1_t k0
     = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vf_f32m1
-                              (__riscv_vfmsub_vv_f32m1 (b, a3, c, vl), 0.5f,
-                               vl),
+                              (__riscv_vfmsub_vv_f32m1 (b, a3, c, vl),
+                               0.5f, vl),
                               __riscv_vfmul_vv_f32m1 (a3, a3_2, vl), vl);
   const vfloat32m1_t k2
     = __riscv_vfmacc_vv_f32m1 (__riscv_vfmul_vv_f32m1
                                (k1, jbm_nxf32_sqr (k1, vl), vl), k0, k0, vl);
   const vbool32_t m_trig = __riscv_vmflt_vf_f32m1_b32 (k2, 0.f, vl);
+
   vfloat32m1_t l1
     = __riscv_vfsqrt_v_f32m1 (__riscv_vfmax_vf_f32m1
                               (jbm_nxf32_opposite (k1, vl), 0.f, vl), vl);
@@ -10235,28 +10237,20 @@ jbm_nxf32_solve_cubic_reduced (const vfloat32m1_t a,
                                                                        (l1, vl),
                                                                        vl), vl);
   ratio
-    = __riscv_vfmax_vf_f32m1 (__riscv_vfmin_vf_f32m1 (ratio, 1.f, vl), -1.f,
-                              vl);
+    = __riscv_vfmax_vf_f32m1 (__riscv_vfmin_vf_f32m1 (ratio, 1.f, vl),
+                              -1.f, vl);
   const vfloat32m1_t l0
-    = __riscv_vfmul_vf_f32m1 (jbm_nxf32_acos (ratio, vl), 1.f / 3.f, vl);
+    = __riscv_vfmul_vf_f32m1 (jbm_nxf32_acos (ratio, vl), v13, vl);
   l1 = jbm_nxf32_dbl (l1, vl);
 
   const vfloat32m1_t r0
     = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1
                               (l1, jbm_nxf32_cos (l0, vl), vl), a3, vl);
-  const vfloat32m1_t r1 = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1 (l1,
-                                                                          jbm_nxf32_cos
-                                                                          (__riscv_vfadd_vf_f32m1
-                                                                           (l0,
-                                                                            2.f
-                                                                            *
-                                                                            M_PIf
-                                                                            /
-                                                                            3.f,
-                                                                            vl),
-                                                                           vl),
-                                                                          vl),
-                                                  a3, vl);
+  const vfloat32m1_t r1
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1
+                              (l1, jbm_nxf32_cos (__riscv_vfadd_vf_f32m1
+                                                  (l0, v2pi3, vl), vl), vl),
+                              a3, vl);
   vfloat32m1_t l4 = __riscv_vmerge_vvm_f32m1 (r0, r1,
                                               __riscv_vmor_mm_b32
                                               (__riscv_vmflt_vv_f32m1_b32
@@ -10264,31 +10258,24 @@ jbm_nxf32_solve_cubic_reduced (const vfloat32m1_t a,
                                                __riscv_vmfgt_vv_f32m1_b32 (r0,
                                                                            x2,
                                                                            vl),
-                                               vl), vl);
-  const vfloat32m1_t r2 = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1 (l1,
-                                                                          jbm_nxf32_cos
-                                                                          (__riscv_vfsub_vf_f32m1
-                                                                           (l0,
-                                                                            2.f
-                                                                            *
-                                                                            M_PIf
-                                                                            /
-                                                                            3.f,
-                                                                            vl),
-                                                                           vl),
-                                                                          vl),
-                                                  a3, vl);
-  l4 =
-    __riscv_vmerge_vvm_f32m1 (l4, r2,
-                              __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32
-                                                   (l4, x1, vl),
-                                                   __riscv_vmfgt_vv_f32m1_b32
-                                                   (l4, x2, vl), vl), vl);
-  const vfloat32m1_t s =
-    __riscv_vfsqrt_v_f32m1 (__riscv_vfmax_vf_f32m1 (k2, 0.f, vl), vl);
-  vfloat32m1_t u =
-    jbm_nxf32_cbrt (__riscv_vfadd_vv_f32m1 (jbm_nxf32_abs (k0, vl), s, vl),
-                    vl);
+                                               vl),
+                                              vl);
+  const vfloat32m1_t r2
+    = __riscv_vfsub_vv_f32m1 (__riscv_vfmul_vv_f32m1
+                              (l1, jbm_nxf32_cos (__riscv_vfsub_vf_f32m1
+                                                  (l0, v2pi3, vl), vl), vl),
+                              a3, vl);
+  l4 = __riscv_vmerge_vvm_f32m1 (l4, r2,
+                                 __riscv_vmor_mm_b32
+                                 (__riscv_vmflt_vv_f32m1_b32 (l4, x1, vl),
+                                  __riscv_vmfgt_vv_f32m1_b32 (l4, x2, vl), vl),
+                                 vl);
+
+  const vfloat32m1_t s
+    = __riscv_vfsqrt_v_f32m1 (__riscv_vfmax_vf_f32m1 (k2, 0.f, vl), vl);
+  vfloat32m1_t u
+    = jbm_nxf32_cbrt (__riscv_vfadd_vv_f32m1 (jbm_nxf32_abs (k0, vl), s, vl),
+                      vl);
   u = jbm_nxf32_copysign (u, k0, vl);
   const vbool32_t u_nz = __riscv_vmfne_vf_f32m1_b32 (u, 0.f, vl);
   vfloat32m1_t v = __riscv_vfmv_v_f_f32m1 (0.f, vl);
@@ -10323,12 +10310,12 @@ jbm_nxf32_solve_cubic (vfloat32m1_t a,
 {
   return
     __riscv_vmerge_vvm_f32m1
-    (jbm_nxf32_solve_quadratic (b, c, d, x1, x2, vl),
-     jbm_nxf32_solve_cubic_reduced (__riscv_vfdiv_vv_f32m1 (b, a, vl),
+    (jbm_nxf32_solve_cubic_reduced (__riscv_vfdiv_vv_f32m1 (b, a, vl),
                                     __riscv_vfdiv_vv_f32m1 (c, a, vl),
                                     __riscv_vfdiv_vv_f32m1 (d, a, vl), x1, x2,
-                                    vl), jbm_nxf32_small (a, vl), vl);
-
+                                    vl),
+     jbm_nxf32_solve_quadratic (b, c, d, x1, x2, vl),
+     jbm_nxf32_small (a, vl), vl);
 }
 
 /**
@@ -21588,7 +21575,7 @@ jbm_nxf64_solve_quadratic_reduced (vfloat64m1_t a,
   k2 = __riscv_vfsub_vv_f64m1 (a, b, vl);
   return
     __riscv_vmerge_vvm_f64m1
-    (k1, k2,  
+    (k1, k2,
      __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64 (k1, x1, vl),
                           __riscv_vmfgt_vv_f64m1_b64 (k1, x2, vl), vl), vl);
 }
@@ -21640,19 +21627,22 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
 ///< vfloat64m1_t vector of right limits of the solution intervals.
                                const size_t vl) ///< array size.
 {
-  const vfloat64m1_t a3 = __riscv_vfmul_vf_f64m1 (a, 1. / 3., vl);
+  const float v13 = 1. / 3.;
+  const float v2pi3 = 2. * M_PI / 3.;
+  const vfloat64m1_t a3 = __riscv_vfmul_vf_f64m1 (a, v13, vl);
   const vfloat64m1_t a3_2 = jbm_nxf64_sqr (a3, vl);
   const vfloat64m1_t k1
-    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vf_f64m1 (b, 1. / 3., vl), a3_2,
-                              vl);
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vf_f64m1 (b, v13, vl), a3_2, vl);
   const vfloat64m1_t k0
     = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vf_f64m1
-                              (__riscv_vfmsub_vv_f64m1 (b, a3, c, vl), 0.5, vl),
+                              (__riscv_vfmsub_vv_f64m1 (b, a3, c, vl),
+                               0.5f, vl),
                               __riscv_vfmul_vv_f64m1 (a3, a3_2, vl), vl);
   const vfloat64m1_t k2
     = __riscv_vfmacc_vv_f64m1 (__riscv_vfmul_vv_f64m1
                                (k1, jbm_nxf64_sqr (k1, vl), vl), k0, k0, vl);
   const vbool64_t m_trig = __riscv_vmflt_vf_f64m1_b64 (k2, 0., vl);
+
   vfloat64m1_t l1
     = __riscv_vfsqrt_v_f64m1 (__riscv_vfmax_vf_f64m1
                               (jbm_nxf64_opposite (k1, vl), 0., vl), vl);
@@ -21664,23 +21654,17 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
   ratio
     = __riscv_vfmax_vf_f64m1 (__riscv_vfmin_vf_f64m1 (ratio, 1., vl), -1., vl);
   const vfloat64m1_t l0
-    = __riscv_vfmul_vf_f64m1 (jbm_nxf64_acos (ratio, vl), 1. / 3., vl);
+    = __riscv_vfmul_vf_f64m1 (jbm_nxf64_acos (ratio, vl), v13, vl);
   l1 = jbm_nxf64_dbl (l1, vl);
+
   const vfloat64m1_t r0
     = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
                               (l1, jbm_nxf64_cos (l0, vl), vl), a3, vl);
-  const vfloat64m1_t r1 = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1 (l1,
-                                                                          jbm_nxf64_cos
-                                                                          (__riscv_vfadd_vf_f64m1
-                                                                           (l0,
-                                                                            2. *
-                                                                            M_PI
-                                                                            /
-                                                                            3.,
-                                                                            vl),
-                                                                           vl),
-                                                                          vl),
-                                                  a3, vl);
+  const vfloat64m1_t r1
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
+                              (l1, jbm_nxf64_cos (__riscv_vfadd_vf_f64m1
+                                                  (l0, v2pi3, vl), vl), vl),
+                              a3, vl);
   vfloat64m1_t l4 = __riscv_vmerge_vvm_f64m1 (r0, r1,
                                               __riscv_vmor_mm_b64
                                               (__riscv_vmflt_vv_f64m1_b64
@@ -21688,36 +21672,31 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
                                                __riscv_vmfgt_vv_f64m1_b64 (r0,
                                                                            x2,
                                                                            vl),
-                                               vl), vl);
-  const vfloat64m1_t r2 = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1 (l1,
-                                                                          jbm_nxf64_cos
-                                                                          (__riscv_vfsub_vf_f64m1
-                                                                           (l0,
-                                                                            2. *
-                                                                            M_PI
-                                                                            /
-                                                                            3.,
-                                                                            vl),
-                                                                           vl),
-                                                                          vl),
-                                                  a3, vl);
-  l4 =
-    __riscv_vmerge_vvm_f64m1 (l4, r2,
-                              __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64
-                                                   (l4, x1, vl),
-                                                   __riscv_vmfgt_vv_f64m1_b64
-                                                   (l4, x2, vl), vl), vl);
-  const vfloat64m1_t s =
-    __riscv_vfsqrt_v_f64m1 (__riscv_vfmax_vf_f64m1 (k2, 0., vl), vl);
-  vfloat64m1_t u =
-    jbm_nxf64_cbrt (__riscv_vfadd_vv_f64m1 (jbm_nxf64_abs (k0, vl), s, vl),
-                    vl);
+                                               vl),
+                                              vl);
+  const vfloat64m1_t r2
+    = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
+                              (l1, jbm_nxf64_cos (__riscv_vfsub_vf_f64m1
+                                                  (l0, v2pi3, vl), vl), vl),
+                              a3, vl);
+  l4 = __riscv_vmerge_vvm_f64m1 (l4, r2,
+                                 __riscv_vmor_mm_b64
+                                 (__riscv_vmflt_vv_f64m1_b64 (l4, x1, vl),
+                                  __riscv_vmfgt_vv_f64m1_b64 (l4, x2, vl), vl),
+                                 vl);
+
+  const vfloat64m1_t s
+    = __riscv_vfsqrt_v_f64m1 (__riscv_vfmax_vf_f64m1 (k2, 0., vl), vl);
+  vfloat64m1_t u
+    = jbm_nxf64_cbrt (__riscv_vfadd_vv_f64m1 (jbm_nxf64_abs (k0, vl), s, vl),
+                      vl);
   u = jbm_nxf64_copysign (u, k0, vl);
   const vbool64_t u_nz = __riscv_vmfne_vf_f64m1_b64 (u, 0., vl);
   vfloat64m1_t v = __riscv_vfmv_v_f_f64m1 (0., vl);
   v = __riscv_vfdiv_vv_f64m1_mu (u_nz, v, k1, u, vl);
   const vfloat64m1_t l5
     = __riscv_vfsub_vv_f64m1 (__riscv_vfsub_vv_f64m1 (u, v, vl), a3, vl);
+
   return __riscv_vmerge_vvm_f64m1 (l5, l4, m_trig, vl);
 }
 
@@ -21744,12 +21723,13 @@ jbm_nxf64_solve_cubic (vfloat64m1_t a,
                        const size_t vl) ///< array size.
 {
   return
-    __riscv_vmerge_vvm_f64m1 (jbm_nxf64_solve_quadratic (b, c, d, x1, x2, vl),
-                              jbm_nxf64_solve_cubic_reduced
-                              (__riscv_vfdiv_vv_f64m1 (b, a, vl),
-                               __riscv_vfdiv_vv_f64m1 (c, a, vl),
-                               __riscv_vfdiv_vv_f64m1 (d, a, vl), x1, x2, vl),
-                              jbm_nxf64_small (a, vl), vl);
+    __riscv_vmerge_vvm_f64m1
+    (jbm_nxf64_solve_cubic_reduced (__riscv_vfdiv_vv_f64m1 (b, a, vl),
+                                    __riscv_vfdiv_vv_f64m1 (c, a, vl),
+                                    __riscv_vfdiv_vv_f64m1 (d, a, vl), x1, x2,
+                                    vl),
+     jbm_nxf64_solve_quadratic (b, c, d, x1, x2, vl),
+     jbm_nxf64_small (a, vl), vl);
 }
 
 /**
