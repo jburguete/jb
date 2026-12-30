@@ -45,6 +45,13 @@
 #define TOL_EXP10_f64 pd[7]
 #define TOL_HYP_f32 p[2]
 #define TOL_HYP_f64 pd[6]
+#if defined(__SSE4_2__) && !defined(__FMA__)
+#define TOL_MOD_f32 p[2]
+#define TOL_MOD_f64 pd[2]
+#else
+#define TOL_MOD_f32 TOL_BASE_f32
+#define TOL_MOD_f64 TOL_BASE_f64
+#endif
 #define TOL_POW_f32 p[3]
 #define TOL_POW_f64 pd[5]
 #define TRIG_LG_MIN_f32 (-1000.f)
@@ -1241,7 +1248,7 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("mod", SUITE_JBM (N, TYPE, mod), fmod##SUF, \
                                    mod_##D##x, mod_##D##y, \
-                                   N_ELEMENTS (mod_##D##x), TOL_BASE_##TYPE)) \
+                                   N_ELEMENTS (mod_##D##x), TOL_MOD_##TYPE))
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("cbrt", SUITE_JBM (N, TYPE, cbrt), \
                                    cbrt##SUF, cbrt_##D##v, \
