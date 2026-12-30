@@ -438,7 +438,7 @@ typedef union
     { \
       a512 = load512 (x + i); \
       i += 64 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a512 = op512 (a512, load512 (x + i)); \
           i += 64 / sizeof (type); \
@@ -450,7 +450,7 @@ typedef union
     { \
       a256 = load256 (x + i); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a256 = op256 (a256, load256 (x + i)); \
           i += 32 / sizeof (type); \
@@ -462,7 +462,7 @@ typedef union
     { \
       a128 = load128 (x + i); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a128 = op128 (a128, load128 (x + i)); \
           i += 16 / sizeof (type); \
@@ -515,7 +515,7 @@ typedef union
     { \
       a512 = mul512 (load512 (x1 + i), load512 (x2 + i)); \
       i += 64 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a512 = ma512 (load512 (x1 + i), load512 (x2 + i), a512); \
           i += 64 / sizeof (type); \
@@ -527,7 +527,7 @@ typedef union
     { \
       a256 = mul256 (load256 (x1 + i), load256 (x2 + i)); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a256 = ma256 (load256 (x1 + i), load256 (x2 + i), a256); \
           i += 32 / sizeof (type); \
@@ -539,7 +539,7 @@ typedef union
     { \
       a128 = mul128 (load128 (x1 + i), load128 (x2 + i)); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a128 = ma128 (load128 (x1 + i), load128 (x2 + i), a128); \
           i += 16 / sizeof (type); \
@@ -587,7 +587,7 @@ typedef union
     { \
       mxa512 = mna512 = load512 (x + i); \
       i += 64 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           x512 = load512 (x + i); \
           mxa512 = max512 (mxa512, x512); \
@@ -602,7 +602,7 @@ typedef union
     { \
       mx256 = mn256 = load256 (x + i); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           x256 = load256 (x + i); \
           mx256 = max256 (mx256, x256); \
@@ -617,7 +617,7 @@ typedef union
     { \
       mx128 = mn128 = load128 (x + i); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           x128 = load128 (x + i); \
           mx128 = max128 (mx128, x128); \

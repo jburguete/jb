@@ -302,8 +302,7 @@
   const size_t vlmax = JBM_VLMAX (type); \
   const vtype z = vec (init, vlmax); \
   vtype a, b, c, d; \
-  size_t i, vl; \
-  i = 0; \
+  size_t i = 0, vl; \
   if (n >= (vlmax << 2)) \
     { \
       a = load (x, vlmax); \
@@ -337,51 +336,31 @@
           a = vop (a, load (x + i, vlmax), vlmax); \
           i += vlmax; \
         } \
-      a = vop (a, b, vlmax); \
-      c = vop (c, d, vlmax); \
-      a = vop (a, c, vlmax); \
-      a = rop (a, z, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          a = rop (load (x + i, vl), a, vl); \
-        } \
-      return red (a); \
+      a = vop (vop (a, b, vlmax), vop (c, d, vlmax), vlmax); \
     } \
-  if (n >= (vlmax << 1)) \
+  else \
     { \
-      a = load (x, vlmax); \
-      i += vlmax; \
-      b = load (x + i, vlmax); \
-      i += vlmax; \
+      a = z; \
+      if (n >= (vlmax << 1)) \
+        { \
+          a = load (x, vlmax); \
+          i += vlmax; \
+          a = vop (a, load (x + i, vlmax), vlmax); \
+          i += vlmax; \
+        } \
       if ((n - i) >= vlmax) \
         { \
           a = vop (a, load (x + i, vlmax), vlmax); \
           i += vlmax; \
         } \
-      a = vop (a, b, vlmax); \
-      a = rop (a, z, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          a = rop (load (x + i, vl), a, vl); \
-        } \
-      return red (a); \
     } \
-  if (n >= vlmax) \
+  a = rop (a, z, vlmax); \
+  if (i < n) \
     { \
-      a = load (x, vlmax); \
-      i += vlmax; \
-      a = rop (a, z, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          a = rop (load (x + i, vl), a, vl); \
-        } \
-      return red (a); \
+      vl = JBM_VL (type, n - i); \
+      a = rop (load (x + i, vl), a, vl); \
     } \
-  vl = JBM_VL (type, n); \
-  return red (rop (load (x, vl), z, vl));
+  return red (a);
 
 ///> macro to automatize maxmin operations on arrays.
 #define JBM_ARRAY_MAXMIN(x, n, xmax, xmin, type, vtype, load, vmax, vmin, \
@@ -390,8 +369,7 @@
   const vtype zx = vec ((type) -INFINITY, vlmax); \
   const vtype zn = vec ((type) INFINITY, vlmax); \
   vtype xi, ax, an, bx, bn, cx, cn, dx, dn; \
-  size_t i, vl; \
-  i = 0; \
+  size_t i = 0, vl; \
   if (n >= (vlmax << 2)) \
     { \
       ax = an = load (x, vlmax); \
@@ -412,9 +390,11 @@
           bx = vmax (bx, xi, vlmax); \
           bn = vmin (bn, xi, vlmax); \
           i += vlmax; \
+          xi = load (x + i, vlmax); \
           cx = vmax (cx, xi, vlmax); \
           cn = vmin (cn, xi, vlmax); \
           i += vlmax; \
+          xi = load (x + i, vlmax); \
           dx = vmax (dx, xi, vlmax); \
           dn = vmin (dn, xi, vlmax); \
           i += vlmax; \
@@ -437,31 +417,22 @@
           an = vmin (an, xi, vlmax); \
           i += vlmax; \
         } \
-      ax = vmax (ax, bx, vlmax); \
-      an = vmin (an, bn, vlmax); \
-      cx = vmax (cx, dx, vlmax); \
-      cn = vmin (cn, dn, vlmax); \
-      ax = vmax (ax, cx, vlmax); \
-      an = vmin (an, cn, vlmax); \
-      ax = rmax (ax, zx, vlmax); \
-      an = rmin (an, zn, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          xi = load (x + i, vl); \
-          ax = rmax (xi, ax, vl); \
-          an = rmin (xi, an, vl); \
-        } \
-      *xmax = red (ax); \
-      *xmin = red (an); \
-      return; \
+      ax = vmax (vmax (ax, bx, vlmax), vmax (cx, dx, vlmax), vlmax); \
+      an = vmin (vmin (an, bn, vlmax), vmin (cn, dn, vlmax), vlmax); \
     } \
-  if (n >= (vlmax << 1)) \
+  else \
     { \
-      ax = an = load (x, vlmax); \
-      i += vlmax; \
-      bx = bn = load (x + i, vlmax); \
-      i += vlmax; \
+      ax = zx; \
+      an = zn; \
+      if (n >= (vlmax << 1)) \
+        { \
+          ax = an = load (x, vlmax); \
+          i += vlmax; \
+          xi = load (x + i, vlmax); \
+          ax = vmax (ax, xi, vlmax); \
+          an = vmin (an, xi, vlmax); \
+          i += vlmax; \
+        } \
       if ((n - i) >= vlmax) \
         { \
           xi = load (x + i, vlmax); \
@@ -469,42 +440,18 @@
           an = vmin (an, xi, vlmax); \
           i += vlmax; \
         } \
-      ax = vmax (ax, bx, vlmax); \
-      an = vmin (an, bn, vlmax); \
-      ax = rmax (ax, zx, vlmax); \
-      an = rmin (an, zn, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          xi = load (x + i, vl); \
-          ax = rmax (xi, ax, vl); \
-          an = rmin (xi, an, vl); \
-        } \
-      *xmax = red (ax); \
-      *xmin = red (an); \
-      return; \
     } \
-  if (n >= vlmax) \
+  ax = rmax (ax, zx, vlmax); \
+  an = rmin (an, zn, vlmax); \
+  if (i < n) \
     { \
-      ax = an = load (x, vlmax); \
-      i += vlmax; \
-      ax = rmax (ax, zx, vlmax); \
-      an = rmin (an, zn, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          xi = load (x + i, vl); \
-          ax = rmax (xi, ax, vl); \
-          an = rmin (xi, an, vl); \
-        } \
-      *xmax = red (ax); \
-      *xmin = red (an); \
-      return; \
+      vl = JBM_VL (type, n - i); \
+      xi = load (x + i, vl); \
+      ax = rmax (xi, ax, vl); \
+      an = rmin (xi, an, vl); \
     } \
-  vl = JBM_VL (type, n); \
-  xi = load (x, vl); \
-  *xmax = red (rmax (xi, zx, vl)); \
-  *xmin = red (rmin (xi, zn, vl)); \
+  *xmax = red (ax); \
+  *xmin = red (an); \
   return;
 
 ///> macro to automatize dot products on arrays.
@@ -513,8 +460,7 @@
   const size_t vlmax = JBM_VLMAX (type); \
   const vtype z = vec ((type) 0., vlmax); \
   vtype a, b, c, d; \
-  size_t i, vl; \
-  i = 0; \
+  size_t i = 0, vl; \
   if (n >= (vlmax << 2)) \
     { \
       a = mul (load (x1, vlmax), load (x2, vlmax), vlmax); \
@@ -548,51 +494,31 @@
           a = fma (a, load (x1 + i, vlmax), load (x2 + i, vlmax), vlmax); \
           i += vlmax; \
         } \
-      a = add (a, b, vlmax); \
-      c = add (c, d, vlmax); \
-      a = add (a, c, vlmax); \
-      a = rop (a, z, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          a = rop (mul (load (x1 + i, vl), load (x2 + i, vl), vl), a, vl); \
-        } \
-      return red (a); \
+      a = add (add (a, b, vlmax), add (c, d, vlmax), vlmax); \
     } \
-  if (n >= (vlmax << 1)) \
+  else \
     { \
-      a = mul (load (x1, vlmax), load (x2, vlmax), vlmax); \
-      i += vlmax; \
-      b = mul (load (x1 + i, vlmax), load (x2 + i, vlmax), vlmax); \
-      i += vlmax; \
+      a = z; \
+      if (n >= (vlmax << 1)) \
+        { \
+          a = mul (load (x1, vlmax), load (x2, vlmax), vlmax); \
+          i += vlmax; \
+          a = fma (a, load (x1 + i, vlmax), load (x2 + i, vlmax), vlmax); \
+          i += vlmax; \
+        } \
       if ((n - i) >= vlmax) \
         { \
           a = fma (a, load (x1 + i, vlmax), load (x2 + i, vlmax), vlmax); \
           i += vlmax; \
         } \
-      a = add (a, b, vlmax); \
-      a = rop (a, z, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          a = rop (mul (load (x1 + i, vl), load (x2 + i, vl), vl), a, vl); \
-        } \
-      return red (a); \
     } \
-  if (n >= vlmax) \
+  a = rop (a, z, vlmax); \
+  if (i < n) \
     { \
-      a = mul (load (x1, vlmax), load (x2, vlmax), vlmax); \
-      i += vlmax; \
-      a = rop (a, z, vlmax); \
-      if (i < n) \
-        { \
-          vl = JBM_VL (type, n - i); \
-          a = rop (mul (load (x1 + i, vl), load (x2 + i, vl), vl), a, vl); \
-        } \
-      return red (a); \
+      vl = JBM_VL (type, n - i); \
+      a = rop (mul (load (x1 + i, vl), load (x2 + i, vl), vl), a, vl); \
     } \
-  vl = JBM_VL (type, n); \
-  return red (rop (mul (load (x1, vl), load (x2, vl), vl), z, vl));
+  return red (a);
 
 // Debug functions
 

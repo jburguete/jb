@@ -345,7 +345,7 @@ for (i = 0, j = n >> (2 + 8 / sizeof (type)); j > 0; --j) \
     { \
       a128 = load128 (x + i); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a128 = op128 (a128, load128 (x + i)); \
           i += 16 / sizeof (type); \
@@ -394,7 +394,7 @@ for (i = 0, j = n >> (2 + 8 / sizeof (type)); j > 0; --j) \
     { \
       a128 = mul128 (load128 (x1 + i), load128 (x2 + i)); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a128 = ma128 (load128 (x1 + i), load128 (x2 + i), a128); \
           i += 16 / sizeof (type); \
@@ -438,7 +438,7 @@ for (i = 0, j = n >> (2 + 8 / sizeof (type)); j > 0; --j) \
     { \
       mxa128 = mna128 = load128 (x + i); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           x128 = load128 (x + i); \
           mxa128 = max128 (mxa128, x128); \

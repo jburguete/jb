@@ -16906,7 +16906,7 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
     { \
       a256 = load256 (x + i); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a256 = op256 (a256, load256 (x + i)); \
           i += 32 / sizeof (type); \
@@ -16918,7 +16918,7 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
     { \
       a128 = load128 (x + i); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a128 = op128 (a128, load128 (x + i)); \
           i += 16 / sizeof (type); \
@@ -16969,7 +16969,7 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
     { \
       a256 = mul256 (load256 (x1 + i), load256 (x2 + i)); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a256 = ma256 (load256 (x1 + i), load256 (x2 + i), a256); \
           i += 32 / sizeof (type); \
@@ -16981,7 +16981,7 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
     { \
       a128 = mul128 (load128 (x1 + i), load128 (x2 + i)); \
       i += 16 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           a128 = ma128 (load128 (x1 + i), load128 (x2 + i), a128); \
           i += 16 / sizeof (type); \
@@ -17027,7 +17027,7 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
     { \
       mxa256 = mna256 = load256 (x + i); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           x256 = load256 (x + i); \
           mxa256 = max256 (mxa256, x256); \
@@ -17042,7 +17042,7 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
     { \
       mx128 = mn128 = load128 (x + i); \
       i += 32 / sizeof (type); \
-      while (--j) \
+      if (--j) \
         { \
           x128 = load128 (x + i); \
           mx128 = max128 (mx128, x128); \

@@ -324,295 +324,230 @@
                  load (pg, x2 + i))); \
     }
 
-///> macro to automatize reduction operations on arrays.
-#define JBM_ARRAY_REDUCE_OP(x, n, type, vtype, load, vop, rop) \
-  const size_t vlmax = JBM_VLMAX (type); \
-  const svbool_t pg_true = JBM_PTRUE (type); \
-  svbool_t pg; \
+///> macro to automatize reduction operations on arrays (SVE2).
+#define JBM_ARRAY_REDUCE_OP(x, n, type, vtype, load, vop, rop, sop, vec, init) \
+  const svbool_t pg = JBM_PTRUE (type); \
+  const size_t vl = JBM_VLMAX (type); \
+  const vtype z = vec (init); \
   vtype a, b, c, d; \
+  svbool_t pm; \
   size_t i = 0; \
-  if (n >= (vlmax << 2)) \
+  if (n >= (vl << 2)) \
     { \
-      a = load (pg_true, x); \
-      i += vlmax; \
-      b = load (pg_true, x + i); \
-      i += vlmax; \
-      c = load (pg_true, x + i); \
-      i += vlmax; \
-      d = load (pg_true, x + i); \
-      i += vlmax; \
-      while ((n - i) >= (vlmax << 2)) \
+      a = load (pg, x); \
+      i += vl; \
+      b = load (pg, x + i); \
+      i += vl; \
+      c = load (pg, x + i); \
+      i += vl; \
+      d = load (pg, x + i); \
+      i += vl; \
+      while ((n - i) >= (vl << 2)) \
         { \
-          a = vop (pg_true, a, load (pg_true, x + i)); \
-          i += vlmax; \
-          b = vop (pg_true, b, load (pg_true, x + i)); \
-          i += vlmax; \
-          c = vop (pg_true, c, load (pg_true, x + i)); \
-          i += vlmax; \
-          d = vop (pg_true, d, load (pg_true, x + i)); \
-          i += vlmax; \
-        } \
-      if ((n - i) >= (vlmax << 1)) \
-        { \
-          a = vop (pg_true, a, load (pg_true, x + i)); \
-          i += vlmax; \
-          b = vop (pg_true, b, load (pg_true, x + i)); \
-          i += vlmax; \
-        } \
-      if ((n - i) >= vlmax) \
-        { \
-          a = vop (pg_true, a, load (pg_true, x + i)); \
-          i += vlmax; \
-        } \
-      a = vop (pg_true, a, b); \
-      c = vop (pg_true, c, d); \
-      a = vop (pg_true, a, c); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
           a = vop (pg, a, load (pg, x + i)); \
+          i += vl; \
+          b = vop (pg, b, load (pg, x + i)); \
+          i += vl; \
+          c = vop (pg, c, load (pg, x + i)); \
+          i += vl; \
+          d = vop (pg, d, load (pg, x + i)); \
+          i += vl; \
         } \
-      return rop (pg_true, a); \
+      if ((n - i) >= (vl << 1)) \
+        { \
+          a = vop (pg, a, load (pg, x + i)); \
+          i += vl; \
+          b = vop (pg, b, load (pg, x + i)); \
+          i += vl; \
+        } \
+      if ((n - i) >= vl) \
+        { \
+          a = vop (pg, a, load (pg, x + i)); \
+          i += vl; \
+        } \
+      a = vop (pg, vop (pg, a, b), vop (pg, c, d)); \
     } \
-  if (n >= (vlmax << 1)) \
+  else \
     { \
-      a = load (pg_true, x); \
-      i += vlmax; \
-      b = load (pg_true, x + i); \
-      i += vlmax; \
-      if ((n - i) >= vlmax) \
+      a = z; \
+      if (n >= (vl << 1)) \
         { \
-          a = vop (pg_true, a, load (pg_true, x + i)); \
-          i += vlmax; \
-        } \
-      a = vop (pg_true, a, b); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
+          a = load (pg, x); \
+          i += vl; \
           a = vop (pg, a, load (pg, x + i)); \
+          i += vl; \
         } \
-      return rop (pg_true, a); \
+      if ((n - i) >= vl) \
+        { \
+          a = vop (pg, a, load (pg, x + i)); \
+          i += vl; \
+        } \
     } \
-  if (n >= vlmax) \
+  type res = rop (pg, a); \
+  if (i < n) \
     { \
-      a = load (pg_true, x); \
-      i += vlmax; \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          a = vop (pg, a, load (pg, x + i)); \
-        } \
-      return rop (pg_true, a); \
+      pm = JBM_PRED (type, i, n); \
+      res = sop (res, rop (pm, load (pm, x + i))); \
     } \
-  pg = JBM_PRED (type, 0, n); \
-  return rop (pg, load (pg, x));
+  return res;
 
-///> macro to automatize maxmin operations on arrays.
+///> macro to automatize maxmin operations on arrays (SVE2).
 #define JBM_ARRAY_MAXMIN(x, n, xmax, xmin, type, vtype, load, vmax, vmin, \
-                         rmax, rmin) \
-  const size_t vlmax = JBM_VLMAX (type); \
-  const svbool_t pg_true = JBM_PTRUE (type); \
-  svbool_t pg; \
+                         rmax, rmin, smax, smin, vec) \
+  const svbool_t pg = JBM_PTRUE (type); \
+  const size_t vl = JBM_VLMAX (type); \
   vtype xi, ax, an, bx, bn, cx, cn, dx, dn; \
+  svbool_t pm; \
   size_t i = 0; \
-  if (n >= (vlmax << 2)) \
+  if (n >= (vl << 2)) \
     { \
-      ax = an = load (pg_true, x); \
-      i += vlmax; \
-      bx = bn = load (pg_true, x + i); \
-      i += vlmax; \
-      cx = cn = load (pg_true, x + i); \
-      i += vlmax; \
-      dx = dn = load (pg_true, x + i); \
-      i += vlmax; \
-      while ((n - i) >= (vlmax << 2)) \
+      ax = an = load (pg, x); \
+      i += vl; \
+      bx = bn = load (pg, x + i); \
+      i += vl; \
+      cx = cn = load (pg, x + i); \
+      i += vl; \
+      dx = dn = load (pg, x + i); \
+      i += vl; \
+      while ((n - i) >= (vl << 2)) \
         { \
-          xi = load (pg_true, x + i); \
-          ax = vmax (pg_true, ax, xi); \
-          an = vmin (pg_true, an, xi); \
-          i += vlmax; \
-          xi = load (pg_true, x + i); \
-          bx = vmax (pg_true, bx, xi); \
-          bn = vmin (pg_true, bn, xi); \
-          i += vlmax; \
-          xi = load (pg_true, x + i); \
-          cx = vmax (pg_true, cx, xi); \
-          cn = vmin (pg_true, cn, xi); \
-          i += vlmax; \
-          xi = load (pg_true, x + i); \
-          dx = vmax (pg_true, dx, xi); \
-          dn = vmin (pg_true, dn, xi); \
-          i += vlmax; \
+          xi = load (pg, x + i); \
+          ax = vmax (pg, ax, xi); \
+          an = vmin (pg, an, xi); \
+          i += vl; \
+          xi = load (pg, x + i); \
+          bx = vmax (pg, bx, xi); \
+          bn = vmin (pg, bn, xi); \
+          i += vl; \
+          xi = load (pg, x + i); \
+          cx = vmax (pg, cx, xi); \
+          cn = vmin (pg, cn, xi); \
+          i += vl; \
+          xi = load (pg, x + i); \
+          dx = vmax (pg, dx, xi); \
+          dn = vmin (pg, dn, xi); \
+          i += vl; \
         } \
-      if ((n - i) >= (vlmax << 1)) \
+      if ((n - i) >= (vl << 1)) \
         { \
-          xi = load (pg_true, x + i); \
-          ax = vmax (pg_true, ax, xi); \
-          an = vmin (pg_true, an, xi); \
-          i += vlmax; \
-          xi = load (pg_true, x + i); \
-          bx = vmax (pg_true, bx, xi); \
-          bn = vmin (pg_true, bn, xi); \
-          i += vlmax; \
+          xi = load (pg, x + i); \
+          ax = vmax (pg, ax, xi); \
+          an = vmin (pg, an, xi); \
+          i += vl; \
+          xi = load (pg, x + i); \
+          bx = vmax (pg, bx, xi); \
+          bn = vmin (pg, bn, xi); \
+          i += vl; \
         } \
-      if ((n - i) >= vlmax) \
+      if ((n - i) >= vl) \
         { \
-          xi = load (pg_true, x + i); \
-          ax = vmax (pg_true, ax, xi); \
-          an = vmin (pg_true, an, xi); \
-          i += vlmax; \
+          xi = load (pg, x + i); \
+          ax = vmax (pg, ax, xi); \
+          an = vmin (pg, an, xi); \
+          i += vl; \
         } \
-      ax = vmax (pg_true, ax, bx); \
-      an = vmin (pg_true, an, bn); \
-      cx = vmax (pg_true, cx, dx); \
-      cn = vmin (pg_true, cn, dn); \
-      ax = vmax (pg_true, ax, cx); \
-      an = vmin (pg_true, an, cn); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          ax = vmax (pg, ax, load (pg, x + i)); \
-          an = vmin (pg, an, load (pg, x + i)); \
-        } \
-      *xmax = rmax (pg_true, ax); \
-      *xmin = rmin (pg_true, an); \
-      return; \
+      ax = vmax (pg, vmax (pg, ax, bx), vmax (pg, cx, dx)); \
+      an = vmin (pg, vmin (pg, an, bn), vmin (pg, cn, dn)); \
     } \
-  if (n >= (vlmax << 1)) \
+  else \
     { \
-      ax = an = load (pg_true, x); \
-      i += vlmax; \
-      bx = bn = load (pg_true, x + i); \
-      i += vlmax; \
-      if ((n - i) >= vlmax) \
+      ax = vec ((type) -INFINITY); \
+      an = vec ((type) INFINITY); \
+      if (n >= (vl << 1)) \
         { \
-          xi = load (pg_true, x + i); \
-          ax = vmax (pg_true, ax, xi); \
-          an = vmin (pg_true, an, xi); \
-          i += vlmax; \
+          ax = an = load (pg, x); \
+          i += vl; \
+          xi = load (pg, x + i); \
+          ax = vmax (pg, ax, xi); \
+          an = vmin (pg, an, xi); \
+          i += vl; \
         } \
-      ax = vmax (pg_true, ax, bx); \
-      an = vmin (pg_true, an, bn); \
-      if (i < n) \
+      if ((n - i) >= vl) \
         { \
-          pg = JBM_PRED (type, i, n); \
-          ax = vmax (pg, ax, load (pg, x + i)); \
-          an = vmin (pg, an, load (pg, x + i)); \
+          xi = load (pg, x + i); \
+          ax = vmax (pg, ax, xi); \
+          an = vmin (pg, an, xi); \
+          i += vl; \
         } \
-      *xmax = rmax (pg_true, ax); \
-      *xmin = rmin (pg_true, an); \
-      return; \
     } \
-  if (n >= vlmax) \
+  type rx = rmax (pg, ax); \
+  type rn = rmin (pg, an); \
+  if (i < n) \
     { \
-      ax = an = load (pg_true, x); \
-      i += vlmax; \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          ax = vmax (pg, ax, load (pg, x + i)); \
-          an = vmin (pg, an, load (pg, x + i)); \
-        } \
-      *xmax = rmax (pg_true, ax); \
-      *xmin = rmin (pg_true, an); \
-      return; \
+      pm = JBM_PRED (type, i, n); \
+      xi = load (pm, x + i); \
+      rx = smax (rx, rmax (pm, xi)); \
+      rn = smin (rn, rmin (pm, xi)); \
     } \
-  pg = JBM_PRED (type, 0, n); \
-  xi = load (pg, x); \
-  *xmax = rmax (pg, xi); \
-  *xmin = rmin (pg, xi); \
+  *xmax = rx; \
+  *xmin = rn; \
   return;
 
-///> macro to automatize dot products on arrays.
-#define JBM_ARRAY_DOT(x1, x2, n, type, vtype, load, mul, fma, add, rop) \
-  const size_t vlmax = JBM_VLMAX (type); \
-  const svbool_t pg_true = JBM_PTRUE (type); \
-  svbool_t pg; \
+///> macro to automatize dot products on arrays (SVE2).
+#define JBM_ARRAY_DOT(x1, x2, n, type, vtype, load, mul, fma, add, rop, vec) \
+  const svbool_t pg = JBM_PTRUE (type); \
+  const size_t vl = JBM_VLMAX (type); \
   vtype a, b, c, d; \
+  svbool_t pm; \
   size_t i = 0; \
-  if (n >= (vlmax << 2)) \
+  if (n >= (vl << 2)) \
     { \
-      a = mul (pg_true, load (pg_true, x1), load (pg_true, x2)); \
-      i += vlmax; \
-      b = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      c = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      d = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      while ((n - i) >= (vlmax << 2)) \
+      a = mul (pg, load (pg, x1), load (pg, x2)); \
+      i += vl; \
+      b = mul (pg, load (pg, x1 + i), load (pg, x2 + i)); \
+      i += vl; \
+      c = mul (pg, load (pg, x1 + i), load (pg, x2 + i)); \
+      i += vl; \
+      d = mul (pg, load (pg, x1 + i), load (pg, x2 + i)); \
+      i += vl; \
+      while ((n - i) >= (vl << 2)) \
         { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-          b = fma (pg_true, b, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-          c = fma (pg_true, c, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-          d = fma (pg_true, d, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      if ((n - i) >= (vlmax << 1)) \
-        { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-          b = fma (pg_true, b, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      if ((n - i) >= vlmax) \
-        { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      a = add (pg_true, a, b); \
-      c = add (pg_true, c, d); \
-      a = add (pg_true, a, c); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
           a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+          b = fma (pg, b, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+          c = fma (pg, c, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+          d = fma (pg, d, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
         } \
-      return rop (pg_true, a); \
+      if ((n - i) >= (vl << 1)) \
+        { \
+          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+          b = fma (pg, b, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+        } \
+      if ((n - i) >= vl) \
+        { \
+          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+        } \
+      a = add (pg, add (pg, a, b), add (pg, c, d)); \
     } \
-  if (n >= (vlmax << 1)) \
+  else \
     { \
-      a = mul (pg_true, load (pg_true, x1), load (pg_true, x2)); \
-      i += vlmax; \
-      b = mul (pg_true, load (pg_true, x1 + i), load (pg_true, x2 + i)); \
-      i += vlmax; \
-      if ((n - i) >= vlmax) \
+      a = vec ((type) 0.); \
+      if (n >= (vl << 1)) \
         { \
-          a = fma (pg_true, a, load (pg_true, x1 + i), \
-                   load (pg_true, x2 + i)); \
-          i += vlmax; \
-        } \
-      a = add (pg_true, a, b); \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
+          a = mul (pg, load (pg, x1), load (pg, x2)); \
+          i += vl; \
           a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
         } \
-      return rop (pg_true, a); \
+      if ((n - i) >= vl) \
+        { \
+          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
+          i += vl; \
+        } \
     } \
-  if (n >= vlmax) \
+  type res = rop (pg, a); \
+  if (i < n) \
     { \
-      a = mul (pg_true, load (pg_true, x1), load (pg_true, x2)); \
-      i += vlmax; \
-      if (i < n) \
-        { \
-          pg = JBM_PRED (type, i, n); \
-          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
-        } \
-      return rop (pg_true, a); \
+      pm = JBM_PRED (type, i, n); \
+      res += rop (pm, mul (pm, load (pm, x1 + i), load (pm, x2 + i))); \
     } \
-  pg = JBM_PRED (type, 0, n); \
-  return rop (pg, mul (pg, load (pg, x1), load (pg, x2)));
+  return res;
 
 static inline void
 print_vbit32_t (FILE *file, const char *label, svuint32_t x, const size_t vl)
@@ -17629,8 +17564,8 @@ jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
   svbool_t mo;
   jbm_nxf64_sincoswc (pg, jbm_nxf64_trig (pg, x, &q), &sr, &cr);
   mo = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1ll), 0ll);
-  ys = svsel_f64 (mo, c, sr);
-  yc = svsel_f64 (mo, s, cr);
+  ys = svsel_f64 (mo, cr, sr);
+  yc = svsel_f64 (mo, sr, cr);
   ys = svneg_f64_m (ys, svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2ll), 0ll),
                     ys);
   yc = svneg_f64_m (yc,
@@ -17846,26 +17781,6 @@ jbm_nxf64_acosh (const svbool_t pg,     ///< predicate mask.
   const svfloat64_t y_big = svadd_n_f64_x (pg, jbm_nxf64_log (pg, x), M_LN2);
   y = svsel_f64 (big, y_big, y);
   return svsel_f64 (lt1, svdup_n_f64 (NAN), y);
-}
-
-/**
- * Function to calculate the function acosh(x) using jbm_nxf64_log1p
- * (svfloat64_t).
- *
- * \return function value (svfloat64_t).
- */
-static inline svfloat64_t
-jbm_nxf64_acosh (const svbool_t pg,     ///< predicate.
-                 const svfloat64_t x)   ///< svfloat64_t vector.
-{
-  const svbool_t big = svcmpgt_n_f64 (pg, x, 0x1p32);
-  const svfloat64_t t = svsub_n_f64_x (pg, x, 1.);
-  const svfloat64_t num
-    = svadd_f64_x (pg, t, svsqrt_f64_x (pg, svmad_f64_x (pg, t, x, t)));
-  const svfloat64_t arg = svsel_f64 (big, x, num);
-  svfloat64_t y = jbm_nxf64_log1p (pg, arg);
-  y = svadd_n_f64_m (big, y, M_LN2);
-  return svsel_f64 (svcmplt_n_f64 (pg, x, 1.), svdup_n_f64 (NAN), y);
 }
 
 /**
