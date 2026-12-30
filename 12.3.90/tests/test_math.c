@@ -2401,10 +2401,9 @@ static inline void \
 store_##lanes##xf##bits (stype *p, const vtype v) \
 { \
   svst1_f##bits (svptrue_pat_b##bits (SV_VL##lanes), p, v); \
-}
-extern void ls_dummy_
-##lanes##xf##bits (void)
-  DEFINE_LS (4, 32, svfloat32_t, float);
+} \
+extern void ls_dummy_##lanes##xf##bits (void)
+DEFINE_LS (4, 32, svfloat32_t, float);
 DEFINE_LS (2, 64, svfloat64_t, double);
 DEFINE_LS (8, 32, svfloat32_t, float);
 DEFINE_LS (4, 64, svfloat64_t, double);
