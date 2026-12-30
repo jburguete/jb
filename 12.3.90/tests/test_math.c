@@ -1248,7 +1248,7 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("mod", SUITE_JBM (N, TYPE, mod), fmod##SUF, \
                                    mod_##D##x, mod_##D##y, \
-                                   N_ELEMENTS (mod_##D##x), TOL_MOD_##TYPE))
+                                   N_ELEMENTS (mod_##D##x), TOL_MOD_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("cbrt", SUITE_JBM (N, TYPE, cbrt), \
                                    cbrt##SUF, cbrt_##D##v, \
