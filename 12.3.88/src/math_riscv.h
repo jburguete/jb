@@ -10157,11 +10157,11 @@ jbm_nxf32_solve_quadratic_reduced (vfloat32m1_t a,
                             (jbm_nxf32_sqr (a, vl), b, vl), vl);
   k1 = __riscv_vfadd_vv_f32m1 (a, b, vl);
   k2 = __riscv_vfsub_vv_f32m1 (a, b, vl);
-  k1 =
-    __riscv_vmerge_vvm_f32m1 (k2, k1, __riscv_vmflt_vv_f32m1_b32 (k1, x1, vl),
-                              vl);
-  return __riscv_vmerge_vvm_f32m1 (k2, k1,
-                                   __riscv_vmfgt_vv_f32m1_b32 (k1, x2, vl), vl);
+  return
+    __riscv_vmerge_vvm_f32m1
+    (k1, k2,  
+     __riscv_vmor_mm_b32 (__riscv_vmflt_vv_f32m1_b32 (k1, x1, vl),
+                          __riscv_vmfgt_vv_f32m1_b32 (k1, x2, vl), vl), vl);
 }
 
 /**
@@ -10189,7 +10189,7 @@ jbm_nxf32_solve_quadratic (const vfloat32m1_t a,
                                           __riscv_vfdiv_vv_f32m1 (c, a, vl),
                                           x1, x2, vl);
   k2 = __riscv_vfdiv_vv_f32m1 (jbm_nxf32_opposite (c, vl), b, vl);
-  return __riscv_vmerge_vvm_f32m1 (k2, k1, jbm_nxf32_small (a, vl), vl);
+  return __riscv_vmerge_vvm_f32m1 (k1, k2, jbm_nxf32_small (a, vl), vl);
 }
 
 /**
@@ -21586,11 +21586,11 @@ jbm_nxf64_solve_quadratic_reduced (vfloat64m1_t a,
                             (jbm_nxf64_sqr (a, vl), b, vl), vl);
   k1 = __riscv_vfadd_vv_f64m1 (a, b, vl);
   k2 = __riscv_vfsub_vv_f64m1 (a, b, vl);
-  k1 =
-    __riscv_vmerge_vvm_f64m1 (k2, k1, __riscv_vmflt_vv_f64m1_b64 (k1, x1, vl),
-                              vl);
-  return __riscv_vmerge_vvm_f64m1 (k2, k1,
-                                   __riscv_vmfgt_vv_f64m1_b64 (k1, x2, vl), vl);
+  return
+    __riscv_vmerge_vvm_f64m1
+    (k1, k2,  
+     __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64 (k1, x1, vl),
+                          __riscv_vmfgt_vv_f64m1_b64 (k1, x2, vl), vl), vl);
 }
 
 /**
@@ -21617,7 +21617,7 @@ jbm_nxf64_solve_quadratic (const vfloat64m1_t a,
                                           __riscv_vfdiv_vv_f64m1 (c, a, vl),
                                           x1, x2, vl);
   k2 = __riscv_vfdiv_vv_f64m1 (jbm_nxf64_opposite (c, vl), b, vl);
-  return __riscv_vmerge_vvm_f64m1 (k2, k1, jbm_nxf64_small (a, vl), vl);
+  return __riscv_vmerge_vvm_f64m1 (k1, k2, jbm_nxf64_small (a, vl), vl);
 }
 
 /**

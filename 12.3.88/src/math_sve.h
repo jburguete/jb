@@ -325,10 +325,9 @@
     }
 
 ///> macro to automatize reduction operations on arrays (SVE2).
-#define JBM_ARRAY_REDUCE_OP(x, n, type, vtype, load, vop, rop, sop, vec, init) \
+#define JBM_ARRAY_REDUCE_OP(x, n, type, vtype, load, op, reduce) \
   const svbool_t pg = JBM_PTRUE (type); \
   const size_t vl = JBM_VLMAX (type); \
-  const vtype z = vec (init); \
   vtype a, b, c, d; \
   svbool_t pm; \
   size_t i = 0; \
@@ -344,56 +343,64 @@
       i += vl; \
       while ((n - i) >= (vl << 2)) \
         { \
-          a = vop (pg, a, load (pg, x + i)); \
+          a = op (pg, a, load (pg, x + i)); \
           i += vl; \
-          b = vop (pg, b, load (pg, x + i)); \
+          b = op (pg, b, load (pg, x + i)); \
           i += vl; \
-          c = vop (pg, c, load (pg, x + i)); \
+          c = op (pg, c, load (pg, x + i)); \
           i += vl; \
-          d = vop (pg, d, load (pg, x + i)); \
+          d = op (pg, d, load (pg, x + i)); \
           i += vl; \
         } \
       if ((n - i) >= (vl << 1)) \
         { \
-          a = vop (pg, a, load (pg, x + i)); \
+          a = op (pg, a, load (pg, x + i)); \
           i += vl; \
-          b = vop (pg, b, load (pg, x + i)); \
-          i += vl; \
-        } \
-      if ((n - i) >= vl) \
-        { \
-          a = vop (pg, a, load (pg, x + i)); \
-          i += vl; \
-        } \
-      a = vop (pg, vop (pg, a, b), vop (pg, c, d)); \
-    } \
-  else \
-    { \
-      a = z; \
-      if (n >= (vl << 1)) \
-        { \
-          a = load (pg, x); \
-          i += vl; \
-          a = vop (pg, a, load (pg, x + i)); \
+          b = op (pg, b, load (pg, x + i)); \
           i += vl; \
         } \
       if ((n - i) >= vl) \
         { \
-          a = vop (pg, a, load (pg, x + i)); \
+          a = op (pg, a, load (pg, x + i)); \
           i += vl; \
         } \
+      a = op (pg, op (pg, a, b), op (pg, c, d)); \
+      if (i < n) \
+        { \
+          pm = JBM_PRED (type, i, n); \
+          a = op (pm, a, load (pm, x + i)); \
+        } \
+      return reduce (pg, a); \
     } \
-  type res = rop (pg, a); \
-  if (i < n) \
+  if (n >= vl) \
     { \
-      pm = JBM_PRED (type, i, n); \
-      res = sop (res, rop (pm, load (pm, x + i))); \
+      a = load (pg, x); \
+      i += vl; \
+      if ((n - i) >= (vl << 1)) \
+        { \
+          a = op (pg, a, load (pg, x + i)); \
+          i += vl; \
+          a = op (pg, a, load (pg, x + i)); \
+          i += vl; \
+        } \
+      else if ((n - i) >= vl) \
+        { \
+          a = op (pg, a, load (pg, x + i)); \
+          i += vl; \
+        } \
+      if (i < n) \
+        { \
+          pm = JBM_PRED (type, i, n); \
+          a = op (pm, a, load (pm, x + i)); \
+        } \
+      return reduce (pg, a); \
     } \
-  return res;
+  pm = JBM_PRED (type, 0, n); \
+  return reduce (pm, load (pm, x));
 
 ///> macro to automatize maxmin operations on arrays (SVE2).
 #define JBM_ARRAY_MAXMIN(x, n, xmax, xmin, type, vtype, load, vmax, vmin, \
-                         rmax, rmin, smax, smin, vec) \
+                         rmax, rmin) \
   const svbool_t pg = JBM_PTRUE (type); \
   const size_t vl = JBM_VLMAX (type); \
   vtype xi, ax, an, bx, bn, cx, cn, dx, dn; \
@@ -448,43 +455,58 @@
         } \
       ax = vmax (pg, vmax (pg, ax, bx), vmax (pg, cx, dx)); \
       an = vmin (pg, vmin (pg, an, bn), vmin (pg, cn, dn)); \
-    } \
-  else \
-    { \
-      ax = vec ((type) -INFINITY); \
-      an = vec ((type) INFINITY); \
-      if (n >= (vl << 1)) \
+      if (i < n) \
         { \
-          ax = an = load (pg, x); \
+          pm = JBM_PRED (type, i, n); \
+          xi = load (pm, x + i); \
+          ax = vmax (pm, ax, xi); \
+          an = vmin (pm, an, xi); \
+        } \
+      *xmax = rmax (pg, ax); \
+      *xmin = rmin (pg, an); \
+      return; \
+    } \
+  if (n >= vl) \
+    { \
+      ax = an = load (pg, x); \
+      i += vl; \
+      if ((n - i) >= (vl << 1)) \
+        { \
+          xi = load (pg, x + i); \
+          ax = vmax (pg, ax, xi); \
+          an = vmin (pg, an, xi); \
           i += vl; \
           xi = load (pg, x + i); \
           ax = vmax (pg, ax, xi); \
           an = vmin (pg, an, xi); \
           i += vl; \
         } \
-      if ((n - i) >= vl) \
+      else if ((n - i) >= vl) \
         { \
           xi = load (pg, x + i); \
           ax = vmax (pg, ax, xi); \
           an = vmin (pg, an, xi); \
           i += vl; \
         } \
+      if (i < n) \
+        { \
+          pm = JBM_PRED (type, i, n); \
+          xi = load (pm, x + i); \
+          ax = vmax (pm, ax, xi); \
+          an = vmin (pm, an, xi); \
+        } \
+      *xmax = rmax (pg, ax); \
+      *xmin = rmin (pg, an); \
+      return; \
     } \
-  type rx = rmax (pg, ax); \
-  type rn = rmin (pg, an); \
-  if (i < n) \
-    { \
-      pm = JBM_PRED (type, i, n); \
-      xi = load (pm, x + i); \
-      rx = smax (rx, rmax (pm, xi)); \
-      rn = smin (rn, rmin (pm, xi)); \
-    } \
-  *xmax = rx; \
-  *xmin = rn; \
+  pm = JBM_PRED (type, 0, n); \
+  xi = load (pm, x); \
+  *xmax = rmax (pm, xi); \
+  *xmin = rmin (pm, xi); \
   return;
 
 ///> macro to automatize dot products on arrays (SVE2).
-#define JBM_ARRAY_DOT(x1, x2, n, type, vtype, load, mul, fma, add, rop, vec) \
+#define JBM_ARRAY_DOT(x1, x2, n, type, vtype, load, mul, fma, add, reduce) \
   const svbool_t pg = JBM_PTRUE (type); \
   const size_t vl = JBM_VLMAX (type); \
   vtype a, b, c, d; \
@@ -524,30 +546,38 @@
           i += vl; \
         } \
       a = add (pg, add (pg, a, b), add (pg, c, d)); \
-    } \
-  else \
-    { \
-      a = vec ((type) 0.); \
-      if (n >= (vl << 1)) \
+      if (i < n) \
         { \
-          a = mul (pg, load (pg, x1), load (pg, x2)); \
+          pm = JBM_PRED (type, i, n); \
+          a = fma (pm, a, load (pm, x1 + i), load (pm, x2 + i)); \
+        } \
+      return reduce (pg, a); \
+    } \
+  if (n >= vl) \
+    { \
+      a = mul (pg, load (pg, x1), load (pg, x2)); \
+      i += vl; \
+      if ((n - i) >= (vl << 1)) \
+        { \
+          a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
           i += vl; \
           a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
           i += vl; \
         } \
-      if ((n - i) >= vl) \
+      else if ((n - i) >= vl) \
         { \
           a = fma (pg, a, load (pg, x1 + i), load (pg, x2 + i)); \
           i += vl; \
         } \
+      if (i < n) \
+        { \
+          pm = JBM_PRED (type, i, n); \
+          a = fma (pm, a, load (pm, x1 + i), load (pm, x2 + i)); \
+        } \
+      return reduce (pg, a); \
     } \
-  type res = rop (pg, a); \
-  if (i < n) \
-    { \
-      pm = JBM_PRED (type, i, n); \
-      res += rop (pm, mul (pm, load (pm, x1 + i), load (pm, x2 + i))); \
-    } \
-  return res;
+  pm = JBM_PRED (type, 0, n); \
+  return reduce (pm, mul (pm, load (pm, x1), load (pm, x2)));
 
 static inline void
 print_vbit32_t (FILE *file, const char *label, svuint32_t x, const size_t vl)
