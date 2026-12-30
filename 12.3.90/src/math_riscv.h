@@ -10363,8 +10363,8 @@ jbm_nxf32_flux_limiter_centred (const vfloat32m1_t d1,
                                 ///< 2nd flux limiter function parameter.
                                 const size_t vl)        ///< array size.
 {
-  return __riscv_vmerge_vvm_f32m1 (__riscv_vfmv_v_f_f32m1 (0.f, vl),
-                                   __riscv_vfdiv_vv_f32m1 (d1, d2, vl),
+  return __riscv_vmerge_vvm_f32m1 (__riscv_vfdiv_vv_f32m1 (d1, d2, vl),
+                                   __riscv_vfmv_v_f_f32m1 (0.f, vl),
                                    jbm_nxf32_small (d2, vl), vl);
 }
 
@@ -10390,7 +10390,7 @@ jbm_nxf32_flux_limiter_superbee (const vfloat32m1_t d1,
                             (jbm_nxf32_dbl (r, vl), 1.f, vl),
                             __riscv_vfmin_vf_f32m1 (r, 2.f, vl), vl);
   return __riscv_vfmerge_vfm_f32m1 (r, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -10412,7 +10412,7 @@ jbm_nxf32_flux_limiter_minmod (const vfloat32m1_t d1,
   vfloat32m1_t r;
   r = __riscv_vfmin_vf_f32m1 (__riscv_vfdiv_vv_f32m1 (d1, d2, vl), 1.f, vl);
   return __riscv_vfmerge_vfm_f32m1 (r, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -10439,7 +10439,7 @@ jbm_nxf32_flux_limiter_VanLeer (const vfloat32m1_t d1,
     __riscv_vfdiv_vv_f32m1 (__riscv_vfadd_vv_f32m1 (r, k, vl),
                             __riscv_vfadd_vf_f32m1 (k, 1.f, vl), vl);
   return __riscv_vfmerge_vfm_f32m1 (r, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -10465,7 +10465,7 @@ jbm_nxf32_flux_limiter_VanAlbada (const vfloat32m1_t d1,
     __riscv_vfdiv_vv_f32m1 (__riscv_vfadd_vv_f32m1 (r, k, vl),
                             __riscv_vfadd_vf_f32m1 (k, 1.f, vl), vl);
   return __riscv_vfmerge_vfm_f32m1 (r, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -10489,7 +10489,7 @@ jbm_nxf32_flux_limiter_minsuper (const vfloat32m1_t d1,
     __riscv_vfmin_vv_f32m1 (__riscv_vfdiv_vv_f32m1 (d1, d2, vl),
                             __riscv_vfmv_v_f_f32m1 (2.f, vl), vl);
   return __riscv_vfmerge_vfm_f32m1 (r, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -10512,7 +10512,7 @@ jbm_nxf32_flux_limiter_supermin (const vfloat32m1_t d1,
   r = __riscv_vfdiv_vv_f32m1 (d1, d2, vl);
   r = __riscv_vfmin_vf_f32m1 (jbm_nxf32_dbl (r, vl), 1.f, vl);
   return __riscv_vfmerge_vfm_f32m1 (r, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -10532,18 +10532,16 @@ jbm_nxf32_flux_limiter_monotonized_central (const vfloat32m1_t d1,
 ///< 2nd flux limiter function parameter.
                                             const size_t vl)    ///< array size.
 {
-  vfloat32m1_t r, rm;
-  r = __riscv_vfdiv_vv_f32m1 (d1, d2, vl);
-  rm = __riscv_vfmul_vf_f32m1 (__riscv_vfadd_vf_f32m1 (r, 1.f, vl), 0.5f, vl);
-  rm =
-    __riscv_vfmerge_vfm_f32m1 (rm, 2.f, __riscv_vmflt_vf_f32m1_b32 (r, 3.f, vl),
-                               vl);
-  rm =
-    __riscv_vmerge_vvm_f32m1 (jbm_nxf32_dbl (r, vl), rm,
-                              __riscv_vmfgt_vf_f32m1_b32 (r, 1.f / 3.f, vl),
-                              vl);
+  const vfloat32m1_t r = __riscv_vfdiv_vv_f32m1 (d1, d2, vl);
+  vfloat32m1_t rm
+    = __riscv_vfmul_vf_f32m1 (__riscv_vfadd_vf_f32m1 (r, 1.f, vl), 0.5f, vl);
+  rm = __riscv_vfmerge_vfm_f32m1 (rm, 2.f,
+                                  __riscv_vmfgt_vf_f32m1_b32 (r, 3.f, vl), vl);
+  rm = __riscv_vmerge_vvm_f32m1 (jbm_nxf32_dbl (r, vl), rm,
+                                 __riscv_vmfgt_vf_f32m1_b32 (r, 1.f / 3.f, vl),
+                                 vl);
   return __riscv_vfmerge_vfm_f32m1 (rm, 0.f,
-                                    __riscv_vmfgt_vf_f32m1_b32
+                                    __riscv_vmfle_vf_f32m1_b32
                                     (__riscv_vfmul_vv_f32m1 (d1, d2, vl),
                                      FLT_EPSILON, vl), vl);
 }
@@ -21777,8 +21775,8 @@ jbm_nxf64_flux_limiter_centred (const vfloat64m1_t d1,
                                 ///< 2nd flux limiter function parameter.
                                 const size_t vl)        ///< array size.
 {
-  return __riscv_vmerge_vvm_f64m1 (__riscv_vfmv_v_f_f64m1 (0., vl),
-                                   __riscv_vfdiv_vv_f64m1 (d1, d2, vl),
+  return __riscv_vmerge_vvm_f64m1 (__riscv_vfdiv_vv_f64m1 (d1, d2, vl),
+                                   __riscv_vfmv_v_f_f64m1 (0., vl),
                                    jbm_nxf64_small (d2, vl), vl);
 }
 
@@ -21804,7 +21802,7 @@ jbm_nxf64_flux_limiter_superbee (const vfloat64m1_t d1,
                             (jbm_nxf64_dbl (r, vl), 1., vl),
                             __riscv_vfmin_vf_f64m1 (r, 2., vl), vl);
   return __riscv_vfmerge_vfm_f64m1 (r, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }
@@ -21826,7 +21824,7 @@ jbm_nxf64_flux_limiter_minmod (const vfloat64m1_t d1,
   vfloat64m1_t r;
   r = __riscv_vfmin_vf_f64m1 (__riscv_vfdiv_vv_f64m1 (d1, d2, vl), 1., vl);
   return __riscv_vfmerge_vfm_f64m1 (r, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }
@@ -21853,7 +21851,7 @@ jbm_nxf64_flux_limiter_VanLeer (const vfloat64m1_t d1,
     __riscv_vfdiv_vv_f64m1 (__riscv_vfadd_vv_f64m1 (r, k, vl),
                             __riscv_vfadd_vf_f64m1 (k, 1., vl), vl);
   return __riscv_vfmerge_vfm_f64m1 (r, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }
@@ -21879,7 +21877,7 @@ jbm_nxf64_flux_limiter_VanAlbada (const vfloat64m1_t d1,
     __riscv_vfdiv_vv_f64m1 (__riscv_vfadd_vv_f64m1 (r, k, vl),
                             __riscv_vfadd_vf_f64m1 (k, 1., vl), vl);
   return __riscv_vfmerge_vfm_f64m1 (r, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }
@@ -21901,7 +21899,7 @@ jbm_nxf64_flux_limiter_minsuper (const vfloat64m1_t d1,
   vfloat64m1_t r;
   r = __riscv_vfmin_vf_f64m1 (__riscv_vfdiv_vv_f64m1 (d1, d2, vl), 2., vl);
   return __riscv_vfmerge_vfm_f64m1 (r, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }
@@ -21924,7 +21922,7 @@ jbm_nxf64_flux_limiter_supermin (const vfloat64m1_t d1,
   r = __riscv_vfdiv_vv_f64m1 (d1, d2, vl);
   r = __riscv_vfmin_vf_f64m1 (jbm_nxf64_dbl (r, vl), 1., vl);
   return __riscv_vfmerge_vfm_f64m1 (r, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }
@@ -21944,17 +21942,16 @@ jbm_nxf64_flux_limiter_monotonized_central (const vfloat64m1_t d1,
 ///< 2nd flux limiter function parameter.
                                             const size_t vl)    ///< array size.
 {
-  vfloat64m1_t r, rm;
-  r = __riscv_vfdiv_vv_f64m1 (d1, d2, vl);
-  rm = __riscv_vfmul_vf_f64m1 (__riscv_vfadd_vf_f64m1 (r, 1., vl), 0.5, vl);
-  rm =
-    __riscv_vfmerge_vfm_f64m1 (rm, 2., __riscv_vmflt_vf_f64m1_b64 (r, 3., vl),
-                               vl);
-  rm =
-    __riscv_vmerge_vvm_f64m1 (jbm_nxf64_dbl (r, vl), rm,
-                              __riscv_vmfgt_vf_f64m1_b64 (r, 1. / 3., vl), vl);
+  const vfloat64m1_t r = __riscv_vfdiv_vv_f64m1 (d1, d2, vl);
+  vfloat64m1_t rm
+    = __riscv_vfmul_vf_f64m1 (__riscv_vfadd_vf_f64m1 (r, 1., vl), 0.5, vl);
+  rm = __riscv_vfmerge_vfm_f64m1 (rm, 2.,
+                                  __riscv_vmfgt_vf_f64m1_b64 (r, 3., vl), vl);
+  rm = __riscv_vmerge_vvm_f64m1 (jbm_nxf64_dbl (r, vl), rm,
+                                 __riscv_vmfgt_vf_f64m1_b64 (r, 1. / 3., vl),
+                                 vl);
   return __riscv_vfmerge_vfm_f64m1 (rm, 0.,
-                                    __riscv_vmfgt_vf_f64m1_b64
+                                    __riscv_vmfle_vf_f64m1_b64
                                     (__riscv_vfmul_vv_f64m1 (d1, d2, vl),
                                      DBL_EPSILON, vl), vl);
 }

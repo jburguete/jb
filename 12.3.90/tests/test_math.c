@@ -769,7 +769,7 @@ extern void dummy_check_##sfx (void)
   static vtype gauss_pol_##lanes##x##sfx (const vtype x, const size_t vl) \
   { return jbm_nx##sfx##_pown (x, 2 * JBM_INTEGRAL_GAUSS_N - 1, vl); }
 #elif defined (__ARM_FEATURE_SVE2)
-#define INT_FN_PTR(vtype, name) vtype (*name) (const vtype, const svbool_t)
+#define INT_FN_PTR(vtype, name) vtype (*name) (const svbool_t, const vtype)
 #define DEFINE_GAUSS_POLY_VEC(lanes, sfx, vtype) \
   static vtype gauss_pol_##lanes##x##sfx (const svbool_t pg, const vtype x) \
   { return jbm_nx##sfx##_pown (pg, x, 2 * JBM_INTEGRAL_GAUSS_N - 1); }
@@ -2358,7 +2358,8 @@ static inline void \
 store_##lanes##xf##bits (stype *p, const vtype v) \
 { \
   __riscv_vse##bits##_v_f##bits##m1 (p, v, lanes); \
-}
+} \
+extern void ls_dummy_##lanes##xf##bits (void)
 DEFINE_LS (4, 32, vfloat32m1_t, float);
 DEFINE_LS (2, 64, vfloat64m1_t, double);
 DEFINE_LS (8, 32, vfloat32m1_t, float);
@@ -2401,7 +2402,9 @@ store_##lanes##xf##bits (stype *p, const vtype v) \
 { \
   svst1_f##bits (svptrue_pat_b##bits (SV_VL##lanes), p, v); \
 }
-DEFINE_LS (4, 32, svfloat32_t, float);
+extern void ls_dummy_
+##lanes##xf##bits (void)
+  DEFINE_LS (4, 32, svfloat32_t, float);
 DEFINE_LS (2, 64, svfloat64_t, double);
 DEFINE_LS (8, 32, svfloat32_t, float);
 DEFINE_LS (4, 64, svfloat64_t, double);
