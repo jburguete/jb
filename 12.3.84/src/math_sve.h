@@ -8841,19 +8841,20 @@ jbm_nxf32_tanh (const svbool_t pg,      ///< predicate.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_asinh (const svfloat32_t x,   ///< svfloat32_t vector.
-                 const svbool_t pg)     ///< predicate mask.
+jbm_nxf32_asinh (const svbool_t pg,     ///< predicate mask.
+                 const svfloat32_t x)   ///< svfloat32_t vector.
+                 
 {
-  const svfloat32_t ax = jbm_nxf32_abs (x, pg);
-  const svfloat32_t ax2 = jbm_nxf32_sqr (ax, pg);
+  const svfloat32_t ax = jbm_nxf32_abs (pg, x);
+  const svfloat32_t ax2 = jbm_nxf32_sqr (pg, ax);
   const svfloat32_t d
     = svadd_n_f32_x (pg, svsqrt_f32_x (pg, svadd_n_f32_x (pg, ax2, 1.f)), 1.f);
   const svfloat32_t num = svadd_f32_x (pg, ax, svdiv_f32_x (pg, ax2, d));
   const svbool_t big = svcmpgt_n_f32 (pg, ax, 0x1p16f);
-  const svfloat32_t y_norm = jbm_nxf32_log1p (num, pg);
-  const svfloat32_t y_big = svadd_n_f32_x (pg, jbm_nxf32_log (ax, pg), M_LN2f);
+  const svfloat32_t y_norm = jbm_nxf32_log1p (pg, num);
+  const svfloat32_t y_big = svadd_n_f32_x (pg, jbm_nxf32_log (pg, ax), M_LN2f);
   const svfloat32_t y = svsel_f32 (big, y_big, y_norm);
-  return jbm_nxf32_copysign (y, x, pg);
+  return jbm_nxf32_copysign (y, x);
 }
 
 /**
@@ -8862,16 +8863,17 @@ jbm_nxf32_asinh (const svfloat32_t x,   ///< svfloat32_t vector.
  * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_acosh (const svfloat32_t x,   ///< svfloat32_t vector.
-                 const svbool_t pg)     ///< predicate mask.
+jbm_nxf32_acosh (const svbool_t pg,     ///< predicate mask.
+                 const svfloat32_t x)   ///< svfloat32_t vector.
+                 
 {
   const svfloat32_t x1 = svsub_n_f32_x (pg, x, 1.f);
   const svfloat32_t rad = svmax_n_f32_x (pg, svmad_f32_x (pg, x1, x, x1), 0.f);
   const svfloat32_t num = svadd_f32_x (pg, x1, svsqrt_f32_x (pg, rad));
   const svbool_t big = svcmpgt_n_f32 (pg, x, 0x1p16f);
   const svbool_t lt1 = svcmplt_n_f32 (pg, x, 1.f);
-  svfloat32_t y = jbm_nxf32_log1p (num, pg);
-  const svfloat32_t y_big = svadd_n_f32_x (pg, jbm_nxf32_log (x, pg), M_LN2f);
+  svfloat32_t y = jbm_nxf32_log1p (pg, num);
+  const svfloat32_t y_big = svadd_n_f32_x (pg, jbm_nxf32_log (pg, x), M_LN2f);
   y = svsel_f32 (big, y_big, y);
   return svsel_f32 (lt1, svdup_n_f32 (NAN), y);
 }
@@ -9476,16 +9478,17 @@ jbm_nxf32_flux_limiter_monotonized_central (const svbool_t pg,
  * \return flux limiter function value (svfloat32_t).
  */
 static inline svfloat32_t
-jbm_nxf32_flux_limiter_mean (const svfloat32_t d1,
+jbm_nxf32_flux_limiter_mean (const svbool_t pg, ///< predicate mask.
+                             const svfloat32_t d1,
                              ///< 1st flux limiter function parameter.
-                             const svfloat32_t d2,
+                             const svfloat32_t d2)
                              ///< 2nd flux limiter function parameter.
-                             const svbool_t pg) ///< predicate mask.
+                             
 {
   const svfloat32_t r
     = svmul_n_f32_x (pg, svadd_n_f32_x (pg, svdiv_f32_x (pg, d1, d2), 1.f),
                      0.5f);
-  return svsel_f32 (jbm_nxf32_small (d2, pg), svdup_n_f32 (0.f), r);
+  return svsel_f32 (jbm_nxf32_small (pg, d2), svdup_n_f32 (0.f), r);
 }
 
 /**
@@ -17690,19 +17693,19 @@ jbm_nxf64_tanh (const svbool_t pg,      ///< predicate.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_asinh (const svfloat64_t x,   ///< svfloat64_t vector.
-                 const svbool_t pg)     ///< predicate mask.
+jbm_nxf64_asinh (const svbool_t pg,     ///< predicate mask.
+                 const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  const svfloat64_t ax = jbm_nxf64_abs (x, pg);
-  const svfloat64_t ax2 = jbm_nxf64_sqr (ax, pg);
+  const svfloat64_t ax = jbm_nxf64_abs (pg, x);
+  const svfloat64_t ax2 = jbm_nxf64_sqr (pg, ax);
   const svfloat64_t d
     = svadd_n_f64_x (pg, svsqrt_f64_x (pg, svadd_n_f64_x (pg, ax2, 1.)), 1.);
   const svfloat64_t num = svadd_f64_x (pg, ax, svdiv_f64_x (pg, ax2, d));
   const svbool_t big = svcmpgt_n_f64 (pg, ax, 0x1p32);
-  const svfloat64_t y_norm = jbm_nxf64_log1p (num, pg);
-  const svfloat64_t y_big = svadd_n_f64_x (pg, jbm_nxf64_log (ax, pg), M_LN2);
+  const svfloat64_t y_norm = jbm_nxf64_log1p (pg, num);
+  const svfloat64_t y_big = svadd_n_f64_x (pg, jbm_nxf64_log (pg, ax), M_LN2);
   const svfloat64_t y = svsel_f64 (big, y_big, y_norm);
-  return jbm_nxf64_copysign (y, x, pg);
+  return jbm_nxf64_copysign (y, x);
 }
 
 /**
@@ -17711,16 +17714,17 @@ jbm_nxf64_asinh (const svfloat64_t x,   ///< svfloat64_t vector.
  * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_acosh (const svfloat64_t x,   ///< svfloat64_t vector.
-                 const svbool_t pg)     ///< predicate mask.
+jbm_nxf64_acosh (const svbool_t pg,     ///< predicate mask.
+                 const svfloat64_t x)   ///< svfloat64_t vector.
+                 
 {
   const svfloat64_t x1 = svsub_n_f64_x (pg, x, 1.);
   const svfloat64_t rad = svmax_n_f64_x (pg, svmad_f64_x (pg, x1, x, x1), 0.);
   const svfloat64_t num = svadd_f64_x (pg, x1, svsqrt_f64_x (pg, rad));
   const svbool_t big = svcmpgt_n_f64 (pg, x, 0x1p32);
   const svbool_t lt1 = svcmplt_n_f64 (pg, x, 1.);
-  svfloat64_t y = jbm_nxf64_log1p (num, pg);
-  const svfloat64_t y_big = svadd_n_f64_x (pg, jbm_nxf64_log (x, pg), M_LN2);
+  svfloat64_t y = jbm_nxf64_log1p (pg, num);
+  const svfloat64_t y_big = svadd_n_f64_x (pg, jbm_nxf64_log (pg, x), M_LN2);
   y = svsel_f64 (big, y_big, y);
   return svsel_f64 (lt1, svdup_n_f64 (NAN), y);
 }
@@ -18344,16 +18348,16 @@ jbm_nxf64_flux_limiter_monotonized_central (const svbool_t pg,  ///< predicate.
  * \return flux limiter function value (svfloat64_t).
  */
 static inline svfloat64_t
-jbm_nxf64_flux_limiter_mean (const svfloat64_t d1,
+jbm_nxf64_flux_limiter_mean (const svbool_t pg, ///< predicate mask.
+                             const svfloat64_t d1,
                              ///< 1st flux limiter function parameter.
-                             const svfloat64_t d2,
+                             const svfloat64_t d2)
                              ///< 2nd flux limiter function parameter.
-                             const svbool_t pg) ///< predicate mask.
 {
   const svfloat64_t r
     = svmul_n_f64_x (pg, svadd_n_f64_x (pg, svdiv_f64_x (pg, d1, d2), 1.),
                      0.5);
-  return svsel_f64 (jbm_nxf64_small (d2, pg), svdup_n_f64 (0.), r);
+  return svsel_f64 (jbm_nxf64_small (pg, d2), svdup_n_f64 (0.), r);
 }
 
 /**

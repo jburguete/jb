@@ -151,6 +151,276 @@ extern void jbm_dummy_##sfx (void)
     } \
   while (0)
 
+#if HAVE_QUADMATH && defined (__SIZEOF_FLOAT128__)
+typedef __float128 REF_T;
+#define REF_LIT(x)   JBM_F128 (x)
+#define REF_FABS     fabsq
+#define REF_FMAX     fmaxq
+#define REF_FMIN     fminq
+#define REF_SQRT     sqrtq
+#define REF_CBRT     cbrtq
+#define REF_COS      cosq
+#define REF_ACOS     acosq
+#define REF_HYPOT    hypotq
+#define REF_POW      powq
+#else
+typedef long double REF_T;
+#define REF_LIT(x)   x##L
+#define REF_FABS     fabsl
+#define REF_FMAX     fmaxl
+#define REF_FMIN     fminl
+#define REF_SQRT     sqrtl
+#define REF_CBRT     cbrtl
+#define REF_COS      cosl
+#define REF_ACOS     acosl
+#define REF_HYPOT    hypotl
+#define REF_POW      powl
+#endif
+
+#define DEFINE_ORACLE_FUNCS(sfx, type, eps) \
+static type \
+ref_##sfx##_opposite (const type x) \
+{ \
+  return (type) (-(REF_T) x); \
+} \
+\
+static type \
+ref_##sfx##_reciprocal (const type x) \
+{ \
+  return (type) (REF_LIT (1.0) / (REF_T) x); \
+} \
+\
+static type \
+ref_##sfx##_dbl (const type x) \
+{ \
+  return (type) (REF_LIT (2.0) * (REF_T) x); \
+} \
+\
+static type \
+ref_##sfx##_sqr (const type x) \
+{ \
+  const REF_T lx = (REF_T) x; \
+  return (type) (lx * lx); \
+} \
+\
+static type \
+ref_##sfx##_sign (const type x) \
+{ \
+  return copysign##sfx ((type) REF_LIT (1.0), x); \
+} \
+\
+static type \
+ref_##sfx##_modmin (const type a, const type b) \
+{ \
+  const REF_T la = (REF_T) a; \
+  const REF_T lb = (REF_T) b; \
+  if (la * lb <= REF_LIT (0.0)) \
+    return (type) REF_LIT (0.0); \
+  return (REF_FABS (la) < REF_FABS (lb)) ? a : b; \
+} \
+\
+static type \
+ref_##sfx##_pown (const type x, const int e) \
+{ \
+  return (type) REF_POW ((REF_T) x, (REF_T) e); \
+} \
+\
+static type \
+ref_##sfx##_extrapolate (const type x, const type x1, const type x2, \
+                         const type y1, const type y2) \
+{ \
+  const REF_T lx = x, lx1 = x1, lx2 = x2, ly1 = y1, ly2 = y2; \
+  return (type) (ly1 + (lx - lx1) * (ly2 - ly1) / (lx2 - lx1)); \
+} \
+\
+static type \
+ref_##sfx##_interpolate (const type x, const type x1, const type x2, \
+                         const type y1, const type y2) \
+{ \
+  if (x <= x1) \
+    return y1; \
+  if (x >= x2) \
+    return y2; \
+  return ref_##sfx##_extrapolate (x, x1, x2, y1, y2); \
+} \
+\
+static type \
+ref_##sfx##_v2_length (const type x1, const type y1, \
+                       const type x2, const type y2) \
+{ \
+  return (type) REF_HYPOT ((REF_T) x2 - (REF_T) x1, \
+                           (REF_T) y2 - (REF_T) y1); \
+} \
+\
+static type \
+ref_##sfx##_v3_length (const type x1, const type y1, const type z1, \
+                       const type x2, const type y2, const type z2) \
+{ \
+  const REF_T dx = (REF_T) x2 - (REF_T) x1; \
+  const REF_T dy = (REF_T) y2 - (REF_T) y1; \
+  const REF_T dz = (REF_T) z2 - (REF_T) z1; \
+  return (type) REF_SQRT (dx * dx + dy * dy + dz * dz); \
+} \
+\
+static type \
+ref_##sfx##_solve_quadratic (const type a, const type b, const type c, \
+                             const type x1, const type x2) \
+{ \
+  const REF_T la = a, lb = b, lc = c; \
+  if (REF_FABS (la) < (REF_T) eps) \
+    return (type) (-lc / lb); \
+  const REF_T p = -lb / (REF_LIT (2.0) * la); \
+  const REF_T q = REF_SQRT (p * p - lc / la); \
+  const REF_T r1 = p + q; \
+  if (r1 >= (REF_T) x1 && r1 <= (REF_T) x2) \
+    return (type) r1; \
+  return (type) (p - q); \
+} \
+\
+static type \
+ref_##sfx##_solve_cubic (const type a, const type b, const type c, \
+                         const type d, const type x1, const type x2) \
+{ \
+  const REF_T la = a, lb = b, lc = c, ld = d; \
+  if (REF_FABS (la) < (REF_T) eps) \
+    return ref_##sfx##_solve_quadratic (b, c, d, x1, x2); \
+  const REF_T p = (REF_LIT (3.0) * la * lc - lb * lb) \
+                      / (REF_LIT (3.0) * la * la); \
+  const REF_T q = (REF_LIT (2.0) * lb * lb * lb \
+                       - REF_LIT (9.0) * la * lb * lc \
+                       + REF_LIT (27.0) * la * la * ld) \
+                      / (REF_LIT (27.0) * la * la * la); \
+  const REF_T shift = lb / (REF_LIT (3.0) * la); \
+  const REF_T delta = REF_LIT (0.25) * q * q \
+                          + (p * p * p) / REF_LIT (27.0); \
+  if (delta < REF_LIT (0.0)) \
+    { \
+      const REF_T m = REF_LIT (2.0) * REF_SQRT (-p / REF_LIT (3.0)); \
+      const REF_T arg = REF_FMAX (REF_LIT (-1.0), \
+        REF_FMIN (REF_LIT (1.0), (REF_LIT (3.0) * q) / (p * m))); \
+      const REF_T theta = REF_ACOS (arg) / REF_LIT (3.0); \
+      const REF_T pi23 = REF_LIT (2.0) * REF_ACOS (REF_LIT (-1.0)) \
+                             / REF_LIT (3.0); \
+      REF_T r = m * REF_COS (theta) - shift; \
+      if (r >= (REF_T) x1 && r <= (REF_T) x2) \
+        return (type) r; \
+      r = m * REF_COS (theta + pi23) - shift; \
+      if (r >= (REF_T) x1 && r <= (REF_T) x2) \
+        return (type) r; \
+      return (type) (m * REF_COS (theta - pi23) - shift); \
+    } \
+  const REF_T sd = REF_SQRT (delta); \
+  const REF_T u = REF_CBRT (-REF_LIT (0.5) * q + sd); \
+  const REF_T v = REF_CBRT (-REF_LIT (0.5) * q - sd); \
+  return (type) (u + v - shift); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_total (const type d1 __attribute__((unused)), \
+                                const type d2 __attribute__((unused))) \
+{ \
+  return (type) REF_LIT (0.0); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_null (const type d1 __attribute__((unused)), \
+                               const type d2 __attribute__((unused))) \
+{ \
+  return (type) REF_LIT (1.0); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_centred (const type d1, const type d2) \
+{ \
+  if (REF_FABS ((REF_T) d2) < (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  return (type) ((REF_T) d1 / (REF_T) d2); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_superbee (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  const REF_T r = ld1 / ld2; \
+  return (type) REF_FMAX (REF_LIT (0.0), \
+    REF_FMAX (REF_FMIN (REF_LIT (1.0), REF_LIT (2.0) * r), \
+              REF_FMIN (REF_LIT (2.0), r))); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_minmod (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  return (type) REF_FMAX (REF_LIT (0.0), \
+    REF_FMIN (REF_LIT (1.0), ld1 / ld2)); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_VanLeer (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  const REF_T r = ld1 / ld2; \
+  return (type) ((r + REF_FABS (r)) / (REF_LIT (1.0) + REF_FABS (r))); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_VanAlbada (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  const REF_T r = ld1 / ld2; \
+  return (type) ((r + r * r) / (REF_LIT (1.0) + r * r)); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_minsuper (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  return (type) REF_FMAX (REF_LIT (0.0), \
+    REF_FMIN (REF_LIT (2.0), ld1 / ld2)); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_supermin (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  return (type) REF_FMAX (REF_LIT (0.0), \
+    REF_FMIN (REF_LIT (1.0), REF_LIT (2.0) * ld1 / ld2)); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_monotonized_central (const type d1, const type d2) \
+{ \
+  const REF_T ld1 = d1, ld2 = d2; \
+  if (ld1 * ld2 <= (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  const REF_T r = ld1 / ld2; \
+  return (type) REF_FMAX (REF_LIT (0.0), \
+    REF_FMIN (REF_LIT (2.0), \
+      REF_FMIN (REF_LIT (0.5) * (REF_LIT (1.0) + r), REF_LIT (2.0) * r))); \
+} \
+\
+static type \
+ref_##sfx##_flux_limiter_mean (const type d1, const type d2) \
+{ \
+  if (REF_FABS ((REF_T) d2) < (REF_T) eps) \
+    return (type) REF_LIT (0.0); \
+  return (type) (REF_LIT (0.5) * (REF_LIT (1.0) \
+    + (REF_T) d1 / (REF_T) d2)); \
+} \
+extern void dummy_oracle_##sfx (void)
+
 #define DEFINE_CHECK_FUNCS(sfx, type, abs_fn, eps) \
 type \
 gauss_pol_##sfx (const type x) \
@@ -924,23 +1194,23 @@ extern void dummy_check_##lanes##x##sfx (void)
       else \
         printf ("Checking %dx%d bits functions\n", (N), BITS_##TYPE); \
       if (!SUITE_CHK (1, N, TYPE) ("opposite", SUITE_JBM (N, TYPE, opposite), \
-                                   jbm_##TYPE##_opposite, cbrt_##D##v, \
+                                   ref_##TYPE##_opposite, cbrt_##D##v, \
                                    N_ELEMENTS (cbrt_##D##v), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("reciprocal", \
                                    SUITE_JBM (N, TYPE, reciprocal), \
-                                   jbm_##TYPE##_reciprocal, cbrt_##D##v, \
+                                   ref_##TYPE##_reciprocal, cbrt_##D##v, \
                                    N_ELEMENTS (cbrt_##D##v), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("dbl", SUITE_JBM (N, TYPE, dbl), \
-                                   jbm_##TYPE##_dbl, cbrt_##D##v, \
+                                   ref_##TYPE##_dbl, cbrt_##D##v, \
                                    N_ELEMENTS (cbrt_##D##v), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("sqr", SUITE_JBM (N, TYPE, sqr), \
-                                   jbm_##TYPE##_sqr, cbrt_##D##v, \
+                                   ref_##TYPE##_sqr, cbrt_##D##v, \
                                    N_ELEMENTS (cbrt_##D##v), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
@@ -949,7 +1219,7 @@ extern void dummy_check_##lanes##x##sfx (void)
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("sign", SUITE_JBM (N, TYPE, sign), \
-                                   jbm_##TYPE##_sign, cbrt_##D##v, \
+                                   ref_##TYPE##_sign, cbrt_##D##v, \
                                    N_ELEMENTS (cbrt_##D##v), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
@@ -960,7 +1230,7 @@ extern void dummy_check_##lanes##x##sfx (void)
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("modmin", SUITE_JBM (N, TYPE, modmin), \
-                                   jbm_##TYPE##_modmin, modmin_##D##a, \
+                                   ref_##TYPE##_modmin, modmin_##D##a, \
                                    modmin_##D##b, N_ELEMENTS (modmin_##D##a), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
@@ -1026,7 +1296,7 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CAT (check_pown_, LANE_##N, TYPE) ("pown", \
                                                     SUITE_JBM (N, TYPE, pown), \
-                                                    jbm_##TYPE##_pown, \
+                                                    ref_##TYPE##_pown, \
                                                     pown_##D##x, pown_##D##e, \
                                                     N_ELEMENTS (pown_##D##x), \
                                                     TOL_POW_##TYPE)) \
@@ -1117,56 +1387,56 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (5, N, TYPE) ("solve_quadratic", \
                                    SUITE_JBM (N, TYPE, solve_quadratic), \
-                                   jbm_##TYPE##_solve_quadratic, eq_##D##b, \
+                                   ref_##TYPE##_solve_quadratic, eq_##D##b, \
                                    eq_##D##c, eq_##D##d, eq_##D##x1, \
                                    eq_##D##x2, N_ELEMENTS (eq_##D##b), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (6, N, TYPE) ("solve_cubic", \
                                    SUITE_JBM (N, TYPE, solve_cubic), \
-                                   jbm_##TYPE##_solve_cubic, eq_##D##a, \
+                                   ref_##TYPE##_solve_cubic, eq_##D##a, \
                                    eq_##D##b, eq_##D##c, eq_##D##d, \
                                    eq_##D##x1, eq_##D##x2, \
                                    N_ELEMENTS (eq_##D##a), TOL_CUBIC_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_total", \
                                    SUITE_JBM (N, TYPE, flux_limiter_total), \
-                                   jbm_##TYPE##_flux_limiter_total, \
+                                   ref_##TYPE##_flux_limiter_total, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_null", \
                                    SUITE_JBM (N, TYPE, flux_limiter_null), \
-                                   jbm_##TYPE##_flux_limiter_null, \
+                                   ref_##TYPE##_flux_limiter_null, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_centred", \
                                    SUITE_JBM (N, TYPE, flux_limiter_centred), \
-                                   jbm_##TYPE##_flux_limiter_centred, \
+                                   ref_##TYPE##_flux_limiter_centred, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_superbee", \
                                    SUITE_JBM (N, TYPE, flux_limiter_superbee), \
-                                   jbm_##TYPE##_flux_limiter_superbee, \
+                                   ref_##TYPE##_flux_limiter_superbee, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_minmod", \
                                    SUITE_JBM (N, TYPE, flux_limiter_minmod), \
-                                   jbm_##TYPE##_flux_limiter_minmod, \
+                                   ref_##TYPE##_flux_limiter_minmod, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_VanLeer", \
                                    SUITE_JBM (N, TYPE, flux_limiter_VanLeer), \
-                                   jbm_##TYPE##_flux_limiter_VanLeer, \
+                                   ref_##TYPE##_flux_limiter_VanLeer, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
@@ -1174,21 +1444,21 @@ extern void dummy_check_##lanes##x##sfx (void)
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_VanAlbada", \
                                    SUITE_JBM (N, TYPE, \
                                               flux_limiter_VanAlbada), \
-                                   jbm_##TYPE##_flux_limiter_VanAlbada, \
+                                   ref_##TYPE##_flux_limiter_VanAlbada, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_minsuper", \
                                    SUITE_JBM (N, TYPE, flux_limiter_minsuper), \
-                                   jbm_##TYPE##_flux_limiter_minsuper, \
+                                   ref_##TYPE##_flux_limiter_minsuper, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_supermin", \
                                    SUITE_JBM (N, TYPE, flux_limiter_supermin), \
-                                   jbm_##TYPE##_flux_limiter_supermin, \
+                                   ref_##TYPE##_flux_limiter_supermin, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
@@ -1196,14 +1466,14 @@ extern void dummy_check_##lanes##x##sfx (void)
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_monotonized_central", \
                                    SUITE_JBM (N, TYPE, \
                                               flux_limiter_monotonized_central), \
-                                   jbm_##TYPE##_flux_limiter_monotonized_central, \
+                                   ref_##TYPE##_flux_limiter_monotonized_central, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (2, N, TYPE) ("flux_limiter_mean", \
                                    SUITE_JBM (N, TYPE, flux_limiter_mean), \
-                                   jbm_##TYPE##_flux_limiter_mean, \
+                                   ref_##TYPE##_flux_limiter_mean, \
                                    flim_##D##d1, flim_##D##d2, \
                                    N_ELEMENTS (flim_##D##d1), \
                                    TOL_BASE_##TYPE)) \
@@ -1219,7 +1489,7 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (5, N, TYPE) ("extrapolate", \
                                    SUITE_JBM (N, TYPE, extrapolate), \
-                                   jbm_##TYPE##_extrapolate, interp_##D##x, \
+                                   ref_##TYPE##_extrapolate, interp_##D##x, \
                                    interp_##D##x1, interp_##D##x2, \
                                    interp_##D##y1, interp_##D##y2, \
                                    N_ELEMENTS (interp_##D##x), \
@@ -1227,7 +1497,7 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (5, N, TYPE) ("interpolate", \
                                    SUITE_JBM (N, TYPE, interpolate), \
-                                   jbm_##TYPE##_interpolate, interp_##D##x, \
+                                   ref_##TYPE##_interpolate, interp_##D##x, \
                                    interp_##D##x1, interp_##D##x2, \
                                    interp_##D##y1, interp_##D##y2, \
                                    N_ELEMENTS (interp_##D##x), \
@@ -1235,14 +1505,14 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (4, N, TYPE) ("v2_length", \
                                    SUITE_JBM (N, TYPE, v2_length), \
-                                   jbm_##TYPE##_v2_length, int_##D##x1, \
+                                   ref_##TYPE##_v2_length, int_##D##x1, \
                                    copysign_##D##x, int_##D##x2, \
                                    copysign_##D##y, N_ELEMENTS (int_##D##x1), \
                                    TOL_BASE_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (6, N, TYPE) ("v3_length", \
                                    SUITE_JBM (N, TYPE, v3_length), \
-                                   jbm_##TYPE##_v3_length, int_##D##x1, \
+                                   ref_##TYPE##_v3_length, int_##D##x1, \
                                    copysign_##D##x, modmin_##D##a, \
                                    int_##D##x2, copysign_##D##y, \
                                    modmin_##D##b, N_ELEMENTS (int_##D##x1), \
@@ -1987,12 +2257,12 @@ jbm_f_pown (const JBFLOAT x, const int e)
   f = (JBFLOAT) JBM_F128 (1.);
   if (e < 0)
     {
-      f = (JBFLOAT) JBM_F128 (1.) / x;
+      xn = (JBFLOAT) JBM_F128 (1.) / x;
       i = -(unsigned int) e;
     }
   else
     {
-      f = x;
+      xn = x;
       i = (unsigned int) e;
     }
   for (;;)
@@ -2015,12 +2285,12 @@ jbm_d_pown (const JBDOUBLE x, const int e)
   f = (JBDOUBLE) JBM_F128 (1.);
   if (e < 0)
     {
-      f = (JBDOUBLE) JBM_F128 (1.) / x;
+      xn = (JBDOUBLE) JBM_F128 (1.) / x;
       i = -(unsigned int) e;
     }
   else
     {
-      f = x;
+      xn = x;
       i = (unsigned int) e;
     }
   for (;;)
@@ -2037,6 +2307,8 @@ jbm_d_pown (const JBDOUBLE x, const int e)
 
 DEFINE_F (f, JBFLOAT, JBM_F128 (1.), JBM_MUL);
 DEFINE_F (d, JBDOUBLE, JBM_F128 (1.), JBM_MUL);
+DEFINE_ORACLE_FUNCS (f32, float, FLT_EPSILON);
+DEFINE_ORACLE_FUNCS (f64, double, DBL_EPSILON);
 DEFINE_CHECK_FUNCS (f32, float, fabsf, FLT_EPSILON);
 DEFINE_CHECK_FUNCS (f64, double, fabs, DBL_EPSILON);
 #ifdef __SSE4_2__
@@ -2689,11 +2961,11 @@ main (void)
     -12., 6., -6., -1., 1., 2., -1., -30.
   };
   static const double eq_dx1[16] = {
-    0.5, 1.5, 2.5, 1.5, 0.5, 1.5, 0.5, 0.,
+    0.5, 1.5, 2.5, 1.5, 0.5, 1.5, 0.5, 999999.,
     2.5, 2.5, 2.5, 0.5, -1.5, 1.5, 0.5, 4.5
   };
   static const double eq_dx2[16] = {
-    1.5, 2.5, 3.5, 2.5, 1.5, 2.5, 1.5, 2.,
+    1.5, 2.5, 3.5, 2.5, 1.5, 2.5, 1.5, 1000001.,
     3.5, 3.5, 3.5, 1.5, -0.5, 2.5, 1.5, 5.5
   };
   static const double pown_dx[32] = {
@@ -3009,7 +3281,7 @@ main (void)
     2.f, 0.f, 0.f, 1.f, 1.f, 1.f, 1.f, 1.f
   };
   static const float eq_b[16] = {
-    -6.f, -6.f, -6.f, -6.f, -1.f, 0.f, 0.f, -1e6f,
+    -6.f, -6.f, -6.f, -6.f, -1.f, 0.f, 0.f, -100.f,
     -12.f, 1.f, 0.f, -3.f, 3.f, -2.f, 1.f, -10.f
   };
   static const float eq_c[16] = {
@@ -3021,11 +3293,11 @@ main (void)
     -12.f, 6.f, -6.f, -1.f, 1.f, 2.f, -1.f, -30.f
   };
   static const float eq_x1[16] = {
-    0.5f, 1.5f, 2.5f, 1.5f, 0.5f, 1.5f, 0.5f, 0.f,
+    0.5f, 1.5f, 2.5f, 1.5f, 0.5f, 1.5f, 0.5f, 99.f,
     2.5f, 2.5f, 2.5f, 0.5f, -1.5f, 1.5f, 0.5f, 4.5f
   };
   static const float eq_x2[16] = {
-    1.5f, 2.5f, 3.5f, 2.5f, 1.5f, 2.5f, 1.5f, 2.f,
+    1.5f, 2.5f, 3.5f, 2.5f, 1.5f, 2.5f, 1.5f, 101.f,
     3.5f, 3.5f, 3.5f, 1.5f, -0.5f, 2.5f, 1.5f, 5.5f
   };
   static const float pown_x[32] = {
