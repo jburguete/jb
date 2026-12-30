@@ -8471,6 +8471,7 @@ jbm_nxf32_log2p1 (const svbool_t pg,    ///< predicate.
                                    svcmple_n_f32 (pg, x, M_SQRT2f - 1.f));
   const svbool_t m_ltm1 = svcmplt_n_f32 (pg, x, -1.f);
   const svbool_t m_eqm1 = svcmpeq_n_f32 (pg, x, -1.f);
+  const svbool_t m_inf = svcmpeq_n_f32 (pg, x, INFINITY);
   const svbool_t m_big = svcmpgt_n_f32 (pg, x, 0x1p24f);
   const svfloat32_t u = svsel_f32 (m_big, x, svadd_f32_x (pg, v1, x));
   svint32_t e;
@@ -8481,6 +8482,7 @@ jbm_nxf32_log2p1 (const svbool_t pg,    ///< predicate.
   const svfloat32_t arg = svsel_f32 (m_wc, x, svsub_f32_x (pg, y, v1));
   const svfloat32_t ef = svsel_f32 (m_wc, v0, svcvt_f32_s32_x (pg, e));
   svfloat32_t res = svadd_f32_x (pg, jbm_nxf32_log2wc (pg, arg), ef);
+  res = svsel_f32 (m_inf, svdup_n_f32 (INFINITY), res);
   res = svsel_f32 (m_eqm1, svdup_n_f32 (-INFINITY), res);
   return svsel_f32 (m_ltm1, svdup_n_f32 (NAN), res);
 }
@@ -17382,16 +17384,18 @@ jbm_nxf64_log2p1 (const svbool_t pg,    ///< predicate.
                                    svcmple_n_f64 (pg, x, M_SQRT2 - 1.));
   const svbool_t m_ltm1 = svcmplt_n_f64 (pg, x, -1.);
   const svbool_t m_eqm1 = svcmpeq_n_f64 (pg, x, -1.);
+  const svbool_t m_inf = svcmpeq_n_f64 (pg, x, INFINITY);
   const svbool_t m_big = svcmpgt_n_f64 (pg, x, 0x1p53);
   const svfloat64_t u = svsel_f64 (m_big, x, svadd_f64_x (pg, v1, x));
   svint64_t e;
   svfloat64_t y = jbm_nxf64_frexp (pg, u, &e);
-  const svbool_t m_adj = svcmplt_n_f64 (pg, y, M_SQRT1_2);
+  const svbool_t m_adj = svcmplt_n_f64 (pg, y, M_SQRT1_2f);
   y = svadd_f64_m (m_adj, y, y);
   e = svsub_s64_m (m_adj, e, svdup_n_s64 (1));
   const svfloat64_t arg = svsel_f64 (m_wc, x, svsub_f64_x (pg, y, v1));
   const svfloat64_t ef = svsel_f64 (m_wc, v0, svcvt_f64_s64_x (pg, e));
   svfloat64_t res = svadd_f64_x (pg, jbm_nxf64_log2wc (pg, arg), ef);
+  res = svsel_f64 (m_inf, svdup_n_f64 (INFINITY), res);
   res = svsel_f64 (m_eqm1, svdup_n_f64 (-INFINITY), res);
   return svsel_f64 (m_ltm1, svdup_n_f64 (NAN), res);
 }

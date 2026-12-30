@@ -10066,10 +10066,10 @@ jbm_nxf32_interpolate (const vfloat32m1_t x,
   vfloat32m1_t k;
   k = jbm_nxf32_extrapolate (x, x1, x2, y1, y2, vl);
   k =
-    __riscv_vmerge_vvm_f32m1 (k, y1, __riscv_vmfgt_vv_f32m1_b32 (x, x1, vl),
+    __riscv_vmerge_vvm_f32m1 (k, y1, __riscv_vmfle_vv_f32m1_b32 (x, x1, vl),
                               vl);
   return __riscv_vmerge_vvm_f32m1 (k, y2,
-                                   __riscv_vmflt_vv_f32m1_b32 (x, x2, vl), vl);
+                                   __riscv_vmfge_vv_f32m1_b32 (x, x2, vl), vl);
 }
 
 /**
@@ -21482,10 +21482,10 @@ jbm_nxf64_interpolate (const vfloat64m1_t x,
   vfloat64m1_t k;
   k = jbm_nxf64_extrapolate (x, x1, x2, y1, y2, vl);
   k =
-    __riscv_vmerge_vvm_f64m1 (k, y1, __riscv_vmfgt_vv_f64m1_b64 (x, x1, vl),
+    __riscv_vmerge_vvm_f64m1 (k, y1, __riscv_vmfle_vv_f64m1_b64 (x, x1, vl),
                               vl);
   return __riscv_vmerge_vvm_f64m1 (k, y2,
-                                   __riscv_vmflt_vv_f64m1_b64 (x, x2, vl), vl);
+                                   __riscv_vmfge_vv_f64m1_b64 (x, x2, vl), vl);
 }
 
 /**

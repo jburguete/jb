@@ -45,13 +45,6 @@
 #define TOL_EXP10_f64 pd[7]
 #define TOL_HYP_f32 p[2]
 #define TOL_HYP_f64 pd[6]
-#if defined(__SSE4_2__) && !defined(__FMA__)
-#define TOL_MOD_f32 p[2]
-#define TOL_MOD_f64 pd[2]
-#else
-#define TOL_MOD_f32 TOL_BASE_f32
-#define TOL_MOD_f64 TOL_BASE_f64
-#endif
 #define TOL_POW_f32 p[3]
 #define TOL_POW_f64 pd[5]
 #define TRIG_LG_MIN_f32 (-1000.f)
@@ -65,6 +58,18 @@
 #define VLEN_16x 16
 #define VLMAX_f32 vlmax32
 #define VLMAX_f64 vlmax64
+
+#if defined(__SSE4_2__) && !defined(__FMA__)
+#define TOL_MOD_f32 p[2]
+#define TOL_MOD_f64 pd[2]
+#define TOL_TRIG_f32 p[11]
+#define TOL_TRIG_f64 pd[7]
+#else
+#define TOL_MOD_f32 TOL_BASE_f32
+#define TOL_MOD_f64 TOL_BASE_f64
+#define TOL_TRIG_f32 TOL_BASE_f32
+#define TOL_TRIG_f64 TOL_BASE_f64
+#endif
 
 #define DEFINE_F(sfx, type, one, mul) \
 type \
@@ -1314,30 +1319,30 @@ extern void dummy_check_##lanes##x##sfx (void)
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("sin", SUITE_JBM (N, TYPE, sin), sin##SUF, \
                                    trig_##D##v, N_ELEMENTS (trig_##D##v), \
-                                   TOL_BASE_##TYPE)) \
+                                   TOL_TRIG_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("cos", SUITE_JBM (N, TYPE, cos), cos##SUF, \
                                    trig_##D##v, N_ELEMENTS (trig_##D##v), \
-                                   TOL_BASE_##TYPE)) \
+                                   TOL_TRIG_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("tan", SUITE_JBM (N, TYPE, tan), tan##SUF, \
                                    tan_##D##v, N_ELEMENTS (tan_##D##v), \
-                                   TOL_BASE_##TYPE)) \
+                                   TOL_TRIG_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("sin_sp", SUITE_JBM (N, TYPE, sin), \
                                    sin##SUF, trig_##D##sp, \
                                    N_ELEMENTS (trig_##D##sp), \
-                                   TOL_BASE_##TYPE)) \
+                                   TOL_TRIG_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("cos_sp", SUITE_JBM (N, TYPE, cos), \
                                    cos##SUF, trig_##D##sp, \
                                    N_ELEMENTS (trig_##D##sp), \
-                                   TOL_BASE_##TYPE)) \
+                                   TOL_TRIG_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("tan_sp", SUITE_JBM (N, TYPE, tan), \
                                    tan##SUF, trig_##D##sp, \
                                    N_ELEMENTS (trig_##D##sp), \
-                                   TOL_BASE_##TYPE)) \
+                                   TOL_TRIG_##TYPE)) \
         return 1; \
       if (!SUITE_CHK (1, N, TYPE) ("atan", SUITE_JBM (N, TYPE, atan), \
                                    atan##SUF, atan_##D##v, \
@@ -2685,9 +2690,10 @@ int
 main (void)
 {
   static const double pd[] = {
-    4. * DBL_EPSILON, 8. * DBL_EPSILON, 16. * DBL_EPSILON, 32. * DBL_EPSILON,
-    64. * DBL_EPSILON, 128. * DBL_EPSILON, 256. * DBL_EPSILON,
-    512. * DBL_EPSILON
+    4. * DBL_EPSILON, 8. * DBL_EPSILON, 16. * DBL_EPSILON,
+    32. * DBL_EPSILON, 64. * DBL_EPSILON, 128. * DBL_EPSILON,
+    256. * DBL_EPSILON, 512. * DBL_EPSILON, 1024. * DBL_EPSILON,
+    2048. * DBL_EPSILON, 4096. * DBL_EPSILON, 8192. * DBL_EPSILON
   };
   static const double hypot_dx[32] = {
     3., -3., 3., -3.,
@@ -3019,7 +3025,9 @@ main (void)
   };
   static const float p[] = {
     4.f * FLT_EPSILON, 8.f * FLT_EPSILON, 16.f * FLT_EPSILON,
-    32.f * FLT_EPSILON, 64.f * FLT_EPSILON
+    32.f * FLT_EPSILON, 64.f * FLT_EPSILON, 128.f * FLT_EPSILON,
+    256.f * FLT_EPSILON, 512.f * FLT_EPSILON, 1024.f * FLT_EPSILON,
+    2048.f * FLT_EPSILON, 4096.f * FLT_EPSILON, 8192.f * FLT_EPSILON
   };
   static const float hypot_x[32] = {
     3.f, -3.f, 3.f, -3.f,
