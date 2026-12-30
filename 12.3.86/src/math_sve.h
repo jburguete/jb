@@ -792,6 +792,8 @@ jbm_nxf32_copysign (const svfloat32_t x,
 
 /**
  * Function to calculate the hypot function (svfloat32_t).
+ *
+ * \return function value (svfloat32_t).
  */
 static inline svfloat32_t
 jbm_nxf32_hypot (const svbool_t pg,     ///< predicate.
@@ -803,16 +805,17 @@ jbm_nxf32_hypot (const svbool_t pg,     ///< predicate.
   const svfloat32_t a = svmax_f32_x (pg, ax, ay);
   const svfloat32_t b = svmin_f32_x (pg, ax, ay);
   const svfloat32_t t = svdiv_f32_z (svcmpne_n_f32 (pg, a, 0.f), b, a);
-  return
-    svsel_f32
-    (svorr_b_z (pg, svcmpeq_n_f32 (pg, ax, INFINITY),
-                svcmpeq_n_f32 (pg, ay, INFINITY)),
-     svdup_n_f32 (INFINITY),
-     svadd_f32_m (svcmpuo_f32 (pg, ax, ay),
-                  svmul_f32_x (pg, a,
-                               svsqrt_f32_x (pg,
-                                             svmla_f32_x (pg, svdup_n_f32 (1.f),
-                                                          t, t))), ax, ay));
+  const svfloat32_t res = svmul_f32_x (pg, a,
+                                       svsqrt_f32_x (pg,
+                                                     svmla_f32_x (pg,
+                                                                  svdup_n_f32
+                                                                  (1.f), t,
+                                                                  t)));
+  const svbool_t m_nan = svcmpuo_f32 (pg, ax, ay);
+  const svbool_t m_inf = svorr_b_z (pg, svcmpeq_n_f32 (pg, ax, INFINITY),
+                                    svcmpeq_n_f32 (pg, ay, INFINITY));
+  return svsel_f32 (m_inf, svdup_n_f32 (INFINITY),
+                    svsel_f32 (m_nan, svadd_f32_x (pg, ax, ay), res));
 }
 
 /**
@@ -8488,6 +8491,62 @@ jbm_nxf32_log10 (const svbool_t pg,     ///< predicate.
 }
 
 /**
+ * Function to calculate the function log2(1+x) from jbm_nxf32_log2wc and
+ * jbm_nxf32_frexp (svfloat32_t).
+ *
+ * \return function value (svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_nxf32_log2p1 (const svbool_t pg,    ///< predicate.
+                  const svfloat32_t x)  ///< svfloat32_t vector.
+{
+  const svfloat32_t v0 = svdup_n_f32 (0.f);
+  const svfloat32_t v1 = svdup_n_f32 (1.f);
+  const svbool_t m_wc = svand_b_z (pg, svcmpge_n_f32 (pg, x, M_SQRT1_2f - 1.f),
+                                   svcmple_n_f32 (pg, x, M_SQRT2f - 1.f));
+  const svbool_t m_ltm1 = svcmplt_n_f32 (pg, x, -1.f);
+  const svbool_t m_eqm1 = svcmpeq_n_f32 (pg, x, -1.f);
+  const svbool_t m_big = svcmpgt_n_f32 (pg, x, 0x1p24f);
+  const svfloat32_t u = svsel_f32 (m_big, x, svadd_f32_x (pg, v1, x));
+  svint32_t e;
+  svfloat32_t y = jbm_nxf32_frexp (pg, u, &e);
+  const svbool_t m_adj = svcmplt_n_f32 (pg, y, M_SQRT1_2f);
+  y = svadd_f32_m (m_adj, y, y);
+  e = svsub_s32_m (m_adj, e, svdup_n_s32 (1));
+  const svfloat32_t arg = svsel_f32 (m_wc, x, svsub_f32_x (pg, y, v1));
+  const svfloat32_t ef = svsel_f32 (m_wc, v0, svcvt_f32_s32_x (pg, e));
+  svfloat32_t res = svadd_f32_x (pg, jbm_nxf32_log2wc (pg, arg), ef);
+  res = svsel_f32 (m_eqm1, svdup_n_f32 (-INFINITY), res);
+  return svsel_f32 (m_ltm1, svdup_n_f32 (NAN), res);
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_nxf32_log2p1
+ * (svfloat32_t).
+ *
+ * \return function value (svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_nxf32_log1p (const svbool_t pg,     ///< predicate.
+                 const svfloat32_t x)   ///< svfloat32_t vector.
+{
+  return svmul_n_f32_x (pg, jbm_nxf32_log2p1 (pg, x), M_LN2f);
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_nxf32_log2p1
+ * (svfloat32_t).
+ *
+ * \return function value (svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_nxf32_log10p1 (const svbool_t pg,   ///< predicate.
+                   const svfloat32_t x) ///< svfloat32_t vector.
+{
+  return svmul_n_f32_x (pg, jbm_nxf32_log2p1 (pg, x), JBM_LOG10_2f);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (svfloat32_t).
  *
@@ -8615,7 +8674,8 @@ jbm_nxf32_sin (const svbool_t pg,       ///< predicate.
   y = svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0), c, s);
   y = svneg_f32_m (y, svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 2), 0), y);
   return
-    svsub_f32_m (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY), y, x, x);
+    svsel_f32 (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY),
+               svdup_n_f32 (NAN), y);
 }
 
 /**
@@ -8637,7 +8697,8 @@ jbm_nxf32_cos (const svbool_t pg,       ///< predicate.
                                   svand_n_s32_x (pg, svadd_n_s32_x (pg, q, 1),
                                                  2), 0), y);
   return
-    svsub_f32_m (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY), y, x, x);
+    svsel_f32 (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY),
+               svdup_n_f32 (NAN), y);
 }
 
 /**
@@ -8651,6 +8712,7 @@ jbm_nxf32_sincos (const svbool_t pg,    ///< predicate.
                   svfloat32_t *c)       ///< pointer to the cos function value.
 {
   const svbool_t is_inf = svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY);
+  const svfloat32_t vnan = svdup_n_f32 (NAN);
   svfloat32_t sr, cr, ys, yc;
   svint32_t q;
   svbool_t mo;
@@ -8663,8 +8725,8 @@ jbm_nxf32_sincos (const svbool_t pg,    ///< predicate.
                     svcmpne_n_s32 (pg,
                                    svand_n_s32_x (pg, svadd_n_s32_x (pg, q, 1),
                                                   2), 0), yc);
-  *s = svsub_f32_m (is_inf, ys, x, x);
-  *c = svsub_f32_m (is_inf, yc, x, x);
+  *s = svsel_f32 (is_inf, vnan, ys);
+  *c = svsel_f32 (is_inf, vnan, yc);
 }
 
 /**
@@ -8843,7 +8905,6 @@ jbm_nxf32_tanh (const svbool_t pg,      ///< predicate.
 static inline svfloat32_t
 jbm_nxf32_asinh (const svbool_t pg,     ///< predicate mask.
                  const svfloat32_t x)   ///< svfloat32_t vector.
-                 
 {
   const svfloat32_t ax = jbm_nxf32_abs (pg, x);
   const svfloat32_t ax2 = jbm_nxf32_sqr (pg, ax);
@@ -8865,7 +8926,6 @@ jbm_nxf32_asinh (const svbool_t pg,     ///< predicate mask.
 static inline svfloat32_t
 jbm_nxf32_acosh (const svbool_t pg,     ///< predicate mask.
                  const svfloat32_t x)   ///< svfloat32_t vector.
-                 
 {
   const svfloat32_t x1 = svsub_n_f32_x (pg, x, 1.f);
   const svfloat32_t rad = svmax_n_f32_x (pg, svmad_f32_x (pg, x1, x, x1), 0.f);
@@ -9483,7 +9543,6 @@ jbm_nxf32_flux_limiter_mean (const svbool_t pg, ///< predicate mask.
                              ///< 1st flux limiter function parameter.
                              const svfloat32_t d2)
                              ///< 2nd flux limiter function parameter.
-                             
 {
   const svfloat32_t r
     = svmul_n_f32_x (pg, svadd_n_f32_x (pg, svdiv_f32_x (pg, d1, d2), 1.f),
@@ -9652,6 +9711,8 @@ jbm_nxf64_copysign (const svfloat64_t x,
 
 /**
  * Function to calculate the hypot function (svfloat64_t).
+ *
+ * \return function value (svfloat64_t).
  */
 static inline svfloat64_t
 jbm_nxf64_hypot (const svbool_t pg,     ///< predicate.
@@ -9663,16 +9724,16 @@ jbm_nxf64_hypot (const svbool_t pg,     ///< predicate.
   const svfloat64_t a = svmax_f64_x (pg, ax, ay);
   const svfloat64_t b = svmin_f64_x (pg, ax, ay);
   const svfloat64_t t = svdiv_f64_z (svcmpne_n_f64 (pg, a, 0.), b, a);
-  return
-    svsel_f64
-    (svorr_b_z (pg, svcmpeq_n_f64 (pg, ax, INFINITY),
-                svcmpeq_n_f64 (pg, ay, INFINITY)),
-     svdup_n_f64 (INFINITY),
-     svadd_f64_m (svcmpuo_f64 (pg, ax, ay),
-                  svmul_f64_x (pg, a,
-                               svsqrt_f64_x (pg,
-                                             svmla_f64_x (pg, svdup_n_f64 (1.),
-                                                          t, t))), ax, ay));
+  const svfloat64_t res = svmul_f64_x (pg, a,
+                                       svsqrt_f64_x (pg,
+                                                     svmla_f64_x (pg,
+                                                                  svdup_n_f64
+                                                                  (1.), t, t)));
+  const svbool_t m_nan = svcmpuo_f64 (pg, ax, ay);
+  const svbool_t m_inf = svorr_b_z (pg, svcmpeq_n_f64 (pg, ax, INFINITY),
+                                    svcmpeq_n_f64 (pg, ay, INFINITY));
+  return svsel_f64 (m_inf, svdup_n_f64 (INFINITY),
+                    svsel_f64 (m_nan, svadd_f64_x (pg, ax, ay), res));
 }
 
 /**
@@ -17341,6 +17402,62 @@ jbm_nxf64_log10 (const svbool_t pg,     ///< predicate.
 }
 
 /**
+ * Function to calculate the function log2(1+x) from jbm_nxf64_log2wc and
+ * jbm_nxf64_frexp (svfloat64_t).
+ *
+ * \return function value (svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_nxf64_log2p1 (const svbool_t pg,    ///< predicate.
+                  const svfloat64_t x)  ///< svfloat64_t vector.
+{
+  const svfloat64_t v0 = svdup_n_f64 (0.);
+  const svfloat64_t v1 = svdup_n_f64 (1.);
+  const svbool_t m_wc = svand_b_z (pg, svcmpge_n_f64 (pg, x, M_SQRT1_2 - 1.),
+                                   svcmple_n_f64 (pg, x, M_SQRT2 - 1.));
+  const svbool_t m_ltm1 = svcmplt_n_f64 (pg, x, -1.);
+  const svbool_t m_eqm1 = svcmpeq_n_f64 (pg, x, -1.);
+  const svbool_t m_big = svcmpgt_n_f64 (pg, x, 0x1p53);
+  const svfloat64_t u = svsel_f64 (m_big, x, svadd_f64_x (pg, v1, x));
+  svint64_t e;
+  svfloat64_t y = jbm_nxf64_frexp (pg, u, &e);
+  const svbool_t m_adj = svcmplt_n_f64 (pg, y, M_SQRT1_2);
+  y = svadd_f64_m (m_adj, y, y);
+  e = svsub_s64_m (m_adj, e, svdup_n_s64 (1));
+  const svfloat64_t arg = svsel_f64 (m_wc, x, svsub_f64_x (pg, y, v1));
+  const svfloat64_t ef = svsel_f64 (m_wc, v0, svcvt_f64_s64_x (pg, e));
+  svfloat64_t res = svadd_f64_x (pg, jbm_nxf64_log2wc (pg, arg), ef);
+  res = svsel_f64 (m_eqm1, svdup_n_f64 (-INFINITY), res);
+  return svsel_f64 (m_ltm1, svdup_n_f64 (NAN), res);
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_nxf64_log2p1
+ * (svfloat64_t).
+ *
+ * \return function value (svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_nxf64_log1p (const svbool_t pg,     ///< predicate.
+                 const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return svmul_n_f64_x (pg, jbm_nxf64_log2p1 (pg, x), M_LN2);
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_nxf64_log2p1
+ * (svfloat64_t).
+ *
+ * \return function value (svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_nxf64_log10p1 (const svbool_t pg,   ///< predicate.
+                   const svfloat64_t x) ///< svfloat64_t vector.
+{
+  return svmul_n_f64_x (pg, jbm_nxf64_log2p1 (pg, x), JBM_LOG10_2);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (svfloat64_t).
  *
@@ -17468,7 +17585,8 @@ jbm_nxf64_sin (const svbool_t pg,       ///< predicate.
   y = svsel_f64 (svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1ll), 0ll), c, s);
   y = svneg_f64_m (y, svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 2ll), 0ll), y);
   return
-    svsub_f64_m (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY), y, x, x);
+    svsel_f64 (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY),
+               svdup_n_f64 (NAN), y);
 }
 
 /**
@@ -17490,7 +17608,8 @@ jbm_nxf64_cos (const svbool_t pg,       ///< predicate.
                                   svand_n_s64_x (pg, svadd_n_s64_x (pg, q, 1ll),
                                                  2ll), 0ll), y);
   return
-    svsub_f64_m (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY), y, x, x);
+    svsel_f64 (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY),
+               svdup_n_f64 (NAN), y);
 }
 
 /**
@@ -17504,6 +17623,7 @@ jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
                   svfloat64_t *c)       ///< pointer to cos value.
 {
   const svbool_t is_inf = svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY);
+  const svfloat64_t vnan = svdup_n_f64 (NAN);
   svfloat64_t sr, cr, ys, yc;
   svint64_t q;
   svbool_t mo;
@@ -17518,8 +17638,8 @@ jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
                                    svand_n_s64_x (pg,
                                                   svadd_n_s64_x (pg, q, 1ll),
                                                   2ll), 0ll), yc);
-  *s = svsub_f64_m (is_inf, ys, x, x);
-  *c = svsub_f64_m (is_inf, yc, x, x);
+  *s = svsel_f64 (is_inf, vnan, ys);
+  *c = svsel_f64 (is_inf, vnan, yc);
 }
 
 /**
@@ -17716,7 +17836,6 @@ jbm_nxf64_asinh (const svbool_t pg,     ///< predicate mask.
 static inline svfloat64_t
 jbm_nxf64_acosh (const svbool_t pg,     ///< predicate mask.
                  const svfloat64_t x)   ///< svfloat64_t vector.
-                 
 {
   const svfloat64_t x1 = svsub_n_f64_x (pg, x, 1.);
   const svfloat64_t rad = svmax_n_f64_x (pg, svmad_f64_x (pg, x1, x, x1), 0.);
@@ -24227,8 +24346,7 @@ jbm_4xf32_expm1 (const svfloat32_t x)   ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function log_2(x) using jbm_nxf32_log2
- * (4x svfloat32_t).
+ * Function to calculate the function log2(x) (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24239,8 +24357,7 @@ jbm_4xf32_log2 (const svfloat32_t x)    ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function log(x) using jbm_4xf32_log2
- * (4x svfloat32_t).
+ * Function to calculate the function log(x) (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24251,7 +24368,7 @@ jbm_4xf32_log (const svfloat32_t x)     ///< svfloat32_t vector.
 }
 
 /**
- * Function to calculate the function log10(x) using jbm_4xf32_log2.
+ * Function to calculate the function log10(x) (4x svfloat32_t).
  *
  * \return function value (4x svfloat32_t).
  */
@@ -24259,6 +24376,39 @@ static inline svfloat32_t
 jbm_4xf32_log10 (const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return jbm_nxf32_log10 (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the function log2p1(x) (4x svfloat32_t).
+ *
+ * \return function value (4x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_4xf32_log2p1 (const svfloat32_t x)  ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log2p1 (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the function log1p(x) (4x svfloat32_t).
+ *
+ * \return function value (4x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_4xf32_log1p (const svfloat32_t x)   ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log1p (svptrue_pat_b32 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the function log10p1(x) (4x svfloat32_t).
+ *
+ * \return function value (4x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_4xf32_log10p1 (const svfloat32_t x) ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log10p1 (svptrue_pat_b32 (SV_VL4), x);
 }
 
 /**
@@ -30769,6 +30919,39 @@ jbm_2xf64_log10 (const svfloat64_t x)   ///< svfloat64_t vector.
 }
 
 /**
+ * Function to calculate the function log2p1(x) (2x svfloat64_t).
+ *
+ * \return function value (2x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_2xf64_log2p1 (const svfloat64_t x)  ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log2p1 (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
+ * Function to calculate the function log1p(x) (2x svfloat64_t).
+ *
+ * \return function value (2x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_2xf64_log1p (const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log1p (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
+ * Function to calculate the function log10p1(x) (2x svfloat64_t).
+ *
+ * \return function value (2x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_2xf64_log10p1 (const svfloat64_t x) ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log10p1 (svptrue_pat_b64 (SV_VL2), x);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (2x svfloat64_t).
  *
@@ -37273,6 +37456,39 @@ static inline svfloat32_t
 jbm_8xf32_log10 (const svfloat32_t x)   ///< svfloat32_t vector.
 {
   return jbm_nxf32_log10 (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the function log2p1(x) (8x svfloat32_t).
+ *
+ * \return function value (8x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_8xf32_log2p1 (const svfloat32_t x)  ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log2p1 (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the function log1p(x) (8x svfloat32_t).
+ *
+ * \return function value (8x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_8xf32_log1p (const svfloat32_t x)   ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log1p (svptrue_pat_b32 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the function log10p1(x) (8x svfloat32_t).
+ *
+ * \return function value (8x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_8xf32_log10p1 (const svfloat32_t x) ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log10p1 (svptrue_pat_b32 (SV_VL8), x);
 }
 
 /**
@@ -43781,6 +43997,39 @@ static inline svfloat64_t
 jbm_4xf64_log10 (const svfloat64_t x)   ///< svfloat64_t vector.
 {
   return jbm_nxf64_log10 (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the function log2p1(x) (4x svfloat64_t).
+ *
+ * \return function value (4x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_4xf64_log2p1 (const svfloat64_t x)  ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log2p1 (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the function log1p(x) (4x svfloat64_t).
+ *
+ * \return function value (4x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_4xf64_log1p (const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log1p (svptrue_pat_b64 (SV_VL4), x);
+}
+
+/**
+ * Function to calculate the function log10p1(x) (4x svfloat64_t).
+ *
+ * \return function value (4x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_4xf64_log10p1 (const svfloat64_t x) ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log10p1 (svptrue_pat_b64 (SV_VL4), x);
 }
 
 /**
@@ -50293,6 +50542,39 @@ jbm_16xf32_log10 (const svfloat32_t x)  ///< svfloat32_t vector.
 }
 
 /**
+ * Function to calculate the function log2p1(x) (16x svfloat32_t).
+ *
+ * \return function value (16x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_16xf32_log2p1 (const svfloat32_t x) ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log2p1 (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
+ * Function to calculate the function log1p(x) (16x svfloat32_t).
+ *
+ * \return function value (16x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_16xf32_log1p (const svfloat32_t x)  ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log1p (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
+ * Function to calculate the function log10p1(x) (16x svfloat32_t).
+ *
+ * \return function value (16x svfloat32_t).
+ */
+static inline svfloat32_t
+jbm_16xf32_log10p1 (const svfloat32_t x)        ///< svfloat32_t vector.
+{
+  return jbm_nxf32_log10p1 (svptrue_pat_b32 (SV_VL16), x);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (16x svfloat32_t).
  *
@@ -56799,6 +57081,39 @@ static inline svfloat64_t
 jbm_8xf64_log10 (const svfloat64_t x)   ///< svfloat64_t vector.
 {
   return jbm_nxf64_log10 (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the function log2p1(x) (8x svfloat64_t).
+ *
+ * \return function value (8x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_8xf64_log2p1 (const svfloat64_t x)  ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log2p1 (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the function log1p(x) (8x svfloat64_t).
+ *
+ * \return function value (8x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_8xf64_log1p (const svfloat64_t x)   ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log1p (svptrue_pat_b64 (SV_VL8), x);
+}
+
+/**
+ * Function to calculate the function log10p1(x) (8x svfloat64_t).
+ *
+ * \return function value (8x svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_8xf64_log10p1 (const svfloat64_t x) ///< svfloat64_t vector.
+{
+  return jbm_nxf64_log10p1 (svptrue_pat_b64 (SV_VL8), x);
 }
 
 /**

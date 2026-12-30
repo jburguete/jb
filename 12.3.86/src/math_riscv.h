@@ -761,7 +761,7 @@ static inline vfloat32m1_t
 jbm_nxf32_sign (const vfloat32m1_t x,   ///< vfloat32m1_t vector.
                 const size_t vl)        ///< vector size.
 {
-  return __riscv_vfsgnj_vf_f32m1 (x, 1.f, vl);
+  return __riscv_vfsgnj_vv_f32m1 (__riscv_vfmv_v_f_f32m1 (1.f, vl), x, vl);
 }
 
 /**
@@ -10790,7 +10790,7 @@ static inline vfloat64m1_t
 jbm_nxf64_sign (const vfloat64m1_t x,   ///< vfloat64m1_t vector.
                 const size_t vl)        ///< vector size.
 {
-  return __riscv_vfsgnj_vf_f64m1 (x, 1., vl);
+  return __riscv_vfsgnj_vv_f64m1 (__riscv_vfmv_v_f_f64m1 (1., vl), x, vl);
 }
 
 /**
@@ -21755,13 +21755,14 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
                                                                            vl),
                                                                           vl),
                                                   a3, vl);
-  vfloat64m1_t l4 =
-    __riscv_vmerge_vvm_f64m1 (r0, r1,
-                              __riscv_vmor_mm_b64 (__riscv_vmflt_vv_f64m1_b64
-                                                   (r0, x1, vl),
-                                                   __riscv_vmfgt_vv_f64m1_b64
-                                                   (r0, x2, vl),
-                                                   vl), vl);
+  vfloat64m1_t l4 = __riscv_vmerge_vvm_f64m1 (r0, r1,
+                                              __riscv_vmor_mm_b64
+                                              (__riscv_vmflt_vv_f64m1_b64
+                                               (r0, x1, vl),
+                                               __riscv_vmfgt_vv_f64m1_b64 (r0,
+                                                                           x2,
+                                                                           vl),
+                                               vl), vl);
   const vfloat64m1_t r2 = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1 (l1,
                                                                           jbm_nxf64_cos
                                                                           (__riscv_vfsub_vf_f64m1
