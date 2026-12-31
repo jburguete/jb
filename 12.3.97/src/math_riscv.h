@@ -521,6 +521,7 @@
   return red (a);
 
 // Debug functions
+/** @cond INTERNAL */
 
 static inline void
 print_vbit32m1_t (FILE *file, const char *label, vuint32m1_t x, const size_t vl)
@@ -605,6 +606,8 @@ print_vfloat64m1_t (FILE *file, const char *label, vfloat64m1_t x,
   for (i = 0; i < vl; ++i)
     fprintf (file, "%s[%u]=%.17lg\n", label, i, y[i]);
 }
+
+/** @endcond */
 
 /**
  * Function to read the rounding register on RISCV.

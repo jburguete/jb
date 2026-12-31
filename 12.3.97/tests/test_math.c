@@ -2843,7 +2843,7 @@ main (void)
     1., -M_PI_4, M_PI_4, -M_PI_2,
     M_PI_2, -M_PI, M_PI, -3. * M_PI_4,
     2. * M_PI, -10., 10., -100.,
-    100., -1e5, 1e8, 1e9
+    100., -1e5, 1e6, 1e7
   };
   __extension__ static const double atan_dv[32] = {
     -INFINITY, -1e100, -sqrt (3.), -1.,

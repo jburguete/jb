@@ -101,6 +101,7 @@ typedef union
 ///< JBM_F64_PI_2_LO for __m256d.
 
 // Debug functions
+/** @cond INTERNAL */
 
 static inline void
 print_m256b32 (FILE *file, const char *label, __m256i x)
@@ -162,22 +163,26 @@ print_m256d (FILE *file, const char *label, __m256d x)
     fprintf (file, "%s[%u]=%.17lg\n", label, i, y[i]);
 }
 
+/** @endcond */
+
 #if !JBM_AVX512
 
 static inline __m256d
 _mm256_cvtepi64_pd (const __m256i x)
 {
-  const __m256i i = _mm256_setr_epi32 (0, 2, 4, 6, 0, 0, 0, 0);
-  return
-    _mm256_cvtepi32_pd
-    (_mm256_castsi256_si128 (_mm256_permutevar8x32_epi32 (x, i)));
+  const __m256i magic_i = _mm256_set1_epi64x (0x4338000000000000LL);
+  const __m256d magic_d = _mm256_castsi256_pd (magic_i);
+  const __m256i v = _mm256_add_epi64 (x, magic_i);
+  return _mm256_sub_pd (_mm256_castsi256_pd (v), magic_d);
 }
 
 static inline __m256i
 _mm256_cvtpd_epi64 (const __m256d x)
 {
-  return _mm256_set_m128i (_mm_cvtpd_epi64 (_mm256_extractf128_pd (x, 1)),
-                           _mm_cvtpd_epi64 (_mm256_castpd256_pd128 (x)));
+  const __m256d magic_d = _mm256_set1_pd (6755399441055744.0); // 2^52 + 2^51
+  const __m256i magic_i = _mm256_castpd_si256 (magic_d);
+  const __m256d v = _mm256_add_pd (x, magic_d);
+  return _mm256_sub_epi64 (_mm256_castpd_si256 (v), magic_i);
 }
 
 #endif

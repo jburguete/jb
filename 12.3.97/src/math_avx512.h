@@ -631,6 +631,7 @@ typedef union
     mx = max (mx, x[i]), mn = min (mn, x[i]); \
 
 // Debug functions
+/** @cond INTERNAL */
 
 static inline void
 print_m512b32 (FILE *file, const char *label, __m512i x)
@@ -691,6 +692,8 @@ print_m512d (FILE *file, const char *label, __m512d x)
   for (i = 0; i < 8; ++i)
     fprintf (file, "%s[%u]=%.17lg\n", label, i, y[i]);
 }
+
+/** @endcond */
 
 /**
  * Function to calculate the additive reduction value of a __m512 vector.

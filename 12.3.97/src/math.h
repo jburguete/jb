@@ -78,7 +78,7 @@
 #endif
 
 #if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512CD__) \
-  && defined(__AVX512DQ__) && defined(__AVX512VL__)
+  && defined(__AVX512DQ__) && defined(__AVX512VL__) || defined(DOXYGEN)
 ///> macro to define the AVX512 vectorial extension.
 #define JBM_AVX512 1
 #endif

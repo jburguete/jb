@@ -1,6 +1,6 @@
 # Header
 AC_PREREQ([2.69])
-AC_INIT([jb],[12.3.95],[https://github.com/jburguete/jb])
+AC_INIT([jb],[12.3.96],[https://github.com/jburguete/jb])
 
 # Checks for operative systems
 AC_CANONICAL_HOST
@@ -353,7 +353,7 @@ AS_CASE([$host_cpu],
     [x86_64*|amd64*],
     [
         JBM_HEADERS="\$(SRC)math_sse.h \$(SRC)math_avx.h \$(SRC)math_avx512.h" 
-        DOXYGEN_PREDEFINED="__SSE4_2__=1 __AVX2__=1 __AVX512F__=1"
+        DOXYGEN_PREDEFINED="__FMA__=1 __SSE4_2__=1 __AVX2__=1 JBM_AVX512=1"
         DOXYGEN_EXCLUDE="src/math_neon.h src/math_sve.h src/math_riscv.h src/math_loong.h"
     ],
     [aarch64*|arm64*],

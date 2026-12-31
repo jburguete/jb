@@ -579,6 +579,9 @@
   pm = JBM_PRED (type, 0, n); \
   return reduce (pm, mul (pm, load (pm, x1), load (pm, x2)));
 
+// debug functions
+/** @cond INTERNAL */
+
 static inline void
 print_vbit32_t (FILE *file, const char *label, svuint32_t x, const size_t vl)
 {
@@ -666,6 +669,8 @@ print_vfloat64_t (FILE *file, const char *label, svfloat64_t x, const size_t vl)
   for (i = 0; i < vl; ++i)
     fprintf (file, "%s[%u]=%.17lg\n", label, i, y[i]);
 }
+
+/** @endcond */
 
 /**
  * Function to calculate the additive inverse value of a svfloat32_t vector.
@@ -8988,8 +8993,8 @@ jbm_nxf32_erf (const svbool_t pg,       ///< predicate.
 {
   const svfloat32_t ax = jbm_nxf32_abs (pg, x);
   const svfloat32_t y_gt
-    = jbm_nxf32_copysign (pg, svsubr_n_f32_x (pg, jbm_nxf32_erfcwc (pg, ax),
-                                              1.f), x);
+    = jbm_nxf32_copysign (svsubr_n_f32_x (pg, jbm_nxf32_erfcwc (pg, ax), 1.f),
+                          x);
   return svsel_f32 (svcmpgt_n_f32 (pg, ax, 1.f), y_gt, jbm_nxf32_erfwc (pg, x));
 }
 
@@ -17899,8 +17904,8 @@ jbm_nxf64_erf (const svbool_t pg,       ///< predicate.
 {
   const svfloat64_t ax = jbm_nxf64_abs (pg, x);
   const svfloat64_t y_gt
-    = jbm_nxf64_copysign (pg, svsubr_n_f64_x (pg, jbm_nxf64_erfcwc (pg, ax),
-                                              1.), x);
+    = jbm_nxf64_copysign (svsubr_n_f64_x (pg, jbm_nxf64_erfcwc (pg, ax), 1.),
+                          x);
   return svsel_f64 (svcmpgt_n_f64 (pg, ax, 1.), y_gt, jbm_nxf64_erfwc (pg, x));
 }
 

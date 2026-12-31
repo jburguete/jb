@@ -97,6 +97,7 @@ typedef union
 ///< JBM_F64_PI_2_LO for __m128d.
 
 // Debug functions
+/** @cond INTERNAL */
 
 static inline void
 print_m128b32 (FILE *file, const char *label, const __m128i x)
@@ -157,6 +158,8 @@ print_m128d (FILE *file, const char *label, const __m128d x)
   for (i = 0; i < 2; ++i)
     fprintf (file, "%s[%u]=%.17lg\n", label, i, y[i]);
 }
+
+/** @endcond */
 
 #ifndef __FMA__
 

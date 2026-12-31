@@ -452,6 +452,7 @@ for (i = 0, j = n >> (2 + 8 / sizeof (type)); j > 0; --j) \
     mx = max (mx, x[i]), mn = min (mn, x[i]); \
 
 // Debug functions
+/** @cond INTERNAL */
 
 static inline void
 print_bit32x4_t (FILE *file, const char *label, uint32x4_t x)
@@ -532,6 +533,8 @@ print_float64x2_t (FILE *file, const char *label, float64x2_t x)
   for (i = 0; i < 2; ++i)
     fprintf (file, "%s[%u]=%.17lg\n", label, i, y[i]);
 }
+
+/** @endcond */
 
 #define jbm_4xf32_reduce_add vaddvq_f32
 #define jbm_4xf32_reduce_max vmaxvq_f32
