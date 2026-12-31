@@ -17770,9 +17770,9 @@ jbm_nxf64_tanh (const svbool_t pg,      ///< predicate.
   svfloat64_t f = jbm_nxf64_expm1 (pg, x2);
   f = svdiv_f64_x (pg, f, svadd_n_f64_x (pg, f, 2.));
   f = svsel_f64 (svcmpgt_n_f64 (pg, x2, JBM_DBL_MAX_E_EXP),
-                 f, svdup_n_f64 (1.));
+                 svdup_n_f64 (1.), f);
   return svsel_f64 (svcmplt_n_f64 (pg, x2, -JBM_DBL_MAX_E_EXP),
-                    f, svdup_n_f64 (-1.));
+                    svdup_n_f64 (-1.), f);
 }
 
 /**
