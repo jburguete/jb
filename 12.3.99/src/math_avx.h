@@ -179,7 +179,7 @@ _mm256_cvtepi64_pd (const __m256i x)
 static inline __m256i
 _mm256_cvtpd_epi64 (const __m256d x)
 {
-  const __m256d magic_d = _mm256_set1_pd (6755399441055744.0); // 2^52 + 2^51
+  const __m256d magic_d = _mm256_set1_pd (6755399441055744.0);  // 2^52 + 2^51
   const __m256i magic_i = _mm256_castpd_si256 (magic_d);
   const __m256d v = _mm256_add_pd (x, magic_d);
   return _mm256_sub_epi64 (_mm256_castpd_si256 (v), magic_i);

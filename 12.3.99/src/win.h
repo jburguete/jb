@@ -264,7 +264,7 @@ typedef struct
 #endif
 
 /**
- * \struct JBWGraphic
+ * \struct _JBWGraphic
  * \brief widget to drawing graphics.
  */
 typedef struct _JBWGraphic JBWGraphic;
