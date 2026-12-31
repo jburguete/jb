@@ -9218,11 +9218,9 @@ jbm_nxf32_solve_cubic_reduced (const svbool_t pg,       ///< predicate.
   const svfloat32_t a3_2 = jbm_nxf32_sqr (pg, a3);
   const svfloat32_t k1 =
     svsub_f32_x (pg, svmul_n_f32_x (pg, b, 1.f / 3.f), a3_2);
-  const svfloat32_t k0 = svsub_f32_x (pg,
-                                      svmul_n_f32_x (pg,
-                                                     svmsb_f32_x (pg, b, a3, c),
-                                                     0.5f),
-                                      svmul_f32_x (pg, a3, a3_2));
+  const svfloat32_t k0
+    = svsub_f32_x (pg, svmul_n_f32_x (pg, svnmsb_f32_x (pg, b, a3, c), 0.5f),
+                   svmul_f32_x (pg, a3, a3_2));
   const svfloat32_t k2
     = svmad_f32_x (pg, k1, jbm_nxf32_sqr (pg, k1), svmul_f32_x (pg, k0, k0));
   const svbool_t m_trig = svcmplt_f32 (pg, k2, v0);
@@ -18122,11 +18120,9 @@ jbm_nxf64_solve_cubic_reduced (const svbool_t pg,       ///< predicate.
   const svfloat64_t a3 = svmul_n_f64_x (pg, a, 1. / 3.);
   const svfloat64_t a3_2 = jbm_nxf64_sqr (pg, a3);
   const svfloat64_t k1 = svsub_f64_x (pg, svmul_n_f64_x (pg, b, 1. / 3.), a3_2);
-  const svfloat64_t k0 = svsub_f64_x (pg,
-                                      svmul_n_f64_x (pg,
-                                                     svmsb_f64_x (pg, b, a3, c),
-                                                     0.5),
-                                      svmul_f64_x (pg, a3, a3_2));
+  const svfloat64_t k0
+    = svsub_f64_x (pg, svmul_n_f64_x (pg, svnmsb_f64_x (pg, b, a3, c), 0.5),
+                   svmul_f64_x (pg, a3, a3_2));
   const svfloat64_t k2
     = svmad_f64_x (pg, k1, jbm_nxf64_sqr (pg, k1), svmul_f64_x (pg, k0, k0));
   const svbool_t m_trig = svcmplt_f64 (pg, k2, v0);
