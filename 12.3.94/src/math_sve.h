@@ -24570,7 +24570,7 @@ jbm_4xf32_asinh (const svfloat32_t x)   ///< svfloat32_t vector.
 static inline svfloat32_t
 jbm_4xf32_acosh (const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  return jbm_nxf32_asinh (svptrue_pat_b32 (SV_VL4), x);
+  return jbm_nxf32_acosh (svptrue_pat_b32 (SV_VL4), x);
 }
 
 /**
@@ -31110,7 +31110,7 @@ jbm_2xf64_asinh (const svfloat64_t x)   ///< svfloat64_t vector.
 static inline svfloat64_t
 jbm_2xf64_acosh (const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  return jbm_nxf64_asinh (svptrue_pat_b64 (SV_VL2), x);
+  return jbm_nxf64_acosh (svptrue_pat_b64 (SV_VL2), x);
 }
 
 /**
@@ -37651,7 +37651,7 @@ jbm_8xf32_asinh (const svfloat32_t x)   ///< svfloat32_t vector.
 static inline svfloat32_t
 jbm_8xf32_acosh (const svfloat32_t x)   ///< svfloat32_t vector.
 {
-  return jbm_nxf32_asinh (svptrue_pat_b32 (SV_VL8), x);
+  return jbm_nxf32_acosh (svptrue_pat_b32 (SV_VL8), x);
 }
 
 /**
@@ -44192,7 +44192,7 @@ jbm_4xf64_asinh (const svfloat64_t x)   ///< svfloat64_t vector.
 static inline svfloat64_t
 jbm_4xf64_acosh (const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  return jbm_nxf64_asinh (svptrue_pat_b64 (SV_VL4), x);
+  return jbm_nxf64_acosh (svptrue_pat_b64 (SV_VL4), x);
 }
 
 /**
@@ -50734,7 +50734,7 @@ jbm_16xf32_asinh (const svfloat32_t x)  ///< svfloat32_t vector.
 static inline svfloat32_t
 jbm_16xf32_acosh (const svfloat32_t x)  ///< svfloat32_t vector.
 {
-  return jbm_nxf32_asinh (svptrue_pat_b32 (SV_VL16), x);
+  return jbm_nxf32_acosh (svptrue_pat_b32 (SV_VL16), x);
 }
 
 /**
@@ -57276,7 +57276,7 @@ jbm_8xf64_asinh (const svfloat64_t x)   ///< svfloat64_t vector.
 static inline svfloat64_t
 jbm_8xf64_acosh (const svfloat64_t x)   ///< svfloat64_t vector.
 {
-  return jbm_nxf64_asinh (svptrue_pat_b64 (SV_VL8), x);
+  return jbm_nxf64_acosh (svptrue_pat_b64 (SV_VL8), x);
 }
 
 /**
