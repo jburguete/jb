@@ -17549,22 +17549,6 @@ jbm_nxf64_trig (const svbool_t pg,      ///< predicate.
 }
 
 /**
- * Function to calculate reduction to \f$2\,\pi\f$ in trigonometric functions
- * (svfloat64_t).
- *
- * \return reduced vector (svfloat64_t).
- */
-static inline svfloat64_t
-jbm_nxf64_trig (const svbool_t pg,      ///< predicate.
-                const svfloat64_t x,    ///< svfloat64_t vector.
-                svint64_t *q)   ///< pointer to quadrant (svint64_t).
-{
-  const svfloat64_t t = svmul_n_f64_x (pg, x, M_2_PI);
-  *q = jbm_nxf64_round (pg, t);
-  return svmls_n_f64_x (pg, x, svcvt_f64_s64_x (pg, *q), M_PI_2);
-}
-
-/**
  * Function to calculate the function sin(x) from jbm_nxf64_sincoswc
  * approximations (svfloat64_t).
  *

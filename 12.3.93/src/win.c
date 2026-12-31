@@ -1172,7 +1172,7 @@ jbw_vk_create_logical_device (JBWVK *vk)        ///< JBWVK struct.
   vk->extent.height = JBW_WINDOW_HEIGHT;
   // Queue families
   vkGetPhysicalDeviceQueueFamilyProperties (vk->physical_device, &count, NULL);
-#if VULKAN_DEBUG
+#if DEBUG_VULKAN
   fprintf (stderr,
            "Number of Vulkan physical device queue family properties: %u\n",
            (unsigned int) count);

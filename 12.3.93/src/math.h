@@ -77,12 +77,9 @@
 #define aligned_free g_aligned_free
 #endif
 
-/**
- * \def JBM_AVX512
- * \brief macro to define the AVX512 vectorial extension.
- */
 #if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512CD__) \
   && defined(__AVX512DQ__) && defined(__AVX512VL__)
+///> macro to define the AVX512 vectorial extension.
 #define JBM_AVX512 1
 #endif
 
@@ -1000,8 +997,8 @@ typedef struct
   unsigned int alloc;           ///< 1 if x is allocated, 0 otherwise.
 } JBMDarray;
 
-extern void jbm_index_sort_flash (JBFLOAT * restrict x, unsigned int *ni,
-                                  unsigned int n);
+extern void jbm_index_sort_flash (JBFLOAT * restrict x,
+                                  unsigned int *restrict ni, unsigned int n);
 
 #if JBM_HIGH_PRECISION == JBM_LOW_PRECISION
 
@@ -1009,8 +1006,8 @@ extern void jbm_index_sort_flash (JBFLOAT * restrict x, unsigned int *ni,
 
 #else
 
-extern void jbm_index_sort_flashl (JBDOUBLE * restrict x, unsigned int *ni,
-                                   unsigned int n);
+extern void jbm_index_sort_flashl (JBDOUBLE * restrict x,
+                                   unsigned int *restrict ni, unsigned int n);
 
 #endif
 
@@ -1424,10 +1421,13 @@ jbm_dblull (const unsigned long long int x)
   return JBM_DBL (x);
 }
 
+/** @cond INTERNAL */
 #define JBM_T_CONCAT2(a, b, c) a##b##c
 #define JBM_T_CONCAT(a, b, c)  JBM_T_CONCAT2 (a, b, c)
 #define JBM_T_FN(name)         JBM_T_CONCAT (jbm_, name, JBM_T_SUF)
+/** @endcond */
 
+/** @cond INTERNAL */
 #define JBM_T_TYPE    JBFLOAT
 #define JBM_T_SUF
 #define JBM_T_FABS    FABS
@@ -1440,6 +1440,7 @@ jbm_dblull (const unsigned long long int x)
 #define JBM_T_HYPOT   HYPOT
 #define JBM_T_EPSILON JBM_EPSILON
 #define JBM_T_PI      JBM_PI
+/** @endcond */
 #include "math_template.h"
 #undef JBM_T_TYPE
 #undef JBM_T_SUF
@@ -1454,6 +1455,7 @@ jbm_dblull (const unsigned long long int x)
 #undef JBM_T_EPSILON
 #undef JBM_T_PI
 
+/** @cond INTERNAL */
 #define JBM_T_TYPE    JBDOUBLE
 #define JBM_T_SUF     l
 #define JBM_T_FABS    FABSL
@@ -1466,6 +1468,7 @@ jbm_dblull (const unsigned long long int x)
 #define JBM_T_HYPOT   HYPOTL
 #define JBM_T_EPSILON JBM_EPSILONL
 #define JBM_T_PI      JBM_PIL
+/** @endcond */
 #include "math_template.h"
 #undef JBM_T_TYPE
 #undef JBM_T_SUF
