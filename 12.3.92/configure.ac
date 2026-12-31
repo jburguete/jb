@@ -1,6 +1,6 @@
 # Header
 AC_PREREQ([2.69])
-AC_INIT([jb],[12.3.91],[https://github.com/jburguete/jb])
+AC_INIT([jb],[12.3.92],[https://github.com/jburguete/jb])
 
 # Checks for operative systems
 AC_CANONICAL_HOST
@@ -158,7 +158,8 @@ PKG_CHECK_MODULES([XML], [libxml-2.0])
 PKG_CHECK_MODULES([GLIB], [glib-2.0])
 PKG_CHECK_MODULES([GTHREAD], [gthread-2.0])
 PKG_CHECK_MODULES([JSON], [json-glib-1.0])
-PKG_CHECK_MODULES([GTOP], [libgtop-2.0], AC_DEFINE([HAVE_GTOP], [1]),
+PKG_CHECK_MODULES([GTOP], [libgtop-2.0],
+    AC_DEFINE([HAVE_GTOP], [1], [Define if libgtop is available]),
     AC_MSG_NOTICE([No libgtop]))
 PKG_CHECK_MODULES([GSL], [gsl])
 
@@ -205,7 +206,7 @@ if test $gtk = 1; then
             [Build graphic window with Vulkan support]))
     if test "x$with_vulkan" = "xyes"; then
         PKG_CHECK_MODULES([VULKAN], [vulkan],
-            AC_DEFINE([HAVE_VULKAN], [1])
+            AC_DEFINE([HAVE_VULKAN], [1], [Define if Vulkan is available])
             AC_SUBST(VULKAN, "1"),
             AC_MSG_NOTICE([No vulkan])
             AC_SUBST(VULKAN, "0"))
@@ -243,18 +244,25 @@ fi
 # Checks for header files
 AC_CHECK_HEADERS([stdlib.h string.h unistd.h],,
     AC_MSG_ERROR([Missing standard headers]))
-AC_CHECK_HEADER([sys/sysinfo.h], AC_DEFINE([HAVE_SYSINFO], [1]))
-AC_CHECK_HEADER([quadmath.h], AC_DEFINE([HAVE_QUADMATH], [1]))
+AC_CHECK_HEADER([sys/sysinfo.h],
+    AC_DEFINE([HAVE_SYSINFO], [1], [Define if sys/sysinfo.h is available]))
+AC_CHECK_HEADER([quadmath.h],
+    AC_DEFINE([HAVE_QUADMATH], [1], [Define if quadmath.h is available]))
 
 # Checks for typedefs, structures, and compiler characteristics.
 AC_C_INLINE
 AC_TYPE_SIZE_T
 
 # Checks for library functions
-AC_CHECK_FUNC([exp10], AC_DEFINE([HAVE_EXP10], [1]))
-AC_CHECK_FUNC([fmemopen], AC_DEFINE([HAVE_FMEMOPEN], [1]))
-AC_CHECK_FUNC([get_nprocs], AC_DEFINE([HAVE_GET_NPROCS], [1]))
-AC_CHECK_FUNC([aligned_alloc], AC_DEFINE([HAVE_ALIGNED_ALLOC], [1]))
+AC_CHECK_FUNC([exp10],
+    AC_DEFINE([HAVE_EXP10], [1], [Define if exp10 is available]))
+AC_CHECK_FUNC([fmemopen],
+    AC_DEFINE([HAVE_FMEMOPEN], [1], [Define if fmemopen is available]))
+AC_CHECK_FUNC([get_nprocs],
+    AC_DEFINE([HAVE_GET_NPROCS], [1], [Define if get_nprocs is available]))
+AC_CHECK_FUNC([aligned_alloc],
+    AC_DEFINE([HAVE_ALIGNED_ALLOC], [1],
+        [Define if aligned_alloc is available]))
 
 # Check for intrinsics
 AS_CASE([$host_cpu],
@@ -267,7 +275,8 @@ AS_CASE([$host_cpu],
               uint64x2_t b = vmvnq_u64 (a);
               (void) b;]])],
             [AC_MSG_RESULT([yes])
-            AC_DEFINE([HAVE_VMVNQ_U64], [1])],
+            AC_DEFINE([HAVE_VMVNQ_U64], [1],
+                [Define if vmvnq_u64 is available])],
             [AC_MSG_RESULT([no])])
     ],
     [loongarch64*],
@@ -279,7 +288,8 @@ AS_CASE([$host_cpu],
               __m128 r = __lsx_vfscaleb_s (x, e);
               return (int) r[0];]])],
             [AC_MSG_RESULT([yes])
-            AC_DEFINE([HAVE_LSX_VFSCALEB], [1])],
+            AC_DEFINE([HAVE_LSX_VFSCALEB], [1],
+                [Define if __lsx_vfscaleb_s is available])],
             [AC_MSG_RESULT([no])])
         AC_MSG_CHECKING([for __lasx_xvfscaleb_s intrinsic])
         AC_LINK_IFELSE([AC_LANG_PROGRAM(
@@ -288,7 +298,8 @@ AS_CASE([$host_cpu],
               __m256 r = __lasx_xvfscaleb_s (x, e);
               return (int) r[0];]])],
             [AC_MSG_RESULT([yes])
-            AC_DEFINE([HAVE_LASX_XVFSCALEB], [1])],
+            AC_DEFINE([HAVE_LASX_XVFSCALEB], [1],
+                [Define if __lasx_xvfscaleb_s is available])],
             [AC_MSG_RESULT([no])])
     ]
 )

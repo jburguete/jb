@@ -8621,8 +8621,12 @@ jbm_nxf32_trig (const svbool_t pg,      ///< predicate.
                 svint32_t *q)   ///< pointer to the quadrant (svint32_t).
 {
   const svfloat32_t t = svmul_n_f32_x (pg, x, M_2_PIf);
-  *q = jbm_nxf32_round (pg, t);
-  return svmls_n_f32_x (pg, x, svcvt_f32_s32_x (pg, *q), M_PI_2f);
+  const svfloat32_t rf = svrinta_f32_x (pg, t);
+  const svbool_t big = svcmpgt_n_f32 (pg, jbm_nxf32_abs (pg, rf), 0x1p22f);
+  const svfloat32_t r = svsel_f32 (big, svdup_n_f32 (0.f), rf);
+  *q = svcvt_s32_f32_z (svnot_b_z (pg, big), r);
+  svfloat32_t y = svmls_n_f32_x (pg, x, r, JBM_F32_PI_2_HI);
+  return svmls_n_f32_x (pg, y, r, JBM_F32_PI_2_LO);
 }
 
 /**
@@ -8697,7 +8701,7 @@ jbm_nxf32_sincos (const svbool_t pg,    ///< predicate.
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_nxf32_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf32_tanwc function
  * (svfloat32_t).
  *
  * \return function value (svfloat32_t).
@@ -8710,7 +8714,9 @@ jbm_nxf32_tan (const svbool_t pg,       ///< predicate.
   svint32_t q;
   y = jbm_nxf32_tanwc (pg, jbm_nxf32_trig (pg, x, &q));
   z = svdivr_n_f32_x (pg, y, -1.f);
-  return svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0), z, y);
+  y = svsel_f32 (svcmpne_n_s32 (pg, svand_n_s32_x (pg, q, 1), 0), z, y);
+  return svsel_f32 (svcmpeq_n_f32 (pg, jbm_nxf32_abs (pg, x), INFINITY),
+                    svdup_n_f32 (NAN), y);
 }
 
 /**
@@ -17531,6 +17537,26 @@ jbm_nxf64_sincoswc (const svbool_t pg,  ///< predicate.
 static inline svfloat64_t
 jbm_nxf64_trig (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x,    ///< svfloat64_t vector.
+                svint64_t *q)   ///< pointer to the quadrant (svint64_t).
+{
+  const svfloat64_t t = svmul_n_f64_x (pg, x, M_2_PI);
+  const svfloat64_t rf = svrinta_f64_x (pg, t);
+  const svbool_t big = svcmpgt_n_f64 (pg, jbm_nxf64_abs (pg, rf), 0x1p51);
+  const svfloat64_t r = svsel_f64 (big, svdup_n_f64 (0.), rf);
+  *q = svcvt_s64_f64_z (svnot_b_z (pg, big), r);
+  svfloat64_t y = svmls_n_f64_x (pg, x, r, JBM_F64_PI_2_HI);
+  return svmls_n_f64_x (pg, y, r, JBM_F64_PI_2_LO);
+}
+
+/**
+ * Function to calculate reduction to \f$2\,\pi\f$ in trigonometric functions
+ * (svfloat64_t).
+ *
+ * \return reduced vector (svfloat64_t).
+ */
+static inline svfloat64_t
+jbm_nxf64_trig (const svbool_t pg,      ///< predicate.
+                const svfloat64_t x,    ///< svfloat64_t vector.
                 svint64_t *q)   ///< pointer to quadrant (svint64_t).
 {
   const svfloat64_t t = svmul_n_f64_x (pg, x, M_2_PI);
@@ -17612,7 +17638,7 @@ jbm_nxf64_sincos (const svbool_t pg,    ///< predicate.
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_nxf64_sincos function
+ * Function to calculate the function tan(x) from jbm_nxf64_tanwc function
  * (svfloat64_t).
  *
  * \return function value (svfloat64_t).
@@ -17623,11 +17649,11 @@ jbm_nxf64_tan (const svbool_t pg,       ///< predicate.
 {
   svfloat64_t y, z;
   svint64_t q;
-  svbool_t m;
   y = jbm_nxf64_tanwc (pg, jbm_nxf64_trig (pg, x, &q));
   z = svdivr_n_f64_x (pg, y, -1.);
-  m = svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1), 0);
-  return svsel_f64 (m, y, z);
+  y = svsel_f64 (svcmpne_n_s64 (pg, svand_n_s64_x (pg, q, 1), 0), z, y);
+  return svsel_f64 (svcmpeq_n_f64 (pg, jbm_nxf64_abs (pg, x), INFINITY),
+                    svdup_n_f64 (NAN), y);
 }
 
 /**

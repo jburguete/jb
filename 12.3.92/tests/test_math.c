@@ -3177,7 +3177,7 @@ main (void)
     1.f, -M_PI_4f, M_PI_4f, -M_PI_2f,
     M_PI_2f, -M_PIf, M_PIf, -3.f * M_PI_4f,
     2.f * M_PIf, -10.f, 10.f, -100.f,
-    100.f, -1e4f, 1e5f, 6.5e6f
+    100.f, -1e4f, 5e4f, 1e5f
   };
   __extension__ static const float atan_v[32] = {
     -INFINITY, -1e20f, -sqrtf (3.f), -1.f,

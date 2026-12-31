@@ -21625,8 +21625,8 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
 ///< vfloat64m1_t vector of right limits of the solution intervals.
                                const size_t vl) ///< array size.
 {
-  const float v13 = 1. / 3.;
-  const float v2pi3 = 2. * M_PI / 3.;
+  const double v13 = 1. / 3.;
+  const double v2pi3 = 2. * M_PI / 3.;
   const vfloat64m1_t a3 = __riscv_vfmul_vf_f64m1 (a, v13, vl);
   const vfloat64m1_t a3_2 = jbm_nxf64_sqr (a3, vl);
   const vfloat64m1_t k1
@@ -21644,17 +21644,14 @@ jbm_nxf64_solve_cubic_reduced (const vfloat64m1_t a,
   vfloat64m1_t l1
     = __riscv_vfsqrt_v_f64m1 (__riscv_vfmax_vf_f64m1
                               (jbm_nxf64_opposite (k1, vl), 0., vl), vl);
-  vfloat64m1_t ratio = __riscv_vfdiv_vv_f64m1 (k0,
-                                               __riscv_vfmul_vv_f64m1 (l1,
-                                                                       jbm_nxf64_sqr
-                                                                       (l1, vl),
-                                                                       vl), vl);
+  vfloat64m1_t ratio
+    = __riscv_vfdiv_vv_f64m1
+    (k0, __riscv_vfmul_vv_f64m1 (l1, jbm_nxf64_sqr (l1, vl), vl), vl);
   ratio
     = __riscv_vfmax_vf_f64m1 (__riscv_vfmin_vf_f64m1 (ratio, 1., vl), -1., vl);
   const vfloat64m1_t l0
     = __riscv_vfmul_vf_f64m1 (jbm_nxf64_acos (ratio, vl), v13, vl);
   l1 = jbm_nxf64_dbl (l1, vl);
-
   const vfloat64m1_t r0
     = __riscv_vfsub_vv_f64m1 (__riscv_vfmul_vv_f64m1
                               (l1, jbm_nxf64_cos (l0, vl), vl), a3, vl);
