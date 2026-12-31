@@ -8751,9 +8751,8 @@ jbm_nxf32_atan (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   svfloat32_t f, ax;
-  svbool_t m;
   ax = jbm_nxf32_abs (pg, x);
-  m = svcmpgt_n_f32 (pg, ax, 1.f);
+  const svbool_t m = svcmpgt_n_f32 (pg, ax, 1.f);
   ax = svsel_f32 (m, jbm_nxf32_reciprocal (pg, ax), ax);
   f = jbm_nxf32_atanwc (pg, ax);
   f = svsel_f32 (m, svsub_f32_x (pg, svdup_n_f32 (M_PI_2f), f), f);
@@ -17657,12 +17656,11 @@ jbm_nxf64_atan (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   svfloat64_t f, ax;
-  svbool_t m;
   ax = jbm_nxf64_abs (pg, x);
-  m = svcmpgt_n_f64 (pg, ax, 1.);
-  ax = svsel_f64 (m, ax, jbm_nxf64_reciprocal (pg, ax));
+  const svbool_t m = svcmpgt_n_f64 (pg, ax, 1.);
+  ax = svsel_f64 (m, jbm_nxf64_reciprocal (pg, ax), ax);
   f = jbm_nxf64_atanwc (pg, ax);
-  f = svsel_f64 (m, f, svsub_f64_x (pg, svdup_n_f64 (M_PI_2), f));
+  f = svsel_f64 (m, svsub_f64_x (pg, svdup_n_f64 (M_PI_2), f), f);
   return jbm_nxf64_copysign (f, x);
 }
 
