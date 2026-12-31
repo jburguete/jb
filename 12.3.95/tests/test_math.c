@@ -63,7 +63,7 @@
 #define TOL_MOD_f32 p[2]
 #define TOL_MOD_f64 pd[2]
 #define TOL_TRIG_f32 p[11]
-#define TOL_TRIG_f64 pd[7]
+#define TOL_TRIG_f64 pd[11]
 #else
 #define TOL_MOD_f32 TOL_BASE_f32
 #define TOL_MOD_f64 TOL_BASE_f64
@@ -163,7 +163,7 @@ extern void jbm_dummy_##sfx (void)
     } \
   while (0)
 
-#if HAVE_QUADMATH && defined (__SIZEOF_FLOAT128__)
+#if HAVE_QUADMATH && defined (__SIZEOF_FLOAT128__) && JBM_PRECISION > 5
 typedef __float128 REF_T;
 #define REF_LIT(x)   JBM_F128 (x)
 #define REF_FABS     fabsq

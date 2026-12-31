@@ -8987,11 +8987,10 @@ jbm_nxf32_erf (const svbool_t pg,       ///< predicate.
                const svfloat32_t x)     ///< svfloat32_t vector.
 {
   const svfloat32_t ax = jbm_nxf32_abs (pg, x);
-  const svfloat32_t u = svdup_n_f32 (1.f);
-  return
-    svsel_f32 (svcmplt_f32 (pg, ax, u), jbm_nxf32_erfwc (pg, x),
-               svmul_f32_x (pg, svdiv_f32_x (pg, x, ax),
-                            svsub_f32_x (pg, u, jbm_nxf32_erfcwc (pg, ax))));
+  const svfloat32_t y_gt
+    = jbm_nxf32_copysign (pg, svsubr_n_f32_x (pg, jbm_nxf32_erfcwc (pg, ax),
+                                              1.f), x);
+  return svsel_f32 (svcmpgt_n_f32 (pg, ax, 1.f), y_gt, jbm_nxf32_erfwc (pg, x));
 }
 
 /**
@@ -9005,15 +9004,11 @@ jbm_nxf32_erfc (const svbool_t pg,      ///< predicate.
                 const svfloat32_t x)    ///< svfloat32_t vector.
 {
   const svfloat32_t ax = jbm_nxf32_abs (pg, x);
-  const svfloat32_t u = svdup_n_f32 (1.f);
-  return
-    svsel_f32 (svcmplt_f32 (pg, ax, u),
-               svsub_f32_x (pg, u, jbm_nxf32_erfwc (pg, x)),
-               svsub_f32_x (pg, u,
-                            svmul_f32_x (pg, svdiv_f32_x (pg, x, ax),
-                                         svsub_f32_x (pg, u,
-                                                      jbm_nxf32_erfcwc (pg,
-                                                                        ax)))));
+  const svfloat32_t yc = jbm_nxf32_erfcwc (pg, ax);
+  const svfloat32_t y_gt = svsel_f32 (svcmplt_n_f32 (pg, x, 0.f),
+                                      svsubr_n_f32_x (pg, yc, 2.f), yc);
+  return svsel_f32 (svcmpgt_n_f32 (pg, ax, 1.f), y_gt,
+                    svsubr_n_f32_x (pg, jbm_nxf32_erfwc (pg, x), 1.f));
 }
 
 /**
@@ -17893,8 +17888,8 @@ jbm_nxf64_erfcwc (const svbool_t pg,    ///< predicate.
 }
 
 /**
- * Function to calculate the well-conditioned function erfc(x) for
- * \f$x\in[1,\infty]\f$ (svfloat64_t).
+ * Function to calculate the function erf(x) using jbm_nxf64_erfwc and
+ * jbm_nxf64_erfcwc (svfloat64_t).
  *
  * \return function value (svfloat64_t).
  */
@@ -17903,16 +17898,14 @@ jbm_nxf64_erf (const svbool_t pg,       ///< predicate.
                const svfloat64_t x)     ///< svfloat64_t vector.
 {
   const svfloat64_t ax = jbm_nxf64_abs (pg, x);
-  const svfloat64_t u = svdup_n_f64 (1.);
-  const svfloat64_t f = svmul_f64_x (pg,
-                                     svdiv_f64_x (pg, x, ax),
-                                     svsub_f64_x (pg, u,
-                                                  jbm_nxf64_erfcwc (pg, ax)));
-  return svsel_f64 (svcmplt_f64 (pg, ax, u), jbm_nxf64_erfwc (pg, x), f);
+  const svfloat64_t y_gt
+    = jbm_nxf64_copysign (pg, svsubr_n_f64_x (pg, jbm_nxf64_erfcwc (pg, ax),
+                                              1.), x);
+  return svsel_f64 (svcmpgt_n_f64 (pg, ax, 1.), y_gt, jbm_nxf64_erfwc (pg, x));
 }
 
 /**
- * Function to calculate the function erf(x) using jbm_nxf64_erfwc and
+ * Function to calculate the function erfc(x) using jbm_nxf64_erfwc and
  * jbm_nxf64_erfcwc (svfloat64_t).
  *
  * \return function value (svfloat64_t).
@@ -17922,15 +17915,11 @@ jbm_nxf64_erfc (const svbool_t pg,      ///< predicate.
                 const svfloat64_t x)    ///< svfloat64_t vector.
 {
   const svfloat64_t ax = jbm_nxf64_abs (pg, x);
-  const svfloat64_t u = svdup_n_f64 (1.);
-  return
-    svsel_f64 (svcmplt_f64 (pg, ax, u),
-               svsub_f64_x (pg, u, jbm_nxf64_erfwc (pg, x)),
-               svsub_f64_x (pg, u,
-                            svmul_f64_x (pg, svdiv_f64_x (pg, x, ax),
-                                         svsub_f64_x (pg, u,
-                                                      jbm_nxf64_erfcwc (pg,
-                                                                        ax)))));
+  const svfloat64_t yc = jbm_nxf64_erfcwc (pg, ax);
+  const svfloat64_t y_gt = svsel_f64 (svcmplt_n_f64 (pg, x, 0.),
+                                      svsubr_n_f64_x (pg, yc, 2.), yc);
+  return svsel_f64 (svcmpgt_n_f64 (pg, ax, 1.), y_gt,
+                    svsubr_n_f64_x (pg, jbm_nxf64_erfwc (pg, x), 1.));
 }
 
 /**
