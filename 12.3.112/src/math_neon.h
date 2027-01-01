@@ -8120,7 +8120,7 @@ jbm_4xf32_solve_cubic_reduced (const float32x4_t a,
   const float32x4_t a3_2 = jbm_4xf32_sqr (a3);
   const float32x4_t k1 = vsubq_f32 (vmulq_n_f32 (b, 1.f / 3.f), a3_2);
   const float32x4_t k0
-    = vsubq_f32 (vmulq_n_f32 (vfmsq_f32 (vnegq_f32 (c), b, a3), 0.5f),
+    = vsubq_f32 (vmulq_n_f32 (vfmaq_f32 (vnegq_f32 (c), b, a3), 0.5f),
                  vmulq_f32 (a3, a3_2));
   const float32x4_t k2 = vfmaq_f32 (vmulq_f32 (k0, k0), k1, jbm_4xf32_sqr (k1));
   const uint32x4_t m_trig = vcltq_f32 (k2, v0);
@@ -16032,7 +16032,7 @@ jbm_2xf64_solve_cubic_reduced (const float64x2_t a,
   const float64x2_t a3_2 = jbm_2xf64_sqr (a3);
   const float64x2_t k1 = vsubq_f64 (vmulq_n_f64 (b, 1. / 3.), a3_2);
   const float64x2_t k0
-    = vsubq_f64 (vmulq_n_f64 (vfmsq_f64 (vnegq_f64 (c), b, a3), 0.5),
+    = vsubq_f64 (vmulq_n_f64 (vfmaq_f64 (vnegq_f64 (c), b, a3), 0.5),
                  vmulq_f64 (a3, a3_2));
   const float64x2_t k2 = vfmaq_f64 (vmulq_f64 (k0, k0), k1, jbm_2xf64_sqr (k1));
   const uint64x2_t m_trig = vcltq_f64 (k2, v0);
