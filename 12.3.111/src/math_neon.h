@@ -15803,7 +15803,6 @@ jbm_2xf64_erfc (const float64x2_t x)    ///< float64x2_t vector.
   const float64x2_t ax = jbm_2xf64_abs (x);
   const float64x2_t u = vdupq_n_f64 (1.);
   const float64x2_t yc = jbm_2xf64_erfcwc (ax);
-  const float64x2_t y_gt
   return vbslq_f64 (vcgtq_f64 (ax, u),
                     vbslq_f64 (vcltq_f64 (x, vdupq_n_f64 (0.)),
                                vsubq_f64 (vdupq_n_f64 (2.), yc), yc),
