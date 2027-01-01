@@ -9567,8 +9567,8 @@ jbm_nxf32_integral (const svbool_t pg,  ///< predicate.
                     const svfloat32_t x2)
                     ///< right limit of the interval.
 {
-  const svfloat32 x = svmul_n_f32_x (pg, svadd_f32_x (pg, x2, x1), 0.5f);
-  const svfloat32 dx = svmul_n_f32_x (pg, svsub_f32_x (pg, x2, x1), 0.5f);
+  const svfloat32_t x = svmul_n_f32_x (pg, svadd_f32_x (pg, x2, x1), 0.5f);
+  const svfloat32_t dx = svmul_n_f32_x (pg, svsub_f32_x (pg, x2, x1), 0.5f);
   svfloat32_t k = svmul_n_f32_x (pg, f (pg, x), JBM_INTEGRAL_GAUSS_A_F32[0]);
 #if JBM_INTEGRAL_GAUSS_N > 1
   svfloat32_t k2, f1, f2;
@@ -18466,8 +18466,8 @@ jbm_nxf64_integral (const svbool_t pg,  ///< predicate.
                     const svfloat64_t x2)
                     ///< right limit of the interval.
 {
-  const svfloat64 x = svmul_n_f64_x (pg, svadd_f64_x (pg, x2, x1), 0.5);
-  const svfloat64 dx = svmul_n_f64_x (pg, svsub_f64_x (pg, x2, x1), 0.5);
+  const svfloat64_t x = svmul_n_f64_x (pg, svadd_f64_x (pg, x2, x1), 0.5);
+  const svfloat64_t dx = svmul_n_f64_x (pg, svsub_f64_x (pg, x2, x1), 0.5);
   svfloat64_t k = svmul_n_f64_x (pg, f (pg, x), JBM_INTEGRAL_GAUSS_A_F64[0]);
 #if JBM_INTEGRAL_GAUSS_N > 1
   svfloat64_t k2, f1, f2;
