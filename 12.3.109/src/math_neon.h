@@ -7681,10 +7681,12 @@ static inline float32x4_t
 jbm_4xf32_atan2 (const float32x4_t y,   ///< float32x4_t y component.
                  const float32x4_t x)   ///< float32x4_t x component.
 {
-  float32x4_t f, g;
-  f = jbm_4xf32_atan (vdivq_f32 (y, x));
-  g = vaddq_f32 (f, jbm_4xf32_copysign (vdupq_n_f32 (M_PIf), y));
-  return vbslq_f32 (vcltq_f32 (x, vdupq_n_f32 (0.f)), g, f);
+  const uint32x4_t sx
+    = vreinterpretq_u32_s32 (vshrq_n_s32 (vreinterpretq_s32_f32 (x), 31));
+  const float32x4_t f = jbm_4xf32_atan (vdivq_f32 (y, x));
+  const float32x4_t g
+    = vaddq_f32 (f, jbm_4xf32_copysign (vdupq_n_f32 (M_PIf), y));
+  return vbslq_f32 (sx, g, f);
 }
 
 /**
@@ -15585,16 +15587,18 @@ jbm_2xf64_atan (const float64x2_t x)    ///< double number.
  * Function to calculate the function atan2(y,x) using the jbm_2xf64_atan
  * function (float64x2_t).
  *
- * \return function value (float64x2_t in [-pi,pi]).
+ * \return function value (in [-pi,pi]) (float64x2_t).
  */
 static inline float64x2_t
 jbm_2xf64_atan2 (const float64x2_t y,   ///< float64x2_t y component.
                  const float64x2_t x)   ///< float64x2_t x component.
 {
-  float64x2_t f, g;
-  f = jbm_2xf64_atan (vdivq_f64 (y, x));
-  g = vaddq_f64 (f, jbm_2xf64_copysign (vdupq_n_f64 (M_PI), y));
-  return vbslq_f64 (vcltq_f64 (x, vdupq_n_f64 (0.)), g, f);
+  const uint64x2_t sx
+    = vreinterpretq_u64_s64 (vshrq_n_s64 (vreinterpretq_s64_f64 (x), 63));
+  const float64x2_t f = jbm_2xf64_atan (vdivq_f64 (y, x));
+  const float64x2_t g
+    = vaddq_f64 (f, jbm_2xf64_copysign (vdupq_n_f64 (M_PI), y));
+  return vbslq_f64 (sx, g, f);
 }
 
 /**
