@@ -16276,7 +16276,7 @@ jbm_2xf64_flux_limiter_monotonized_central (const float64x2_t d1,
     = vmulq_f64 (vdupq_n_f64 (0.5), vaddq_f64 (r, vdupq_n_f64 (1.)));
   rm = vbslq_f64 (vcltq_f64 (r, vdupq_n_f64 (3.)), rm, vdupq_n_f64 (2.));
   rm = vbslq_f64 (vcltq_f64 (r, vdupq_n_f64 (1. / 3.)),
-                  jbm_4xf64_dbl (r), rm);
+                  jbm_2xf64_dbl (r), rm);
   return vbslq_f64 (vcgtq_f64 (vmulq_f64 (d1, d2), vdupq_n_f64 (DBL_EPSILON)),
                     rm, vdupq_n_f64 (0.));
 }
