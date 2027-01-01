@@ -271,41 +271,40 @@ for (i = 0, j = n >> (2 + 8 / sizeof (type)); j > 0; --j) \
     xr[i] = op (x1[i], x2, x3[i]);
 
 ///> macro to automatize operations on three arrays.
-#define JBM_ARRAY_OP3(xr, x1, x2, x3, n, type, load512, load256, load128, \
-                      store512, store256, store128, op512, op256, op128, op) \
+#define JBM_ARRAY_OP3(xr, x1, x2, x3, n, type, load128, store128, op128, op) \
   unsigned int i, j; \
   for (i = 0, j = n >> (2 + 8 / sizeof (type)); j > 0; --j) \
     { \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
     } \
   if ((n - i) >> (1 + 8 / sizeof (type))) \
     { \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
     } \
   if ((n - i) >> (8 / sizeof (type))) \
     { \
-      store128 (xr + i, op128 (load128 (x1 + i), load128 (x2 + i), \
-                               load128 (x3 + i))); \
+      store128 (xr + i, op128 (load128 (x3 + i), load128 (x1 + i), \
+                               load128 (x2 + i))); \
       i += 16 / sizeof (type); \
     } \
   for (; i < n; ++i) \
-    xr[i] = op (x1[i], x2[i], x3[i]);
+    xr[i] = op (x3[i], x1[i], x2[i]);
 
 ///> macro to automatize reduction operations on arrays.
 #define JBM_ARRAY_REDUCE_OP(x, n, type128, type, load128, op128, op, \
@@ -8516,6 +8515,21 @@ jbm_2xf64_sqr (const float64x2_t x)     ///< float64x2_t vector.
 }
 
 /**
+ * Function to calculate the sign of a float64x2_t vector.
+ *
+ * \return sign vector (float64x2_t).
+ */
+static inline float64x2_t
+jbm_2xf64_sign (const float64x2_t x)    ///< float64x2_t vector.
+{
+  JBM2xF64 y;
+  y.x = x;
+  y.i = vandq_u64 (y.i, JBM_2xF64_BITS_SIGN);
+  y.i = vorrq_u64 (y.i, JBM_2xF64_BITS_1);
+  return y.x;
+}
+
+/**
  * Function to calculate the absolute value of a float64x2_t vector.
  *
  * \return absolute value vector.
@@ -15618,7 +15632,7 @@ jbm_2xf64_sinh (const float64x2_t x)    ///< float64x2_t number.
   const float64x2_t f = jbm_2xf64_expm1wc (ax);
   const float64x2_t h = jbm_2xf64_exp (vsubq_f64 (ax, vdupq_n_f64 (M_LN2)));
   return
-    jbm_4xf64_copysign
+    jbm_2xf64_copysign
     (vbslq_f64 (vcltq_f64 (ax, vdupq_n_f64 (0.5 * M_LN2)),
                 vmulq_n_f64 (vaddq_f64 (f,
                                         vdivq_f64 (f,
