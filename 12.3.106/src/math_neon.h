@@ -683,16 +683,15 @@ jbm_4xf32_hypot (const float32x4_t x,   ///< 1st float32x4_t vector.
                  const float32x4_t y)   ///< 2nd float32x4_t vector.
 {
   const float32x4_t vinf = vdupq_n_f32 (INFINITY);
-  const float32x4_t vnan = vaddq_f32 (ax, ay);
   const float32x4_t ax = jbm_4xf32_abs (x);
   const float32x4_t ay = jbm_4xf32_abs (y);
+  const float32x4_t vnan = vaddq_f32 (ax, ay);
   const float32x4_t a = vmaxq_f32 (ax, ay);
   const float32x4_t b = vminq_f32 (ax, ay);
   const float32x4_t t
     = vreinterpretq_f32_u32 (vbicq_u32 (vreinterpretq_u32_f32 (vdivq_f32 (b,
                                                                           a)),
                                         vceqq_f32 (a, vdupq_n_f32 (0.f))));
-
   return
     vbslq_f32
     (vorrq_u32 (vceqq_f32 (ax, vinf), vceqq_f32 (ay, vinf)), vinf,
@@ -7384,6 +7383,63 @@ jbm_4xf32_log10 (const float32x4_t x)   ///< float32x4_t vector.
 }
 
 /**
+ * Function to calculate the function log2(1+x) from jbm_4xf32_log2wc and
+ * jbm_4xf32_frexp (float32x4_t).
+ *
+ * \return function value (float32x4_t).
+ */
+static inline float32x4_t
+jbm_4xf32_log2p1 (const float32x4_t x)  ///< float32x4_t vector.
+{
+  const float32x4_t v0 = vdupq_n_f32 (0.f);
+  const float32x4_t v1 = vdupq_n_f32 (1.f);
+  const uint32x4_t m_wc
+    = vandq_u32 (vcgeq_f32 (x, vdupq_n_f32 (M_SQRT1_2f - 1.f)),
+                 vcleq_f32 (x, vdupq_n_f32 (M_SQRT2f - 1.f)));
+  const uint32x4_t m_ltm1 = vcltq_f32 (x, vdupq_n_f32 (-1.f));
+  const uint32x4_t m_eqm1 = vceqq_f32 (x, vdupq_n_f32 (-1.f));
+  const uint32x4_t m_inf = vceqq_f32 (x, vdupq_n_f32 (INFINITY));
+  const uint32x4_t m_big = vcgtq_f32 (x, vdupq_n_f32 (0x1p24f));
+  const float32x4_t u = vbslq_f32 (m_big, x, vaddq_f32 (v1, x));
+  int32x4_t e;
+  float32x4_t y = jbm_4xf32_frexp (u, &e);
+  const uint32x4_t m_adj = vcltq_f32 (y, vdupq_n_f32 (M_SQRT1_2f));
+  y = vbslq_f32 (m_adj, vaddq_f32 (y, y), y);
+  e = vbslq_s32 (m_adj, vsubq_s32 (e, vdupq_n_s32 (1)), e);
+  const float32x4_t arg = vbslq_f32 (m_wc, x, vsubq_f32 (y, v1));
+  const float32x4_t ef = vbslq_f32 (m_wc, v0, vcvtq_f32_s32 (e));
+  float32x4_t res = vaddq_f32 (jbm_4xf32_log2wc (arg), ef);
+  res = vbslq_f32 (m_inf, vdupq_n_f32 (INFINITY), res);
+  res = vbslq_f32 (m_eqm1, vdupq_n_f32 (-INFINITY), res);
+  return
+    vreinterpretq_f32_u32 (vorrq_u32 (vreinterpretq_u32_f32 (res), m_ltm1));
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_4xf32_log2p1
+ * (float32x4_t).
+ *
+ * \return function value (float32x4_t).
+ */
+static inline float32x4_t
+jbm_4xf32_log1p (const float32x4_t x)   ///< float32x4_t vector.
+{
+  return vmulq_n_f32 (jbm_4xf32_log2p1 (x), M_LN2f);
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_4xf32_log2p1
+ * (float32x4_t).
+ *
+ * \return function value (float32x4_t).
+ */
+static inline float32x4_t
+jbm_4xf32_log10p1 (const float32x4_t x) ///< float32x4_t vector.
+{
+  return vmulq_n_f32 (jbm_4xf32_log2p1 (x), JBM_LOG10_2f);
+}
+
+/**
  * Function to calculate the function x^e with e an integer number
  * (float32x4_t).
  *
@@ -8527,9 +8583,9 @@ jbm_2xf64_hypot (const float64x2_t x,   ///< 1st float64x2_t vector.
                  const float64x2_t y)   ///< 2nd float64x2_t vector.
 {
   const float64x2_t vinf = vdupq_n_f64 (INFINITY);
-  const float64x2_t vnan = vaddq_f64 (ax, ay);
   const float64x2_t ax = jbm_2xf64_abs (x);
   const float64x2_t ay = jbm_2xf64_abs (y);
+  const float64x2_t vnan = vaddq_f64 (ax, ay);
   const float64x2_t a = vmaxq_f64 (ax, ay);
   const float64x2_t b = vminq_f64 (ax, ay);
   const float64x2_t t
@@ -15215,6 +15271,63 @@ static inline float64x2_t
 jbm_2xf64_log10 (const float64x2_t x)   ///< float64x2_t vector.
 {
   return vmulq_f64 (jbm_2xf64_log2 (x), vdupq_n_f64 (JBM_LOG10_2));
+}
+
+/**
+ * Function to calculate the function log2(1+x) from jbm_2xf64_log2wc and
+ * jbm_2xf64_frexp (float64x2_t).
+ *
+ * \return function value (float64x2_t).
+ */
+static inline float64x2_t
+jbm_2xf64_log2p1 (const float64x2_t x)  ///< float64x2_t vector.
+{
+  const float64x2_t v0 = vdupq_n_f64 (0.);
+  const float64x2_t v1 = vdupq_n_f64 (1.);
+  const uint64x2_t m_wc
+    = vandq_u64 (vcgeq_f64 (x, vdupq_n_f64 (M_SQRT1_2 - 1.)),
+                 vcleq_f64 (x, vdupq_n_f64 (M_SQRT2 - 1.)));
+  const uint64x2_t m_ltm1 = vcltq_f64 (x, vdupq_n_f64 (-1.));
+  const uint64x2_t m_eqm1 = vceqq_f64 (x, vdupq_n_f64 (-1.));
+  const uint64x2_t m_inf = vceqq_f64 (x, vdupq_n_f64 (INFINITY));
+  const uint64x2_t m_big = vcgtq_f64 (x, vdupq_n_f64 (0x1p53));
+  const float64x2_t u = vbslq_f64 (m_big, x, vaddq_f64 (v1, x));
+  int64x2_t e;
+  float64x2_t y = jbm_2xf64_frexp (u, &e);
+  const uint64x2_t m_adj = vcltq_f64 (y, vdupq_n_f64 (M_SQRT1_2));
+  y = vbslq_f64 (m_adj, vaddq_f64 (y, y), y);
+  e = vbslq_s64 (m_adj, vsubq_s64 (e, vdupq_n_s64 (1)), e);
+  const float64x2_t arg = vbslq_f64 (m_wc, x, vsubq_f64 (y, v1));
+  const float64x2_t ef = vbslq_f64 (m_wc, v0, vcvtq_f64_s64 (e));
+  float64x2_t res = vaddq_f64 (jbm_2xf64_log2wc (arg), ef);
+  res = vbslq_f64 (m_inf, vdupq_n_f64 (INFINITY), res);
+  res = vbslq_f64 (m_eqm1, vdupq_n_f64 (-INFINITY), res);
+  return
+    vreinterpretq_f64_u64 (vorrq_u64 (vreinterpretq_u64_f64 (res), m_ltm1));
+}
+
+/**
+ * Function to calculate the function log(1+x) from jbm_2xf64_log2p1
+ * (float64x2_t).
+ *
+ * \return function value (float64x2_t).
+ */
+static inline float64x2_t
+jbm_2xf64_log1p (const float64x2_t x)   ///< float64x2_t vector.
+{
+  return vmulq_n_f64 (jbm_2xf64_log2p1 (x), M_LN2);
+}
+
+/**
+ * Function to calculate the function log10(1+x) from jbm_2xf64_log2p1
+ * (float64x2_t).
+ *
+ * \return function value (float64x2_t).
+ */
+static inline float64x2_t
+jbm_2xf64_log10p1 (const float64x2_t x) ///< float64x2_t vector.
+{
+  return vmulq_n_f64 (jbm_2xf64_log2p1 (x), JBM_LOG10_2);
 }
 
 /**
