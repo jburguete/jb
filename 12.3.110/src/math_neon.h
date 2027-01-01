@@ -7888,13 +7888,13 @@ jbm_4xf32_erf (const float32x4_t x)     ///< float32x4_t vector.
 static inline float32x4_t
 jbm_4xf32_erfc (const float32x4_t x)    ///< float32x4_t vector.
 {
-  float32x4_t ax, u, f;
-  ax = jbm_4xf32_abs (x);
-  u = vdupq_n_f32 (1.f);
-  f = vsubq_f32 (u, vmulq_f32 (vdivq_f32 (x, ax),
-                               vsubq_f32 (u, jbm_4xf32_erfcwc (ax))));
-  return vbslq_f32 (vcltq_f32 (ax, u), vsubq_f32 (u, jbm_4xf32_erfwc (x)), f);
-
+  const float32x4_t ax = jbm_4xf32_abs (x);
+  const float32x4_t u = vdupq_n_f32 (1.f);
+  const float32x4_t yc = jbm_4xf32_erfcwc (ax);
+  return vbslq_f32 (vcgtq_f32 (ax, u),
+                    vbslq_f32 (vcltq_f32 (x, vdupq_n_f32 (0.f)),
+                               vsubq_f32 (vdupq_n_f32 (2.f), yc), yc),
+                    vsubq_f32 (u, jbm_4xf32_erfwc (x)));
 }
 
 /**
@@ -15800,13 +15800,14 @@ jbm_2xf64_erf (const float64x2_t x)     ///< float64x2_t vector.
 static inline float64x2_t
 jbm_2xf64_erfc (const float64x2_t x)    ///< float64x2_t vector.
 {
-  float64x2_t ax, u, f;
-  ax = jbm_2xf64_abs (x);
-  u = vdupq_n_f64 (1.);
-  f = vsubq_f64 (u, vmulq_f64 (vdivq_f64 (x, ax),
-                               vsubq_f64 (u, jbm_2xf64_erfcwc (ax))));
-  return vbslq_f64 (vcltq_f64 (ax, u), vsubq_f64 (u, jbm_2xf64_erfwc (x)), f);
-
+  const float64x2_t ax = jbm_2xf64_abs (x);
+  const float64x2_t u = vdupq_n_f64 (1.);
+  const float64x2_t yc = jbm_2xf64_erfcwc (ax);
+  const float64x2_t y_gt
+  return vbslq_f64 (vcgtq_f64 (ax, u),
+                    vbslq_f64 (vcltq_f64 (x, vdupq_n_f64 (0.)),
+                               vsubq_f64 (vdupq_n_f64 (2.), yc), yc),
+                    vsubq_f64 (u, jbm_2xf64_erfwc (x)));
 }
 
 /**
