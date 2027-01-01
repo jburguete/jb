@@ -7524,12 +7524,14 @@ jbm_4xf32_sincoswc (const float32x4_t x,
  */
 static inline float32x4_t
 jbm_4xf32_trig (const float32x4_t x,    ///< float32x4_t vector.
-                int32x4_t *q)   ///< quadrant (float32x4_ti).
+                int32x4_t *q)   ///< quadrant (int32x4_t).
 {
-  float32x4_t y;
-  y = vrndnq_f32 (vmulq_n_f32 (x, M_2_PIf));
-  *q = vcvtq_s32_f32 (y);
-  return vfmsq_f32 (x, y, vdupq_n_f32 (M_PI_2f));
+  const float32x4_t rf = vrndnq_f32 (vmulq_n_f32 (x, M_2_PIf));
+  const uint32x4_t big = vcgtq_f32 (jbm_4xf32_abs (rf), vdupq_n_f32 (0x1p22f));
+  const float32x4_t r = vbslq_f32 (big, vdupq_n_f32 (0.f), rf);
+  *q = vcvtq_s32_f32 (r);
+  const float32x4_t y = vfmsq_n_f32 (x, r, JBM_F32_PI_2_HI);
+  return vfmsq_n_f32 (y, r, JBM_F32_PI_2_LO);
 }
 
 /**
@@ -7618,7 +7620,7 @@ jbm_4xf32_sincos (const float32x4_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_4xf32_sincos function
+ * Function to calculate the function tan(x) from jbm_4xf32_tanwc function
  * (float32x4_t).
  *
  * \return function value (float32x4_t).
@@ -7630,8 +7632,10 @@ jbm_4xf32_tan (const float32x4_t x)     ///< float32x4_t vector.
   float32x4_t y;
   int32x4_t q;
   y = jbm_4xf32_tanwc (jbm_4xf32_trig (x, &q));
-  return vbslq_f32 (vceqq_s32 (vandq_s32 (q, v1), v1),
-                    vdivq_f32 (vdupq_n_f32 (-1.f), y), y);
+  y = vbslq_f32 (vceqq_s32 (vandq_s32 (q, v1), v1),
+                 vdivq_f32 (vdupq_n_f32 (-1.f), y), y);
+  return vbslq_f32 (vceqq_f32 (jbm_4xf32_abs (x), vdupq_n_f32 (INFINITY)),
+                    vsubq_f32 (x, x), y);
 }
 
 /**
@@ -15430,12 +15434,14 @@ jbm_2xf64_sincoswc (const float64x2_t x,
  */
 static inline float64x2_t
 jbm_2xf64_trig (const float64x2_t x,    ///< float64x2_t vector.
-                int64x2_t *q)   ///< quadrant (float64x2_ti).
+                int64x2_t *q)   ///< quadrant (int64x2_t).
 {
-  float64x2_t y;
-  y = vrndnq_f64 (vmulq_n_f64 (x, M_2_PI));
-  *q = vcvtq_s64_f64 (y);
-  return vfmsq_f64 (x, y, vdupq_n_f64 (M_PI_2));
+  const float64x2_t rf = vrndnq_f64 (vmulq_n_f64 (x, M_2_PI));
+  const uint64x2_t big = vcgtq_f64 (jbm_2xf64_abs (rf), vdupq_n_f64 (0x1p51));
+  const float64x2_t r = vbslq_f64 (big, vdupq_n_f64 (0.), rf);
+  *q = vcvtq_s64_f64 (r);
+  const float64x2_t y = vfmsq_n_f64 (x, r, JBM_F64_PI_2_HI);
+  return vfmsq_n_f64 (y, r, JBM_F64_PI_2_LO);
 }
 
 /**
@@ -15524,7 +15530,7 @@ jbm_2xf64_sincos (const float64x2_t x,
 }
 
 /**
- * Function to calculate the function tan(x) from jbm_2xf64_tanwc approximation
+ * Function to calculate the function tan(x) from jbm_2xf64_tanwc function
  * (float64x2_t).
  *
  * \return function value (float64x2_t).
@@ -15536,8 +15542,10 @@ jbm_2xf64_tan (const float64x2_t x)     ///< float64x2_t vector.
   float64x2_t y;
   int64x2_t q;
   y = jbm_2xf64_tanwc (jbm_2xf64_trig (x, &q));
-  return vbslq_f64 (vceqq_s64 (vandq_s64 (q, v1), v1),
-                    vdivq_f64 (vdupq_n_f64 (-1.), y), y);
+  y = vbslq_f64 (vceqq_s64 (vandq_s64 (q, v1), v1),
+                 vdivq_f64 (vdupq_n_f64 (-1.), y), y);
+  return vbslq_f64 (vceqq_f64 (jbm_2xf64_abs (x), vdupq_n_f64 (INFINITY)),
+                    vsubq_f64 (x, x), y);
 }
 
 /**
