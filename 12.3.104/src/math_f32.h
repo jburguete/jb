@@ -4907,15 +4907,12 @@ jbm_f32_integral (float (*f) (float),
                   const float x1,       ///< left limit of the interval.
                   const float x2)       ///< right limit of the interval.
 {
-  float k, x, dx;
+  const float dx = 0.5f * (x2 - x1);
+  const float x = 0.5f * (x1 + x2);
+  float k = JBM_INTEGRAL_GAUSS_A_F32[0] * f (x);
 #if JBM_INTEGRAL_GAUSS_N > 1
   float k2;
   unsigned int i;
-#endif
-  dx = 0.5f * (x2 - x1);
-  x = 0.5f * (x1 + x2);
-  k = JBM_INTEGRAL_GAUSS_A_F32[0] * f (x);
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = JBM_INTEGRAL_GAUSS_B_F32[i] * dx;

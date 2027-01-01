@@ -8372,17 +8372,14 @@ jbm_8xf32_integral (__m256 (*f) (__m256),
                     const __m256 x1,    ///< left limit of the interval.
                     const __m256 x2)    ///< right limit of the interval.
 {
-  __m256 k, x, dx, h;
+  const __m256 h = _mm256_set1_ps (0.5f);
+  const __m256 dx = _mm256_mul_ps (h, _mm256_sub_ps (x2, x1));
+  const __m256 x = _mm256_mul_ps (h, _mm256_add_ps (x2, x1));
+  __m256 k
+    = _mm256_mul_ps (_mm256_set1_ps (JBM_INTEGRAL_GAUSS_A_F32[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   __m256 k2, f1, f2;
-#endif
   unsigned int i;
-  h = _mm256_set1_ps (0.5f);
-  dx = _mm256_mul_ps (h, _mm256_sub_ps (x2, x1));
-  x = _mm256_mul_ps (h, _mm256_add_ps (x2, x1));
-  k = _mm256_set1_ps (JBM_INTEGRAL_GAUSS_A_F32[0]);
-  k = _mm256_mul_ps (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = _mm256_mul_ps (_mm256_set1_ps (JBM_INTEGRAL_GAUSS_B_F32[i]), dx);
@@ -16590,17 +16587,14 @@ jbm_4xf64_integral (__m256d (*f) (__m256d),
                     const __m256d x1,   ///< left limit of the interval.
                     const __m256d x2)   ///< right limit of the interval.
 {
-  __m256d k, x, dx, h;
+  const __m256d h = _mm256_set1_pd (0.5);
+  const __m256d dx = _mm256_mul_pd (h, _mm256_sub_pd (x2, x1));
+  const __m256d x = _mm256_mul_pd (h, _mm256_add_pd (x2, x1));
+  __m256d k
+    = _mm256_mul_pd (_mm256_set1_pd (JBM_INTEGRAL_GAUSS_A_F64[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   __m256d k2, f1, f2;
-#endif
   unsigned int i;
-  h = _mm256_set1_pd (0.5);
-  dx = _mm256_mul_pd (h, _mm256_sub_pd (x2, x1));
-  x = _mm256_mul_pd (h, _mm256_add_pd (x2, x1));
-  k = _mm256_set1_pd (JBM_INTEGRAL_GAUSS_A_F64[0]);
-  k = _mm256_mul_pd (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = _mm256_mul_pd (_mm256_set1_pd (JBM_INTEGRAL_GAUSS_B_F64[i]), dx);

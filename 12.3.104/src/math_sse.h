@@ -8731,17 +8731,13 @@ jbm_4xf32_integral (__m128 (*f) (__m128),
                     const __m128 x1,    ///< left limit of the interval.
                     const __m128 x2)    ///< right limit of the interval.
 {
-  __m128 k, x, dx, h;
+  const __m128 h = _mm_set1_ps (0.5f);
+  const __m128 dx = _mm_mul_ps (h, _mm_sub_ps (x2, x1));
+  const __m128 x = _mm_mul_ps (h, _mm_add_ps (x2, x1));
+  __m128 k = _mm_mul_ps (_mm_set1_ps (JBM_INTEGRAL_GAUSS_A_F32[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   __m128 k2, f1, f2;
-#endif
   unsigned int i;
-  h = _mm_set1_ps (0.5f);
-  dx = _mm_mul_ps (h, _mm_sub_ps (x2, x1));
-  x = _mm_mul_ps (h, _mm_add_ps (x2, x1));
-  k = _mm_set1_ps (JBM_INTEGRAL_GAUSS_A_F32[0]);
-  k = _mm_mul_ps (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = _mm_mul_ps (_mm_set1_ps (JBM_INTEGRAL_GAUSS_B_F32[i]), dx);
@@ -17225,17 +17221,13 @@ jbm_2xf64_integral (__m128d (*f) (__m128d),
                     const __m128d x1,   ///< left limit of the interval.
                     const __m128d x2)   ///< right limit of the interval.
 {
-  __m128d k, x, dx, h;
+  const __m128d h = _mm_set1_pd (0.5);
+  const __m128d dx = _mm_mul_pd (h, _mm_sub_pd (x2, x1));
+  const __m128d x = _mm_mul_pd (h, _mm_add_pd (x2, x1));
+  __m128d k = _mm_mul_pd (_mm_set1_pd (JBM_INTEGRAL_GAUSS_A_F64[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   __m128d k2, f1, f2;
-#endif
   unsigned int i;
-  h = _mm_set1_pd (0.5);
-  dx = _mm_mul_pd (h, _mm_sub_pd (x2, x1));
-  x = _mm_mul_pd (h, _mm_add_pd (x2, x1));
-  k = _mm_set1_pd (JBM_INTEGRAL_GAUSS_A_F64[0]);
-  k = _mm_mul_pd (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = _mm_mul_pd (_mm_set1_pd (JBM_INTEGRAL_GAUSS_B_F64[i]), dx);

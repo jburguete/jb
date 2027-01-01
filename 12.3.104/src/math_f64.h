@@ -4941,15 +4941,12 @@ jbm_f64_integral (double (*f) (double),
                   const double x1,      ///< left limit of the interval.
                   const double x2)      ///< right limit of the interval.
 {
-  double k, x, dx;
+  const double dx = 0.5 * (x2 - x1);
+  const double x = 0.5 * (x1 + x2);
+  double k = JBM_INTEGRAL_GAUSS_A_F64[0] * f (x);
 #if JBM_INTEGRAL_GAUSS_N > 1
   double k2;
   unsigned int i;
-#endif
-  dx = 0.5f * (x2 - x1);
-  x = 0.5f * (x1 + x2);
-  k = JBM_INTEGRAL_GAUSS_A_F64[0] * f (x);
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = JBM_INTEGRAL_GAUSS_B_F64[i] * dx;

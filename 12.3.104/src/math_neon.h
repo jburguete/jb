@@ -8377,17 +8377,13 @@ jbm_4xf32_integral (float32x4_t (*f) (float32x4_t),
                     const float32x4_t x1,       ///< left limit of the interval.
                     const float32x4_t x2)       ///< right limit of the interval.
 {
-  float32x4_t k, x, dx, h;
+  const float32x4_t h = vdupq_n_f32 (0.5f);
+  const float32x4_t dx = vmulq_f32 (h, vsubq_f32 (x2, x1));
+  const float32x4_t x = vmulq_f32 (h, vaddq_f32 (x2, x1));
+  float32x4_t k = vmulq_f32 (vdupq_n_f32 (JBM_INTEGRAL_GAUSS_A_F32[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   float32x4_t k2, f1, f2;
-#endif
   unsigned int i;
-  h = vdupq_n_f32 (0.5f);
-  dx = vmulq_f32 (h, vsubq_f32 (x2, x1));
-  x = vmulq_f32 (h, vaddq_f32 (x2, x1));
-  k = vdupq_n_f32 (JBM_INTEGRAL_GAUSS_A_F32[0]);
-  k = vmulq_f32 (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = vmulq_f32 (vdupq_n_f32 (JBM_INTEGRAL_GAUSS_B_F32[i]), dx);
@@ -8397,8 +8393,7 @@ jbm_4xf32_integral (float32x4_t (*f) (float32x4_t),
                      vaddq_f32 (f1, f2));
     }
 #endif
-  k = vmulq_f32 (k, dx);
-  return k;
+  return vmulq_f32 (k, dx);
 }
 
 #define jbm_2xf64_reduce_add vaddvq_f64
@@ -16214,28 +16209,23 @@ jbm_2xf64_integral (float64x2_t (*f) (float64x2_t),
                     const float64x2_t x1,       ///< left limit of the interval.
                     const float64x2_t x2)       ///< right limit of the interval.
 {
-  float64x2_t k, x, dx, h;
+  const float64x2_t h = vdupq_n_f64 (0.5);
+  const float64x2_t dx = vmulq_f64 (h, vsubq_f64 (x2, x1));
+  const float64x2_t x = vmulq_f64 (h, vaddq_f64 (x2, x1));
+  float64x2_t k = vmulq_f64 (vdupq_n_f64 (JBM_INTEGRAL_GAUSS_A_F64[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   float64x2_t k2, f1, f2;
-#endif
   unsigned int i;
-  h = vdupq_n_f64 (0.5);
-  dx = vmulq_f64 (h, vsubq_f64 (x2, x1));
-  x = vmulq_f64 (h, vaddq_f64 (x2, x1));
-  k = vdupq_n_f64 (JBM_INTEGRAL_GAUSS_A[0]);
-  k = vmulq_f64 (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
-      k2 = vmulq_f64 (vdupq_n_f64 (JBM_INTEGRAL_GAUSS_B[i]), dx);
+      k2 = vmulq_f64 (vdupq_n_f64 (JBM_INTEGRAL_GAUSS_B_F64[i]), dx);
       f1 = f (vsubq_f64 (x, k2));
       f2 = f (vaddq_f64 (x, k2));
-      k = vmlaq_f64 (k, vdupq_n_f64 (JBM_INTEGRAL_GAUSS_A[i]),
+      k = vmlaq_f64 (k, vdupq_n_f64 (JBM_INTEGRAL_GAUSS_A_F64[i]),
                      vaddq_f64 (f1, f2));
     }
 #endif
-  k = vmulq_f64 (k, dx);
-  return k;
+  return vmulq_f64 (k, dx);
 }
 
 /**

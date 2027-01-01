@@ -10623,15 +10623,15 @@ jbm_nxf32_integral (vfloat32m1_t (*f) (const vfloat32m1_t, const size_t),
                     ///< right limit of the interval.
                     const size_t vl)    ///< array size.
 {
-  vfloat32m1_t k, x, dx;
+  const vfloat32m1_t dx
+    = __riscv_vfmul_vf_f32m1 (__riscv_vfsub_vv_f32m1 (x2, x1, vl), 0.5f, vl);
+  const vfloat32m1_t x
+    = __riscv_vfmul_vf_f32m1 (__riscv_vfadd_vv_f32m1 (x2, x1, vl), 0.5f, vl);
+  vfloat32m1_t k
+    = __riscv_vfmul_vf_f32m1 (f (x, vl), JBM_INTEGRAL_GAUSS_A_F32[0], vl);
 #if JBM_INTEGRAL_GAUSS_N > 1
   vfloat32m1_t k2, f1, f2;
-#endif
   unsigned int i;
-  dx = __riscv_vfmul_vf_f32m1 (__riscv_vfsub_vv_f32m1 (x2, x1, vl), 0.5f, vl);
-  x = __riscv_vfmul_vf_f32m1 (__riscv_vfadd_vv_f32m1 (x2, x1, vl), 0.5f, vl);
-  k = __riscv_vfmul_vf_f32m1 (f (x, vl), JBM_INTEGRAL_GAUSS_A_F32[0], vl);
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = __riscv_vfmul_vf_f32m1 (dx, JBM_INTEGRAL_GAUSS_B_F32[i], vl);
@@ -10642,8 +10642,7 @@ jbm_nxf32_integral (vfloat32m1_t (*f) (const vfloat32m1_t, const size_t),
                                  __riscv_vfadd_vv_f32m1 (f1, f2, vl), vl);
     }
 #endif
-  k = __riscv_vfmul_vv_f32m1 (k, dx, vl);
-  return k;
+  return __riscv_vfmul_vv_f32m1 (k, dx, vl);
 }
 
 /**
@@ -22029,15 +22028,15 @@ jbm_nxf64_integral (vfloat64m1_t (*f) (vfloat64m1_t, size_t),
                     const vfloat64m1_t x2,      ///< right limit of the interval.
                     const size_t vl)    ///< array size.
 {
-  vfloat64m1_t k, x, dx;
+  const vfloat64m1_t dx
+    = __riscv_vfmul_vf_f64m1 (__riscv_vfsub_vv_f64m1 (x2, x1, vl), 0.5, vl);
+  const vfloat64m1_t x
+    = __riscv_vfmul_vf_f64m1 (__riscv_vfadd_vv_f64m1 (x2, x1, vl), 0.5, vl);
+  vfloat64m1_t k
+    = __riscv_vfmul_vf_f64m1 (f (x, vl), JBM_INTEGRAL_GAUSS_A_F64[0], vl);
 #if JBM_INTEGRAL_GAUSS_N > 1
   vfloat64m1_t k2, f1, f2;
-#endif
   unsigned int i;
-  dx = __riscv_vfmul_vf_f64m1 (__riscv_vfsub_vv_f64m1 (x2, x1, vl), 0.5, vl);
-  x = __riscv_vfmul_vf_f64m1 (__riscv_vfadd_vv_f64m1 (x2, x1, vl), 0.5, vl);
-  k = __riscv_vfmul_vf_f64m1 (f (x, vl), JBM_INTEGRAL_GAUSS_A_F64[0], vl);
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = __riscv_vfmul_vf_f64m1 (dx, JBM_INTEGRAL_GAUSS_B_F64[i], vl);
@@ -22048,8 +22047,7 @@ jbm_nxf64_integral (vfloat64m1_t (*f) (vfloat64m1_t, size_t),
                                  __riscv_vfadd_vv_f64m1 (f1, f2, vl), vl);
     }
 #endif
-  k = __riscv_vfmul_vv_f64m1 (k, dx, vl);
-  return k;
+  return __riscv_vfmul_vv_f64m1 (k, dx, vl);
 }
 
 static inline void

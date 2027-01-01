@@ -8730,17 +8730,14 @@ jbm_16xf32_integral (__m512 (*f) (__m512),
                      const __m512 x1,   ///< left limit of the interval.
                      const __m512 x2)   ///< right limit of the interval.
 {
-  __m512 k, x, dx, h;
+  const __m512 h = _mm512_set1_ps (0.5f);
+  const __m512 dx = _mm512_mul_ps (h, _mm512_sub_ps (x2, x1));
+  const __m512 x = _mm512_mul_ps (h, _mm512_add_ps (x2, x1));
+  __m512 k
+    = _mm512_mul_ps (_mm512_set1_ps (JBM_INTEGRAL_GAUSS_A_F32[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   __m512 k2, f1, f2;
-#endif
   unsigned int i;
-  h = _mm512_set1_ps (0.5f);
-  dx = _mm512_mul_ps (h, _mm512_sub_ps (x2, x1));
-  x = _mm512_mul_ps (h, _mm512_add_ps (x2, x1));
-  k = _mm512_set1_ps (JBM_INTEGRAL_GAUSS_A_F32[0]);
-  k = _mm512_mul_ps (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = _mm512_mul_ps (_mm512_set1_ps (JBM_INTEGRAL_GAUSS_B_F32[i]), dx);
@@ -16725,17 +16722,14 @@ jbm_8xf64_integral (__m512d (*f) (__m512d),
                     const __m512d x1,   ///< left limit of the interval.
                     const __m512d x2)   ///< right limit of the interval.
 {
-  __m512d k, x, dx, h;
+  const __m512d h = _mm512_set1_pd (0.5);
+  const __m512d dx = _mm512_mul_pd (h, _mm512_sub_pd (x2, x1));
+  const __m512d x = _mm512_mul_pd (h, _mm512_add_pd (x2, x1));
+  __m512d k
+    = _mm512_mul_pd (_mm512_set1_pd (JBM_INTEGRAL_GAUSS_A_F64[0]), f (x));
 #if JBM_INTEGRAL_GAUSS_N > 1
   __m512d k2, f1, f2;
-#endif
   unsigned int i;
-  h = _mm512_set1_pd (0.5);
-  dx = _mm512_mul_pd (h, _mm512_sub_pd (x2, x1));
-  x = _mm512_mul_pd (h, _mm512_add_pd (x2, x1));
-  k = _mm512_set1_pd (JBM_INTEGRAL_GAUSS_A_F64[0]);
-  k = _mm512_mul_pd (k, f (x));
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = _mm512_mul_pd (_mm512_set1_pd (JBM_INTEGRAL_GAUSS_B_F64[i]), dx);
@@ -16745,8 +16739,7 @@ jbm_8xf64_integral (__m512d (*f) (__m512d),
                            _mm512_add_pd (f1, f2), k);
     }
 #endif
-  k = _mm512_mul_pd (k, dx);
-  return k;
+  return _mm512_mul_pd (k, dx);
 }
 
 /**

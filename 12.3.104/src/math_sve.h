@@ -9567,15 +9567,12 @@ jbm_nxf32_integral (const svbool_t pg,  ///< predicate.
                     const svfloat32_t x2)
                     ///< right limit of the interval.
 {
-  svfloat32_t k, x, dx;
+  const svfloat32 x = svmul_n_f32_x (pg, svadd_f32_x (pg, x2, x1), 0.5f);
+  const svfloat32 dx = svmul_n_f32_x (pg, svsub_f32_x (pg, x2, x1), 0.5f);
+  svfloat32_t k = svmul_n_f32_x (pg, f (pg, x), JBM_INTEGRAL_GAUSS_A_F32[0]);
 #if JBM_INTEGRAL_GAUSS_N > 1
   svfloat32_t k2, f1, f2;
-#endif
   unsigned int i;
-  dx = svmul_n_f32_x (pg, svsub_f32_x (pg, x2, x1), 0.5f);
-  x = svmul_n_f32_x (pg, svadd_f32_x (pg, x2, x1), 0.5f);
-  k = svmul_n_f32_x (pg, f (pg, x), JBM_INTEGRAL_GAUSS_A_F32[0]);
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
       k2 = svmul_n_f32_x (pg, dx, JBM_INTEGRAL_GAUSS_B_F32[i]);
@@ -18469,22 +18466,19 @@ jbm_nxf64_integral (const svbool_t pg,  ///< predicate.
                     const svfloat64_t x2)
                     ///< right limit of the interval.
 {
-  svfloat64_t k, x, dx;
+  const svfloat64 x = svmul_n_f64_x (pg, svadd_f64_x (pg, x2, x1), 0.5);
+  const svfloat64 dx = svmul_n_f64_x (pg, svsub_f64_x (pg, x2, x1), 0.5);
+  svfloat64_t k = svmul_n_f64_x (pg, f (pg, x), JBM_INTEGRAL_GAUSS_A_F64[0]);
 #if JBM_INTEGRAL_GAUSS_N > 1
   svfloat64_t k2, f1, f2;
-#endif
   unsigned int i;
-  dx = svmul_n_f64_x (pg, svsub_f64_x (pg, x2, x1), 0.5);
-  x = svmul_n_f64_x (pg, svadd_f64_x (pg, x2, x1), 0.5);
-  k = svmul_n_f64_x (pg, f (pg, x), JBM_INTEGRAL_GAUSS_A_F32[0]);
-#if JBM_INTEGRAL_GAUSS_N > 1
   for (i = JBM_INTEGRAL_GAUSS_N; --i > 0;)
     {
-      k2 = svmul_n_f64_x (pg, dx, JBM_INTEGRAL_GAUSS_B_F32[i]);
+      k2 = svmul_n_f64_x (pg, dx, JBM_INTEGRAL_GAUSS_B_F64[i]);
       f1 = f (pg, svsub_f64_x (pg, x, k2));
       f2 = f (pg, svadd_f64_x (pg, x, k2));
       k = svmla_n_f64_x (pg, k, svadd_f64_x (pg, f1, f2),
-                         JBM_INTEGRAL_GAUSS_A_F32[i]);
+                         JBM_INTEGRAL_GAUSS_A_F64[i]);
     }
 #endif
   return svmul_f64_x (pg, k, dx);
