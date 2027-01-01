@@ -8360,11 +8360,11 @@ jbm_4xf32_flux_limiter_monotonized_central (const float32x4_t d1,
                                             const float32x4_t d2)
 ///< 2nd flux limiter function parameter.
 {
-  float32x4_t r, rm;
-  r = vdivq_f32 (d1, d2);
-  rm = vmulq_f32 (vdupq_n_f32 (0.5f), vaddq_f32 (r, vdupq_n_f32 (1.f)));
+  const float32x4_t r = vdivq_f32 (d1, d2);
+  float32x4_t rm
+    = vmulq_f32 (vdupq_n_f32 (0.5f), vaddq_f32 (r, vdupq_n_f32 (1.f)));
   rm = vbslq_f32 (vcltq_f32 (r, vdupq_n_f32 (3.f)), rm, vdupq_n_f32 (2.f));
-  rm = vbslq_f32 (vcgtq_f32 (r, vdupq_n_f32 (1.f / 3.f)),
+  rm = vbslq_f32 (vcltq_f32 (r, vdupq_n_f32 (1.f / 3.f)),
                   jbm_4xf32_dbl (r), rm);
   return vbslq_f32 (vcgtq_f32 (vmulq_f32 (d1, d2), vdupq_n_f32 (FLT_EPSILON)),
                     rm, vdupq_n_f32 (0.f));
@@ -16271,11 +16271,12 @@ jbm_2xf64_flux_limiter_monotonized_central (const float64x2_t d1,
                                             const float64x2_t d2)
 ///< 2nd flux limiter function parameter.
 {
-  float64x2_t r, rm;
-  r = vdivq_f64 (d1, d2);
-  rm = vmulq_f64 (vdupq_n_f64 (0.5), vaddq_f64 (r, vdupq_n_f64 (1.)));
-  rm = vbslq_f64 (vcltq_f64 (r, vdupq_n_f64 (3.)), vdupq_n_f64 (2.), rm);
-  rm = vbslq_f64 (vcgtq_f64 (r, vdupq_n_f64 (1. / 3.)), rm, jbm_2xf64_dbl (r));
+  const float64x2_t r = vdivq_f64 (d1, d2);
+  float64x2_t rm
+    = vmulq_f64 (vdupq_n_f64 (0.5), vaddq_f64 (r, vdupq_n_f64 (1.)));
+  rm = vbslq_f64 (vcltq_f64 (r, vdupq_n_f64 (3.)), rm, vdupq_n_f64 (2.));
+  rm = vbslq_f64 (vcltq_f64 (r, vdupq_n_f64 (1. / 3.)),
+                  jbm_4xf64_dbl (r), rm);
   return vbslq_f64 (vcgtq_f64 (vmulq_f64 (d1, d2), vdupq_n_f64 (DBL_EPSILON)),
                     rm, vdupq_n_f64 (0.));
 }
