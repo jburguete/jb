@@ -15784,11 +15784,12 @@ jbm_2xf64_erfcwc (const float64x2_t x)
 static inline float64x2_t
 jbm_2xf64_erf (const float64x2_t x)     ///< float64x2_t vector.
 {
-  float64x2_t ax, u, f;
+  const float64x2_t u = vdupq_n_f64 (1.);
+  float64x2_t ax, f;
   ax = jbm_2xf64_abs (x);
-  u = vdupq_n_f64 (1.);
-  f = vmulq_f64 (vdivq_f64 (x, ax), vsubq_f64 (u, jbm_2xf64_erfcwc (ax)));
+  f = jbm_2xf64_copysign (vsubq_f64 (u, jbm_2xf64_erfcwc (ax)), x);
   return vbslq_f64 (vcltq_f64 (ax, u), jbm_2xf64_erfwc (x), f);
+
 }
 
 /**
